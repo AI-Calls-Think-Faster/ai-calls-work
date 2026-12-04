@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.session
+*.session-journal
+
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+build/
