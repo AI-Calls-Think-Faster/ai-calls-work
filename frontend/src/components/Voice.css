@@ -145,9 +145,7 @@
 }
 
 .vstat {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
   white-space: nowrap;
   color: var(--text-secondary);
 }
