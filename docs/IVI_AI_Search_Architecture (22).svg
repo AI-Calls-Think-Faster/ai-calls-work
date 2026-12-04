@@ -1,0 +1,258 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 2794 2584" width="2794" height="2584" role="img">
+  <title>IVI Hackathon — AI Search Architecture</title>
+  <desc>SVG reconstruction from the current Miro board: online pipeline, offline enrichment and data contracts.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 10 4 L 0 8 z" fill="#313131" />
+    </marker>
+  </defs>
+  <rect x="-32" y="-32" width="2794" height="2584" fill="#f7f7f7" />
+  <g transform="translate(0,0)">
+    <rect x="0" y="0" width="1450" height="2520" fill="white" stroke="#d8d8d8" stroke-width="2" />
+    <text x="64" y="65" font-family="DejaVu Sans, Arial, sans-serif" font-size="33" fill="#1a1a1a" text-anchor="start" font-weight="700">
+      <tspan x="64" y="65.0">IVI · Мультимодальный поиск</tspan>
+    </text>
+    <g transform="translate(64,120)">
+      <polyline points="650.0,86 650.0,121.0 210.0,121.0 210.0,156" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,86 650.0,121.0 650.0,121.0 650.0,156" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,86 650.0,121.0 1090.0,121.0 1090.0,156" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,246 650.0,281.0 650.0,281.0 650.0,316" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="1090.0,246 1090.0,281.0 1090.0,281.0 1090.0,316" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,406 650.0,441.0 870.0,441.0 870.0,476" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="1090.0,406 1090.0,441.0 870.0,441.0 870.0,476" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="210.0,246 210.0,361.0 210.0,361.0 210.0,476" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="370,521.0 430.0,521.0 430.0,696.0 490,696.0" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="870.0,566 870.0,606.0 650.0,606.0 650.0,646" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,746 650.0,781.0 650.0,781.0 650.0,816" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,906 650.0,941.0 650.0,941.0 650.0,976" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,1076 650.0,1111.0 650.0,1111.0 650.0,1146" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="490,1216.0 430,1216.0 430,1328 210.0,1328 210.0,1370" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <rect x="248.7734375" y="1303" width="142.453125" height="22" rx="3" fill="white" />
+      <text x="320" y="1319" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400">
+        <tspan x="320" y="1319.0">только фильтры</tspan>
+      </text>
+      <polyline points="650.0,1286 650.0,1328.0 650.0,1328.0 650.0,1370" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <rect x="589.703125" y="1303.0" width="120.59375" height="22" rx="3" fill="white" />
+      <text x="650.0" y="1319.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="1319.0">только смысл</tspan>
+      </text>
+      <polyline points="810,1216.0 1090.0,1216.0 1090.0,1370" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <rect x="908.734375" y="1191.0" width="82.53125" height="22" rx="3" fill="white" />
+      <text x="950.0" y="1207.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400">
+        <tspan x="950.0" y="1207.0">оба вида</tspan>
+      </text>
+      <polyline points="490,1216.0 430.0,1216.0 430.0,1196.0 370,1196.0" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <rect x="401.578125" y="1181.0" width="56.84375" height="22" rx="3" fill="white" />
+      <text x="430.0" y="1197.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400">
+        <tspan x="430.0" y="1197.0">пусто</tspan>
+      </text>
+      <polyline points="210.0,1470 210.0,1510.0 650.0,1510.0 650.0,1550" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,1470 650.0,1510.0 650.0,1510.0 650.0,1550" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="1090.0,1470 1090.0,1510.0 650.0,1510.0 650.0,1550" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,1640 650.0,1675.0 650.0,1675.0 650.0,1710" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,1800 650.0,1835.0 650.0,1835.0 650.0,1870" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,1960 650.0,1995.0 650.0,1995.0 650.0,2030" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="650.0,2120 650.0,2155.0 650.0,2155.0 650.0,2190" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <rect x="490" y="0" width="320" height="86" rx="18" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+      <text x="650.0" y="43.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#14315e" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="49.8">Frontend: запрос + файл</tspan>
+      </text>
+      <rect x="50" y="156" width="320" height="90" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+      <text x="210.0" y="201.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#14315e" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="207.8">POST /search/text</tspan>
+      </text>
+      <rect x="490" y="156" width="320" height="90" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+      <text x="650.0" y="201.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#14315e" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="207.8">POST /search/audio</tspan>
+      </text>
+      <rect x="930" y="156" width="320" height="90" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+      <text x="1090.0" y="201.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#14315e" text-anchor="middle" font-weight="400">
+        <tspan x="1090.0" y="207.8">POST /search/video</tspan>
+      </text>
+      <rect x="490" y="316" width="320" height="90" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+      <text x="650.0" y="361.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#231266" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="367.8">Whisper: речь → текст</tspan>
+      </text>
+      <rect x="930" y="316" width="320" height="90" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+      <text x="1090.0" y="361.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#231266" text-anchor="middle" font-weight="400">
+        <tspan x="1090.0" y="367.8">Vision: видео → описание</tspan>
+      </text>
+      <rect x="710" y="476" width="320" height="90" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+      <text x="870.0" y="521.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#231266" text-anchor="middle" font-weight="400">
+        <tspan x="870.0" y="527.8">Qwen: медиаконтекст</tspan>
+      </text>
+      <rect x="490" y="646" width="320" height="100" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="650.0" y="696.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="677.8">InputContext: запрос +</tspan>
+        <tspan x="650.0" y="702.8">извлечённый текст +</tspan>
+        <tspan x="650.0" y="727.8">контекст</tspan>
+      </text>
+      <rect x="490" y="816" width="320" height="90" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+      <text x="650.0" y="861.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#231266" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="867.8">Main LLM: один JSON</tspan>
+      </text>
+      <rect x="490" y="976" width="320" height="100" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="650.0" y="1026.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="1020.3">SearchQuery.model_validate</tspan>
+        <tspan x="650.0" y="1045.3">_json()</tspan>
+      </text>
+      <polygon points="650.0,1146 810,1216.0 650.0,1286 490,1216.0" fill="#9ce6ff" stroke="#4fb1d3" stroke-width="2" />
+      <text x="650.0" y="1216.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#1c4657" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="1210.3">Search Router:</tspan>
+        <tspan x="650.0" y="1235.3">какие условия?</tspan>
+      </text>
+      <rect x="50" y="1370" width="320" height="100" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <text x="210.0" y="1420.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#2f440b" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="1414.3">FILTER: SQL Tool /</tspan>
+        <tspan x="210.0" y="1439.3">PostgreSQL</tspan>
+      </text>
+      <rect x="490" y="1370" width="320" height="100" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <text x="650.0" y="1420.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#2f440b" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="1414.3">SEMANTIC: embeddings +</tspan>
+        <tspan x="650.0" y="1439.3">vector retrieval</tspan>
+      </text>
+      <rect x="930" y="1370" width="320" height="100" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <text x="1090.0" y="1420.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#2f440b" text-anchor="middle" font-weight="400">
+        <tspan x="1090.0" y="1414.3">HYBRID: SQL Tool → vector</tspan>
+        <tspan x="1090.0" y="1439.3">retrieval</tspan>
+      </text>
+      <rect x="490" y="1550" width="320" height="90" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <text x="650.0" y="1595.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#2f440b" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="1589.3">Кандидаты из каталога</tspan>
+        <tspan x="650.0" y="1614.3">Иви</tspan>
+      </text>
+      <rect x="490" y="1710" width="320" height="90" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="650.0" y="1755.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="1749.3">Retrieval Context Builder:</tspan>
+        <tspan x="650.0" y="1774.3">факты и ссылки</tspan>
+      </text>
+      <rect x="490" y="1870" width="320" height="90" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="650.0" y="1915.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="1909.3">Evidence Checker:</tspan>
+        <tspan x="650.0" y="1934.3">обязательные условия</tspan>
+      </text>
+      <rect x="490" y="2030" width="320" height="90" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+      <text x="650.0" y="2075.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#231266" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="2069.3">Reranker: порядок</tspan>
+        <tspan x="650.0" y="2094.3">релевантности</tspan>
+      </text>
+      <rect x="490" y="2190" width="320" height="100" rx="18" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+      <text x="650.0" y="2240.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#14315e" text-anchor="middle" font-weight="400">
+        <tspan x="650.0" y="2221.8">SearchResponse: Top K,</tspan>
+        <tspan x="650.0" y="2246.8">причины, источники,</tspan>
+        <tspan x="650.0" y="2271.8">warnings</tspan>
+      </text>
+      <rect x="930" y="0" width="320" height="86" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="1090.0" y="43.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="1090.0" y="37.3">GET /api/v1/health:</tspan>
+        <tspan x="1090.0" y="62.3">отдельно</tspan>
+      </text>
+      <rect x="50" y="1146" width="320" height="100" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="210.0" y="1196.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="1202.8">Нет условий: уточнение</tspan>
+      </text>
+      <rect x="50" y="476" width="320" height="90" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+      <text x="210.0" y="521.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#14315e" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="515.3">Исходный текст</tspan>
+        <tspan x="210.0" y="540.3">пользователя сохраняется</tspan>
+      </text>
+    </g>
+  </g>
+  <g transform="translate(1610,0)">
+    <rect x="0" y="0" width="1120" height="1050" fill="white" stroke="#d8d8d8" stroke-width="2" />
+    <text x="64" y="65" font-family="DejaVu Sans, Arial, sans-serif" font-size="33" fill="#1a1a1a" text-anchor="start" font-weight="700">
+      <tspan x="64" y="65.0">Подготовка каталога</tspan>
+    </text>
+    <g transform="translate(100,120)">
+      <polyline points="170.0,90 170.0,125.0 390.0,125.0 390.0,160" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="610.0,90 610.0,125.0 390.0,125.0 390.0,160" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="390.0,250 390.0,285.0 390.0,285.0 390.0,320" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="390.0,410 390.0,445.0 390.0,445.0 390.0,480" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <polyline points="390.0,570 390.0,605.0 390.0,605.0 390.0,640" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <rect x="0" y="0" width="340" height="90" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <text x="170.0" y="45.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#2f440b" text-anchor="middle" font-weight="400">
+        <tspan x="170.0" y="39.3">Дамп Иви: movie +</tspan>
+        <tspan x="170.0" y="64.3">compilation</tspan>
+      </text>
+      <rect x="440" y="0" width="340" height="90" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <text x="610.0" y="45.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#2f440b" text-anchor="middle" font-weight="400">
+        <tspan x="610.0" y="51.8">Внешние источники</tspan>
+      </text>
+      <rect x="220" y="160" width="340" height="90" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="390.0" y="205.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="390.0" y="199.3">Нормализация + entity</tspan>
+        <tspan x="390.0" y="224.3">matching</tspan>
+      </text>
+      <rect x="220" y="320" width="340" height="90" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <text x="390.0" y="365.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#2f440b" text-anchor="middle" font-weight="400">
+        <tspan x="390.0" y="371.8">Факты + URL источников</tspan>
+      </text>
+      <rect x="220" y="480" width="340" height="90" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+      <text x="390.0" y="525.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#231266" text-anchor="middle" font-weight="400">
+        <tspan x="390.0" y="519.3">Embeddings:</tspan>
+        <tspan x="390.0" y="544.3">предварительный расчёт</tspan>
+      </text>
+      <path d="M220,655 C220,635 560,635 560,655 V715 C560,735 220,735 220,715 Z" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <ellipse cx="390.0" cy="655" rx="170.0" ry="15" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+      <text x="390.0" y="690.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#2f440b" text-anchor="middle" font-weight="400">
+        <tspan x="390.0" y="696.8">PostgreSQL + pgvector</tspan>
+      </text>
+    </g>
+    <text x="64" y="970" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="#595959" text-anchor="start" font-weight="400">
+      <tspan x="64" y="970.0">Рекомендации только из каталога Иви. Сопоставление по типу, названию и году;</tspan>
+      <tspan x="64" y="997.5">сохраняем источники.</tspan>
+    </text>
+  </g>
+  <g transform="translate(1610,1210)">
+    <rect x="0" y="0" width="1120" height="1050" fill="white" stroke="#d8d8d8" stroke-width="2" />
+    <text x="64" y="65" font-family="DejaVu Sans, Arial, sans-serif" font-size="33" fill="#1a1a1a" text-anchor="start" font-weight="700">
+      <tspan x="64" y="65.0">Контракты Pydantic</tspan>
+    </text>
+    <g transform="translate(64,120)">
+      <polyline points="210.0,150 210.0,190.0 210.0,190.0 210.0,230" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <rect x="111.6796875" y="165.0" width="196.640625" height="22" rx="3" fill="white" />
+      <text x="210.0" y="181.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="181.0">LLM → JSON → validation</tspan>
+      </text>
+      <polyline points="420,315.0 470.0,315.0 470.0,315.0 520,315.0" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <text x="470" y="275" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" fill="#1a1a1a" text-anchor="middle" font-weight="400">
+        <tspan x="470" y="271.01">вложенная</tspan>
+        <tspan x="470" y="288.51">модель</tspan>
+      </text>
+      <polyline points="210.0,400 210.0,440.0 210.0,440.0 210.0,480" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+      <rect x="112.6875" y="415.0" width="194.625" height="22" rx="3" fill="white" />
+      <text x="210.0" y="431.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="431.0">поиск и ранжирование</tspan>
+      </text>
+      <rect x="0" y="0" width="420" height="150" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="210.0" y="75.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="69.3">InputContext: input_type, user_query,</tspan>
+        <tspan x="210.0" y="94.3">extracted_text, media_context</tspan>
+      </text>
+      <rect x="0" y="230" width="420" height="170" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="210.0" y="315.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="296.8">SearchQuery: intent, filters,</tspan>
+        <tspan x="210.0" y="321.8">required_semantic,</tspan>
+        <tspan x="210.0" y="346.8">excluded_semantic, preferences</tspan>
+      </text>
+      <rect x="520" y="230" width="420" height="170" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+      <text x="730.0" y="315.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400">
+        <tspan x="730.0" y="296.8">SearchFilters: title, content_type,</tspan>
+        <tspan x="730.0" y="321.8">genres, categories, origin_country,</tspan>
+        <tspan x="730.0" y="346.8">year_from/to, age_max, rating_min</tspan>
+      </text>
+      <rect x="0" y="480" width="420" height="140" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+      <text x="210.0" y="550.0" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#14315e" text-anchor="middle" font-weight="400">
+        <tspan x="210.0" y="544.3">SearchResponse: items, explanations,</tspan>
+        <tspan x="210.0" y="569.3">sources, warnings, strategy, trace</tspan>
+      </text>
+    </g>
+    <text x="64" y="888" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="#595959" text-anchor="start" font-weight="400">
+      <tspan x="64" y="888.0">Схема генерируется через model_json_schema(). Один JSON валидируется через</tspan>
+      <tspan x="64" y="915.5">model_validate_json(). Поля и типы каталога предварительные. Для фильтрового</tspan>
+      <tspan x="64" y="943.0">поиска достаточно обычной сортировки; дорогой реранкер опционален. При</tspan>
+      <tspan x="64" y="970.5">отсутствии результатов возвращаем пустую подборку.</tspan>
+    </text>
+  </g>
+</svg>
