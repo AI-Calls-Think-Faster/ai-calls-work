@@ -27,3 +27,9 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace('.', ',')} КБ`;
   return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} МБ`;
 }
+
+/** Длительность записи: 0:07, 1:05. */
+export function formatDuration(ms: number): string {
+  const s = Math.max(0, Math.round((ms || 0) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

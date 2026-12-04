@@ -11,18 +11,30 @@ import { MAX_QUERY_LENGTH } from '../api/search';
 import type { Modality, SearchInput } from '../api/types';
 import { env } from '../config/env';
 import { EXAMPLE_QUERIES } from '../config/exampleQueries';
-import { MODALITIES, detectModalityFromFile } from '../config/modalities';
+import { MEDIA_MODALITIES, MODALITIES, detectModalityFromFile } from '../config/modalities';
+import { useVoiceRecorder, voiceSupported, type VoiceRecording } from '../hooks/useVoiceRecorder';
 import { formatFileSize } from '../utils/format';
 import {
   AudioIcon,
   ChevronRightIcon,
   CloseIcon,
   ImageIcon,
+  PaperclipIcon,
   SearchIcon,
   SparkleIcon,
   VideoIcon,
 } from './Icons';
+import { VoiceNote, VoiceRecorderBar } from './Voice';
 import './SearchPanel.css';
+
+// Одна скрепка на все виды медиа: тип определяется по файлу.
+const ACCEPT_ALL = MEDIA_MODALITIES.map((m) => MODALITIES[m].accept).join(',');
+const MODALITY_ICON = { image: ImageIcon, audio: AudioIcon, video: VideoIcon } as const;
+
+function fileExtLabel(name: string): string {
+  const m = /\.([^.]+)$/.exec(name);
+  return m ? m[1].toUpperCase() : '';
+}
 
 interface SearchPanelProps {
   inputRef: RefObject<HTMLInputElement>;
@@ -53,9 +65,16 @@ export function SearchPanel({
   const [isDragging, setIsDragging] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const audioInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [voiceNote, setVoiceNote] = useState<VoiceRecording | null>(null);
+  const micAvailable = voiceSupported();
+  const recorder = useVoiceRecorder({
+    onDone: (recording) => {
+      setVoiceNote(recording);
+      onFileChange(recording.file);
+    },
+    onError: setLocalError,
+  });
   const chipsTrackRef = useRef<HTMLDivElement>(null);
 
   const detectedModality: Modality = file
@@ -106,6 +125,7 @@ export function SearchPanel({
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
+    if (recorder.recording) return;
     const dropped = e.dataTransfer.files?.[0] ?? null;
     if (dropped) {
       acceptAndSetFile(dropped);
@@ -169,109 +189,96 @@ export function SearchPanel({
           <div
             className={`search-input-shell ${isDragging ? 'search-input-shell--drag' : ''}`}
             onDragOver={(e) => {
+              if (recorder.recording || !e.dataTransfer.types.includes('Files')) return;
               e.preventDefault();
               setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
           >
-            <input
-              ref={inputRef}
-              type="text"
-              className="search-input-field"
-              value={query}
-              onChange={(e) => {
-                setLocalError(null);
-                onQueryChange(e.target.value);
-              }}
-              placeholder="Фильмы, сериалы, сюжет, настроение — текстом или прикрепите медиа"
-              aria-label="Поисковый запрос"
-            />
+            {recorder.recording ? (
+              <VoiceRecorderBar
+                elapsedMs={recorder.elapsedMs}
+                levels={recorder.levels}
+                onCancel={() => recorder.stop(true)}
+                onDone={() => recorder.stop(false)}
+              />
+            ) : (
+              <>
+                <input
+                  ref={inputRef}
+                  type="text"
+                  className="search-input-field"
+                  value={query}
+                  onChange={(e) => {
+                    setLocalError(null);
+                    onQueryChange(e.target.value);
+                  }}
+                  placeholder="Фильмы, сериалы, сюжет, настроение — текстом, голосом или файлом"
+                  aria-label="Поисковый запрос"
+                />
 
-            <div className="search-input-actions">
-              <button
-                type="button"
-                className={`search-media-btn ${file && detectedModality === 'image' ? 'search-media-btn--active' : ''}`}
-                title="Прикрепить фото / кадр (Vision → модель → JSON)"
-                aria-label="Прикрепить фото"
-                onClick={() => imageInputRef.current?.click()}
-              >
-                <ImageIcon />
-              </button>
+                <div className="search-input-actions">
+                  <button
+                    type="button"
+                    className={`search-media-btn ${file && file !== voiceNote?.file ? 'search-media-btn--active' : ''}`}
+                    title={`Прикрепить фото, аудио или видео до ${env.maxUploadMb} МБ`}
+                    aria-label="Прикрепить файл"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <PaperclipIcon />
+                  </button>
 
-              <button
-                type="button"
-                className={`search-media-btn ${file && detectedModality === 'audio' ? 'search-media-btn--active' : ''}`}
-                title="Прикрепить аудио / голос (Whisper → модель → JSON)"
-                aria-label="Прикрепить аудио"
-                onClick={() => audioInputRef.current?.click()}
-              >
-                <AudioIcon />
-              </button>
+                  {micAvailable && (
+                    <button
+                      type="button"
+                      className={`search-media-btn ${voiceNote && file === voiceNote.file ? 'search-media-btn--active' : ''}`}
+                      title={`Записать голос или звук фильма, до ${env.voiceMaxSeconds} с`}
+                      aria-label="Записать голос"
+                      onClick={() => {
+                        setLocalError(null);
+                        void recorder.start();
+                      }}
+                    >
+                      <AudioIcon />
+                    </button>
+                  )}
 
-              <button
-                type="button"
-                className={`search-media-btn ${file && detectedModality === 'video' ? 'search-media-btn--active' : ''}`}
-                title="Прикрепить видеоролик (Whisper + Vision → модель → JSON)"
-                aria-label="Прикрепить видео"
-                onClick={() => videoInputRef.current?.click()}
-              >
-                <VideoIcon />
-              </button>
-
-              <button
-                type="submit"
-                className={`search-submit-btn ${canSubmit ? 'search-submit-btn--ready' : ''}`}
-                disabled={isLoading}
-                aria-label="Найти"
-                title="Найти"
-              >
-                <SearchIcon />
-              </button>
-            </div>
+                  <button
+                    type="submit"
+                    className={`search-submit-btn ${canSubmit ? 'search-submit-btn--ready' : ''}`}
+                    disabled={isLoading}
+                    aria-label="Найти"
+                    title="Найти"
+                  >
+                    <SearchIcon />
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           <input
-            ref={imageInputRef}
+            ref={fileInputRef}
             type="file"
             className="visually-hidden"
-            accept={MODALITIES.image.accept}
-            onChange={handleFileInput}
-          />
-          <input
-            ref={audioInputRef}
-            type="file"
-            className="visually-hidden"
-            accept={MODALITIES.audio.accept}
-            onChange={handleFileInput}
-          />
-          <input
-            ref={videoInputRef}
-            type="file"
-            className="visually-hidden"
-            accept={MODALITIES.video.accept}
+            accept={ACCEPT_ALL}
             onChange={handleFileInput}
           />
         </form>
 
         {file && (
           <div className="search-attachment-row">
-            <div className="search-file-chip">
-              {previewUrl && (
-                <img src={previewUrl} alt={file.name} className="search-file-thumb" />
-              )}
-              <span className="search-file-badge">{MODALITIES[detectedModality].label}</span>
-              <span>{file.name}</span>
-              <span className="search-file-meta">{formatFileSize(file.size)}</span>
-              <button
-                type="button"
-                className="search-file-remove"
-                aria-label="Убрать файл"
-                onClick={() => onFileChange(null)}
-              >
-                <CloseIcon />
-              </button>
-            </div>
+            {voiceNote && voiceNote.file === file ? (
+              <VoiceNote
+                file={voiceNote.file}
+                durationMs={voiceNote.durationMs}
+                peaks={voiceNote.peaks}
+                onRemove={() => onFileChange(null)}
+              />
+            ) : (
+              <FileChip file={file} modality={detectedModality} previewUrl={previewUrl} onRemove={() => onFileChange(null)} />
+            )}
             <span className="search-hint-line">
               Можно добавить текстовое уточнение в строку или нажать поиск сразу.
             </span>
@@ -311,5 +318,32 @@ export function SearchPanel({
         </button>
       </div>
     </section>
+  );
+}
+
+interface FileChipProps {
+  file: File;
+  modality: Modality;
+  previewUrl: string | null;
+  onRemove: () => void;
+}
+
+/** Чип файла: превью или значок, имя, «Фото · JPG · 1,2 МБ», «убрать». */
+function FileChip({ file, modality, previewUrl, onRemove }: FileChipProps) {
+  const Icon = modality === 'text' ? PaperclipIcon : MODALITY_ICON[modality];
+  const meta = [MODALITIES[modality].label, fileExtLabel(file.name), formatFileSize(file.size)].filter(Boolean).join(' · ');
+  return (
+    <div className="search-file-chip" title={file.name}>
+      {previewUrl ? (
+        <img src={previewUrl} alt="" className="search-file-thumb" />
+      ) : (
+        <span className="search-file-icon"><Icon /></span>
+      )}
+      <span className="search-file-name">{file.name}</span>
+      <span className="search-file-meta">{meta}</span>
+      <button type="button" className="search-file-remove" aria-label="Убрать файл" onClick={onRemove}>
+        <CloseIcon />
+      </button>
+    </div>
   );
 }
