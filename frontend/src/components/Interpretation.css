@@ -1,0 +1,109 @@
+.interp-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  animation: ivi-fade-up 0.2s ease;
+}
+
+.interp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.interp-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.interp-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.interp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.interp-row-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 152px;
+}
+
+.interp-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.interp-chip {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.interp-chip--filter {
+  background: var(--text-primary);
+  color: var(--search-text);
+}
+
+.interp-chip--semantic {
+  background: var(--bg-surface-promo);
+  color: var(--text-primary);
+  border: 1px solid var(--accent-purple-start);
+}
+
+.interp-chip--exclude {
+  background: var(--accent-crimson-soft);
+  color: var(--accent-crimson-hover);
+  border: 1px solid var(--accent-crimson);
+}
+
+.interp-chip--preference {
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.interp-assumptions {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-control);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.interp-assumption {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.interp-assumption svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-purple-start);
+  flex-shrink: 0;
+  margin-top: 2px;
+}

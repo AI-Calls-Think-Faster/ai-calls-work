@@ -1,0 +1,100 @@
+.clarify-card {
+  background: var(--grad-promo);
+  border: 1px solid var(--accent-purple-start);
+  border-radius: var(--radius-lg);
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  animation: ivi-fade-up 0.2s ease;
+}
+
+.clarify-question-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.clarify-badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-crimson);
+  color: var(--text-primary);
+}
+
+.clarify-question {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.clarify-options {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.clarify-option-btn {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.clarify-option-btn:hover {
+  background: var(--bg-surface-elevated);
+  border-color: var(--accent-crimson);
+}
+
+.clarify-option-btn--selected {
+  background: var(--accent-crimson-soft);
+  border-color: var(--accent-crimson);
+}
+
+.clarify-free-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.clarify-free-input {
+  flex: 1 1 260px;
+  max-width: 440px;
+  height: 38px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0 12px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.clarify-free-input::placeholder {
+  color: var(--text-muted);
+}
+
+.clarify-free-submit {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--accent-crimson);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.clarify-free-submit:hover {
+  background: var(--accent-crimson-hover);
+}
