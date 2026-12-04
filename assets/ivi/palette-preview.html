@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Иви — Дизайн-система и превью компонентов</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #000000;
+      --bg-surface: #141414;
+      --bg-surface-secondary: #0A0A0A;
+      --bg-surface-promo: #21172B;
+
+      --border-subtle: #292929;
+      --border-control: #1F1F1F;
+
+      --accent-crimson: #F30745;
+      --accent-crimson-hover: #F8104C;
+      --accent-purple-start: #C546FB;
+      --accent-magenta-mid: #D8239B;
+      --accent-crimson-end: #E80447;
+
+      --badge-green: #00BF4C;
+      --badge-avatar-green: #03BE4D;
+
+      --search-bg: #E0E0E0;
+      --search-placeholder: #AAAAAA;
+      --search-text: #141414;
+
+      --text-primary: #FFFFFF;
+      --text-secondary: #8F8F8F;
+      --text-muted: #848484;
+
+      --grad-brand: linear-gradient(90deg, #C546FB 0%, #D8239B 50%, #E80447 100%);
+      --grad-promo: linear-gradient(90deg, #21172B 0%, #141414 100%);
+
+      --font-display: 'Manrope', 'Onest', system-ui, -apple-system, sans-serif;
+      --font-body: 'Onest', 'Manrope', system-ui, -apple-system, sans-serif;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-pill: 9999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 96px;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header Pattern */
+    .ivi-header {
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-primary);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .ivi-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      gap: 20px;
+    }
+
+    .ivi-header-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .ivi-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-crimson);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      padding: 4px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+    }
+
+    .ivi-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      list-style: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .ivi-nav a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .ivi-nav a.active,
+    .ivi-nav a:hover {
+      color: var(--text-primary);
+    }
+
+    .ivi-header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-gradient {
+      background: var(--grad-brand);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .btn-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: var(--badge-avatar-green);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Sections */
+    .section {
+      padding-top: 48px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .section-subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    /* Palette Grid */
+    .palette-group-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin: 24px 0 12px;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .swatch-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .swatch-color {
+      height: 76px;
+      border-bottom: 1px solid var(--border-control);
+      position: relative;
+    }
+
+    .swatch-body {
+      padding: 12px 14px;
+    }
+
+    .swatch-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .swatch-hex {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--accent-crimson);
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: inline-block;
+    }
+
+    .swatch-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* UX Patterns Preview: Search + Chips */
+    .ux-strip {
+      background: var(--bg-surface-secondary);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      margin-top: 20px;
+    }
+
+    .search-box {
+      background: var(--search-bg);
+      border-radius: var(--radius-md);
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      max-width: 680px;
+      margin-bottom: 16px;
+    }
+
+    .search-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-family: var(--font-body);
+      font-size: 15px;
+      color: var(--search-text);
+    }
+
+    .search-box input::placeholder {
+      color: var(--search-placeholder);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .chip {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Presentation Slide Preview */
+    .slide-frame {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 36px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide-frame::before {
+      content: "";
+      position: absolute;
+      top: -120px;
+      right: -80px;
+      width: 380px;
+      height: 380px;
+      background: radial-gradient(circle, rgba(197, 70, 251, 0.16) 0%, rgba(243, 7, 69, 0.08) 45%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface-promo);
+      border: 1px solid rgba(197, 70, 251, 0.35);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 16px;
+    }
+
+    .slide-kicker-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-crimson);
+    }
+
+    .slide-h1 {
+      font-family: var(--font-display);
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      max-width: 780px;
+      margin-bottom: 12px;
+    }
+
+    .slide-lead {
+      color: var(--text-secondary);
+      font-size: 16px;
+      max-width: 700px;
+      margin-bottom: 28px;
+    }
+
+    .slide-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .slide-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .slide-card.promo {
+      background: var(--grad-promo);
+      border-color: rgba(197, 70, 251, 0.28);
+    }
+
+    .slide-card-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    .slide-card-badge.green { background: var(--badge-green); }
+    .slide-card-badge.crimson { background: var(--accent-crimson); }
+
+    .slide-card h3 {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .slide-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* Movie Cards with "Почему подходит", Source & Fallback */
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 24px;
+    }
+
+    .movie-item {
+      background: var(--bg-surface-secondary);
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .poster-2x3 {
+      width: 150px;
+      aspect-ratio: 2 / 3;
+      border-radius: var(--radius-lg);
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-control);
+    }
+
+    .poster-art {
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 75% 20%, rgba(197, 70, 251, 0.55), transparent 50%),
+        radial-gradient(circle at 25% 80%, rgba(243, 7, 69, 0.65), transparent 55%),
+        linear-gradient(160deg, #1d1528 0%, #0d0d12 100%);
+      display: flex;
+      align-items: flex-end;
+      padding: 14px;
+    }
+
+    .poster-art-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 1.1;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .poster-fallback {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 12px;
+    }
+
+    .poster-fallback svg {
+      opacity: 0.45;
+    }
+
+    .poster-fallback span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .poster-badge-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    .poster-badge-top.crimson { background: var(--accent-crimson); }
+    .poster-badge-top.green { background: var(--badge-green); }
+
+    .poster-age {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.72);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .movie-info h3 {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .movie-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .why-box {
+      background: var(--bg-surface);
+      border-left: 3px solid var(--accent-crimson);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .why-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-crimson);
+      margin-bottom: 4px;
+    }
+
+    .why-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.45;
+    }
+
+    .movie-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn-watch {
+      background: var(--accent-crimson);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .source-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--border-subtle);
+      padding-bottom: 1px;
+    }
+
+    .source-link:hover {
+      color: var(--text-primary);
+      border-bottom-color: var(--text-primary);
+    }
+
+    /* Floating Help Button (FAB) */
+    .fab-wrap {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    .fab-tooltip {
+      background: var(--accent-crimson-hover);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 24px rgba(248, 16, 76, 0.35);
+    }
+
+    .fab-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-lg);
+      background: var(--accent-crimson-hover);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 28px rgba(248, 16, 76, 0.4);
+      border: none;
+      cursor: pointer;
+    }
+
+    @media (max-width: 760px) {
+      .ivi-nav { display: none; }
+      .movie-item { grid-template-columns: 1fr; }
+      .poster-2x3 { width: 140px; }
+      .slide-h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="ivi-header">
+    <div class="container ivi-header-inner">
+      <div class="ivi-header-left">
+        <a href="#palette" class="ivi-logo">ИВИ</a>
+        <ul class="ivi-nav">
+          <li><a href="#palette" class="active">Палитра</a></li>
+          <li><a href="#slide">Слайд презентации</a></li>
+          <li><a href="#movies">Карточки фильмов</a></li>
+        </ul>
+      </div>
+      <div class="ivi-header-right">
+        <button class="btn-gradient" type="button">Оплатить подписку</button>
+        <div class="btn-avatar" title="Профиль">K</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Цветовая палитра -->
+    <section class="section" id="palette">
+      <h1 class="section-title">Цветовая палитра современного Иви</h1>
+      <p class="section-subtitle">Точные HEX-коды, извлечённые со скриншотов интерфейса (`assets/ivi_screenshots/`), шрифты Manrope / Onest.</p>
+
+      <div class="palette-group-title">Фон и поверхности</div>
+      <div class="swatch-grid">
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#000000;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">bg.primary</div>
+            <span class="swatch-hex">#000000</span>
+            <div class="swatch-desc">Глубокий чёрный фон страниц и шапки</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#141414;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">bg.surface</div>
+            <span class="swatch-hex">#141414</span>
+            <div class="swatch-desc">Тёмно-графитовые карточки, чипсы и заглушки 2:3</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#0A0A0A;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">bg.surfaceSecondary</div>
+            <span class="swatch-hex">#0A0A0A</span>
+            <div class="swatch-desc">Вторичная кнопка в шапке («Войти»)</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:linear-gradient(90deg, #21172B 0%, #141414 100%);"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">bg.surfacePromo</div>
+            <span class="swatch-hex">#21172B → #141414</span>
+            <div class="swatch-desc">Тёмно-фиолетовый градиент промо-баннера</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="palette-group-title">Акценты, градиенты и бейджи</div>
+      <div class="swatch-grid">
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#F30745;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">accent.crimson</div>
+            <span class="swatch-hex">#F30745</span>
+            <div class="swatch-desc">Кнопки «Смотреть», бейдж «сериал Иви»</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:linear-gradient(90deg, #C546FB 0%, #D8239B 50%, #E80447 100%);"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">gradient.brand</div>
+            <span class="swatch-hex">#C546FB → #D8239B → #E80447</span>
+            <div class="swatch-desc">Фиолетово-малиновый градиент кнопки подписки</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#F8104C;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">accent.crimsonHover</div>
+            <span class="swatch-hex">#F8104C</span>
+            <div class="swatch-desc">Плавающая кнопка помощи (FAB) и тултип</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#00BF4C;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">badge.green</div>
+            <span class="swatch-hex">#00BF4C / #03BE4D</span>
+            <div class="swatch-desc">Бейджи «новинка», «новый сезон» и аватар</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="palette-group-title">Поиск, текст и границы</div>
+      <div class="swatch-grid">
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#E0E0E0;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">search.bg</div>
+            <span class="swatch-hex">#E0E0E0</span>
+            <div class="swatch-desc">Светлая строка поиска (текст #141414, плейсхолдер #AAAAAA)</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#FFFFFF;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">text.primary</div>
+            <span class="swatch-hex">#FFFFFF</span>
+            <div class="swatch-desc">Заголовки, активная навигация, текст кнопок</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#8F8F8F;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">text.secondary</div>
+            <span class="swatch-hex">#8F8F8F / #848484</span>
+            <div class="swatch-desc">Неактивные пункты меню и подзаголовки карточек</div>
+          </div>
+        </div>
+        <div class="swatch-card">
+          <div class="swatch-color" style="background:#292929;"></div>
+          <div class="swatch-body">
+            <div class="swatch-name">border.subtle</div>
+            <span class="swatch-hex">#292929 / #1F1F1F</span>
+            <div class="swatch-desc">Линия под шапкой и контуры тёмных карточек</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ux-strip">
+        <div class="search-box">
+          <input type="text" placeholder="Фильмы, сериалы, жанры и персоны" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#AAAAAA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+        <div class="chips-row">
+          <span class="chip">📺 ТВ</span>
+          <span class="chip">👑 Фильмы</span>
+          <span class="chip">🍿 Сериалы</span>
+          <span class="chip">🧸 Мультфильмы</span>
+          <span class="chip">Монолог фармацевта</span>
+          <span class="chip">Семнадцать</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Пример слайда презентации -->
+    <section class="section" id="slide">
+      <h2 class="section-title">Пример заголовка и карточки слайда презентации</h2>
+      <p class="section-subtitle">Комбинация глубокого чёрного фона #000000, графитовых карточек #141414 и акцентов #F30745 / #C546FB.</p>
+
+      <div class="slide-frame">
+        <div class="slide-kicker">
+          <span class="slide-kicker-dot"></span>
+          ИИ-поиск для онлайн-кинотеатра Иви
+        </div>
+        <h2 class="slide-h1">Семантический подбор фильмов по настроению, сюжету и деталям сцены</h2>
+        <p class="slide-lead">Пользователь формулирует запрос живым языком — система находит релевантные тайтлы и объясняет, почему каждый фильм подходит.</p>
+
+        <div class="slide-cards">
+          <div class="slide-card promo">
+            <span class="slide-card-badge crimson">Ключевая ценность</span>
+            <h3>Объяснимая выдача</h3>
+            <p>Вместо сухого списка постеров карточка сразу показывает блок «Почему подходит» со ссылкой на источник факта.</p>
+          </div>
+          <div class="slide-card">
+            <span class="slide-card-badge green">Скорость</span>
+            <h3>Естественный запрос</h3>
+            <p>Поиск понимает описания сцен, атмосферу и сложные ограничения вроде «без скримеров и на один вечер».</p>
+          </div>
+          <div class="slide-card">
+            <span class="slide-card-badge green">Надёжность</span>
+            <h3>Устойчивый UI</h3>
+            <p>Если постер недоступен, карточка 2:3 сохраняет сетку за счёт тёмно-графитовой заглушки #141414.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Пример карточки фильма -->
+    <section class="section" id="movies">
+      <h2 class="section-title">Пример карточки фильма</h2>
+      <p class="section-subtitle">Соотношение постера 2:3, блок «Почему подходит», ссылка на источник и заглушка при отсутствии постера.</p>
+
+      <div class="movie-grid">
+        <!-- Карточка с постером -->
+        <article class="movie-item">
+          <div class="poster-2x3">
+            <div class="poster-art">
+              <div class="poster-art-title">Тайный<br />город</div>
+            </div>
+            <span class="poster-badge-top crimson">сериал Иви</span>
+            <span class="poster-age">18+</span>
+          </div>
+          <div class="movie-info">
+            <h3>Тайный город</h3>
+            <div class="movie-meta">2024 • Фэнтези, детектив • 1 сезон</div>
+            <div class="why-box">
+              <div class="why-label">Почему подходит</div>
+              <p class="why-text">Мрачное городское фэнтези с тайными орденами внутри современной Москвы — точно попадает в запрос про скрытую магию и детективную интригу.</p>
+            </div>
+            <div class="movie-actions">
+              <a href="#movies" class="btn-watch">Смотреть</a>
+              <a href="https://www.ivi.ru" target="_blank" rel="noopener noreferrer" class="source-link">Источник: каталог Иви ↗</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Карточка с заглушкой постера -->
+        <article class="movie-item">
+          <div class="poster-2x3">
+            <div class="poster-fallback">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                <line x1="7" y1="2" x2="7" y2="22"></line>
+                <line x1="17" y1="2" x2="17" y2="22"></line>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+              </svg>
+              <span>Постер временно недоступен</span>
+            </div>
+            <span class="poster-badge-top green">новинка</span>
+            <span class="poster-age">16+</span>
+          </div>
+          <div class="movie-info">
+            <h3>Вышка 2</h3>
+            <div class="movie-meta">2025 • Триллер, выживание • 1 ч 42 мин</div>
+            <div class="why-box">
+              <div class="why-label">Почему подходит</div>
+              <p class="why-text">Камерный триллер про выживание на экстремальной высоте без мистики и скримеров — держит напряжение за счёт клаустрофобии и высоты.</p>
+            </div>
+            <div class="movie-actions">
+              <a href="#movies" class="btn-watch">Смотреть</a>
+              <a href="https://www.ivi.ru" target="_blank" rel="noopener noreferrer" class="source-link">Источник: описание Иви ↗</a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="fab-wrap">
+    <div class="fab-tooltip">Нужна помощь?</div>
+    <button class="fab-btn" type="button" aria-label="Чат поддержки">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        <circle cx="9" cy="10" r="1" fill="#FFFFFF"></circle>
+        <circle cx="12" cy="10" r="1" fill="#FFFFFF"></circle>
+        <circle cx="15" cy="10" r="1" fill="#FFFFFF"></circle>
+      </svg>
+    </button>
+  </div>
+</body>
+</html>
