@@ -1,0 +1,17 @@
+[project]
+name = "ivi-search-backend"
+version = "0.1.0"
+description = "Каркас API поиска по каталогу Иви"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "pydantic>=2,<3",
+    "pydantic-settings",
+    "python-multipart",
+    "pyyaml",
+    "uvicorn",
+]
+
+[tool.uv]
+# FastAPI 0.165.1 passes positional arguments to get_logger, changed in 1.46.
+constraint-dependencies = ["opentelemetry-api<1.46"]
