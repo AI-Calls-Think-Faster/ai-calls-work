@@ -1,0 +1,21 @@
+version: 1
+disable_existing_loggers: false
+
+formatters:
+  standard:
+    format: "%(asctime)s | %(process)d | %(thread)d | %(levelname)s | %(name)s | %(funcName)s | %(message)s"
+
+handlers:
+  console:
+    class: logging.StreamHandler
+    formatter: standard
+    stream: ext://sys.stdout
+
+loggers:
+  src:
+    level: DEBUG
+    propagate: true
+
+root:
+  level: INFO
+  handlers: [console]
