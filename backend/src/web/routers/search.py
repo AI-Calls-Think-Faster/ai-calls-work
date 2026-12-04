@@ -17,7 +17,15 @@ async def search_text(request: TextSearchRequest) -> None:
 
 @search_router.post("/audio")
 async def search_audio(
-    file: Annotated[UploadFile, File()],
+    file: Annotated[
+        UploadFile,
+        File(
+            description=(
+                "Аудиофайл или голосовая запись: "
+                "WebM/Opus (.webm, audio/webm) или MP4 (.m4a, audio/mp4)."
+            )
+        ),
+    ],
     query: MediaQuery = None,
 ) -> None:
     ...
