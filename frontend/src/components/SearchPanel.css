@@ -153,6 +153,8 @@
 
 .search-file-chip {
   display: inline-flex;
+  min-width: 0;
+  max-width: min(100%, 420px);
   align-items: center;
   gap: 10px;
   background: var(--bg-surface);
@@ -171,17 +173,33 @@
   border: 1px solid var(--border-control);
 }
 
-.search-file-badge {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 2px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-purple-soft);
-  color: var(--accent-purple-start);
+.search-file-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent-crimson-soft);
+  color: var(--accent-crimson);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-file-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.search-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .search-file-meta {
+  flex: none;
+  white-space: nowrap;
   color: var(--text-secondary);
   font-size: 12px;
 }

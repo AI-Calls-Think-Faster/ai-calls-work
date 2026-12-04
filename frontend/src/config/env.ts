@@ -14,4 +14,5 @@ export const env = {
   useMocks: parseBool(import.meta.env.VITE_USE_MOCKS, true),
   mockLatencyMs: parsePositiveNumber(import.meta.env.VITE_MOCK_LATENCY_MS, 900),
   maxUploadMb: parsePositiveNumber(import.meta.env.VITE_MAX_UPLOAD_MB, 200),
+  voiceMaxSeconds: Math.max(5, parsePositiveNumber(import.meta.env.VITE_VOICE_MAX_SECONDS, 60)),
 } as const;

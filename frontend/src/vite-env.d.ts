@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_USE_MOCKS?: string;
   readonly VITE_MOCK_LATENCY_MS?: string;
   readonly VITE_MAX_UPLOAD_MB?: string;
+  readonly VITE_VOICE_MAX_SECONDS?: string;
 }
 
 interface ImportMeta {
