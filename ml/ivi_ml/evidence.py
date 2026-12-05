@@ -14,9 +14,14 @@
 - пачка, на которой все модели цепочки отказали, остаётся без вердиктов — сервис поиска
   показывает её кандидатов отдельно как непроверенные и пишет это в допущениях.
 
-Решение по кандидату (`decide`): все обязательные условия `yes` и все исключения `no`
-с цитатой → подтверждён; `no` по обязательному или `yes` по исключению → отброшен;
-иначе (есть `unknown`) → «не проверено», с перечнем того, чего не хватило.
+Решение по кандидату (`decide`):
+- `no` по обязательному условию или `yes` по исключению (описание упоминает исключённое) →
+  отброшен;
+- `unknown` по обязательному условию → «не проверено», с перечнем того, чего не хватило;
+- все обязательные `yes`, все исключения `no` с цитатой → подтверждён;
+- все обязательные `yes`, но описание молчит об исключённой теме → `unmentioned`: тайтл
+  остаётся в выдаче ниже подтверждённых с пометкой. Явное «насилия нет» в описаниях каталога
+  почти не встречается (0 из 5000 в дампе), поэтому требовать его — опустошать выдачу.
 """
 from __future__ import annotations
 
@@ -35,7 +40,7 @@ from ivi_ml.llm import LLMClient, LLMUnavailable
 logger = logging.getLogger(__name__)
 
 Verdict = Literal["yes", "no", "unknown"]
-Decision = Literal["confirmed", "unverified", "rejected"]
+Decision = Literal["confirmed", "unmentioned", "unverified", "rejected"]
 
 DEFAULT_BATCH = 8
 
@@ -165,18 +170,22 @@ def quote_in_card(quote: str | None, card: str) -> bool:
 # --- решение по тайтлу ------------------------------------------------------------------
 
 def decide(checks: dict[str, Check], conditions: Sequence[CheckCondition]) -> Decision:
-    unknown = False
+    unknown = unmentioned = False
     for c in conditions:
         check = checks.get(c.id)
-        if check is None or check.verdict == "unknown":
-            unknown = True
-            continue
-        expected = "no" if c.kind == "exclude" else "yes"
-        if check.verdict != expected:
+        verdict = check.verdict if check is not None else "unknown"
+        if c.kind == "exclude":
+            if verdict == "yes":
+                return "rejected"
+            if verdict == "unknown" or not check.quote:
+                unmentioned = True
+        elif verdict == "no":
             return "rejected"
-        if c.kind == "exclude" and not check.quote:
+        elif verdict == "unknown":
             unknown = True
-    return "unverified" if unknown else "confirmed"
+    if unknown:
+        return "unverified"
+    return "unmentioned" if unmentioned else "confirmed"
 
 
 # --- проверка ---------------------------------------------------------------------------
