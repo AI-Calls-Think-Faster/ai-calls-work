@@ -54,7 +54,10 @@ class Settings(BaseSettings):
     llm_base_url: str = "https://api.groq.com/openai/v1"
     # Цепочка моделей парсера через запятую, от лучшей к запасной. Следующая берётся,
     # когда у текущей кончился лимит (429/413), она снята с API или ответила мусором.
-    llm_parser_models: str = "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b"
+    # На защите доступен только API МАИ: там цепочку начинают с `itmai:` (см. README).
+    llm_parser_models: str = (
+        "openai/gpt-oss-120b,openai/gpt-oss-20b,itmai:deepseek-v4.1-flash,itmai:qwen3.8-27b"
+    )
     llm_timeout_s: PositiveFloat = 30
     llm_cache_dir: Path = BACKEND_DIR / "var" / "llm-cache"
 
@@ -64,11 +67,12 @@ class Settings(BaseSettings):
     # Ещё ключи через запятую: API МАИ пускает по одному запросу на ключ одновременно.
     itmai_api_keys: SecretStr = SecretStr("")
     itmai_base_url: str = "https://ai.itmai.ru/v1"
-    # Размышления включены у моделей по умолчанию: точнее, но в разы дольше.
-    itmai_thinking: bool = True
+    # Размышления у моделей включены по умолчанию, мы их выключаем: на замере 05.12.2026
+    # точность разбора у DeepSeek та же (9/10), а Qwen с ними отвечает 44 с вместо 13.
+    itmai_thinking: bool = False
     # Запас токенов на размышления сверх лимита ответа: без него content приходит пустым.
     itmai_reasoning_budget: PositiveInt = 4000
-    itmai_timeout_s: PositiveFloat = 120
+    itmai_timeout_s: PositiveFloat = 60
 
     # Смысловой отбор: модель плотных векторов и папка их кэша по каталогу.
     embedding_model: str = "BAAI/bge-m3"

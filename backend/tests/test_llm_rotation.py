@@ -358,13 +358,26 @@ def test_max_parallel_serializes_requests_per_key():
     run(burst())  # новый цикл событий: семафор прошлого цикла не мешает
 
 
-def test_provider_cooldown_without_retry_after():
+BUSY = {"retry-after": "60", "rate_limit_type": "max_parallel_requests"}
+
+
+def test_busy_key_is_polled_not_cooled_for_a_minute():
+    fake = ProvFake({"itmai:M:deepseek": [httpx.Response(429, headers=BUSY), httpx.Response(429, headers=BUSY),
+                                          ok({"x": 1})]})
+    prov = Provider(base_url="http://itmai/v1", api_keys=("M",), busy_wait_s=10, busy_poll_s=0)
+    llm = LLMClient(api_keys=(), base_url="http://groq/v1", models=("itmai:deepseek",),
+                    transport=httpx.MockTransport(fake), retry_pause_s=0, providers={"itmai": prov})
+    assert run(llm.complete_json(MSG)).model == "itmai:deepseek"
+    assert fake.calls == ["itmai:M:deepseek"] * 3
+
+
+def test_busy_key_after_wait_budget_cools_down_briefly():
     now = [0.0]
-    fake = ProvFake({"itmai:M:deepseek": [httpx.Response(429), ok({"x": 1})]})
-    prov = Provider(base_url="http://itmai/v1", api_keys=("M",), cooldown_s=5)
+    fake = ProvFake({"itmai:M:deepseek": [httpx.Response(429, headers=BUSY), ok({"x": 1})]})
+    prov = Provider(base_url="http://itmai/v1", api_keys=("M",), busy_wait_s=0, busy_poll_s=2)
     llm = LLMClient(api_keys=("G",), base_url="http://groq/v1", models=("itmai:deepseek", "big"),
                     transport=httpx.MockTransport(fake), clock=lambda: now[0], retry_pause_s=0,
                     providers={"itmai": prov})
     assert run(llm.complete_json(msg(1))).model == "big"
-    now[0] = 6
+    now[0] = 3  # пауза — busy_poll_s, а не retry-after: 60
     assert run(llm.complete_json(msg(2))).model == "itmai:deepseek"

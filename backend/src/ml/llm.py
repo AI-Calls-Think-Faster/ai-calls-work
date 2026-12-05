@@ -97,13 +97,21 @@ class Provider:
     # (`x-ratelimit-api_key-limit-max_parallel_requests: 1`), второй сразу получает 429.
     # None — без ограничения.
     max_parallel: int | None = None
-    # Пауза пары «ключ × модель» после 429 без retry-after. У API МАИ 429 значит
-    # «ключ занят другим запросом», а не исчерпанную минутную квоту, — ждать минуту незачем.
-    cooldown_s: float = DEFAULT_COOLDOWN_S
+    # Сколько всего ждать, если ключ занят чужим запросом. API МАИ отвечает 429 с
+    # `rate_limit_type: max_parallel_requests` и `retry-after: 60`, хотя слот освобождается,
+    # как только закончится тот запрос (ключ может делить вся команда). Поэтому ждём
+    # короткими опросами на том же ключе, а не уходим на минутную паузу. 0 — не ждать.
+    busy_wait_s: float = 0
+    busy_poll_s: float = 2
 
     @property
     def url(self) -> str:
         return self.base_url.rstrip("/") + "/chat/completions"
+
+
+def _is_busy(resp: httpx.Response) -> bool:
+    """429 из-за лимита одновременных запросов на ключ (прокси LiteLLM у API МАИ)."""
+    return resp.headers.get("rate_limit_type") == "max_parallel_requests"
 
 
 def _clean_keys(api_keys: str | Sequence[str]) -> tuple[str, ...]:
@@ -233,11 +241,14 @@ class LLMClient:
         raise _SkipModel(f"{reason} после повтора")
 
     def _cool_down(self, slot: tuple[str, int, str], resp: httpx.Response) -> None:
-        default = self._providers[slot[0]].cooldown_s
-        try:
-            wait = float(resp.headers.get("retry-after", default))
-        except ValueError:
-            wait = default
+        if _is_busy(resp):
+            # ключ занят, а не исчерпан: retry-after тут не про квоту
+            wait = self._providers[slot[0]].busy_poll_s
+        else:
+            try:
+                wait = float(resp.headers.get("retry-after", DEFAULT_COOLDOWN_S))
+            except ValueError:
+                wait = DEFAULT_COOLDOWN_S
         self._cooldown_until[slot] = self._clock() + wait
 
     def _gate(self, name: str, key_index: int) -> asyncio.Semaphore | None:
@@ -278,8 +289,11 @@ class LLMClient:
     ) -> tuple[dict, dict]:
         # Groq изредка отвечает 400 json_validate_failed, повтор того же запроса обычно
         # проходит (опыт Hack&Change). Поэтому на невалидный JSON — одна повторная попытка.
-        for attempt in (1, 2):
-            prov = self._providers[name]
+        prov = self._providers[name]
+        busy_left = prov.busy_wait_s
+        attempt = 0
+        while attempt < 2:
+            attempt += 1
             gate = self._gate(name, key_index)
             if gate is None:
                 resp = await self._post(client, prov, prov.api_keys[key_index], body)
@@ -289,9 +303,15 @@ class LLMClient:
             status = resp.status_code
             if status in (401, 403):
                 raise _KeyRejected(f"HTTP {status}: ключ отклонён")
+            if status == 429 and _is_busy(resp) and busy_left > 0:
+                logger.info("llm model=%s ключ занят другим запросом, ждём %.0f с", model, prov.busy_poll_s)
+                await asyncio.sleep(prov.busy_poll_s)
+                busy_left -= prov.busy_poll_s
+                attempt -= 1  # ожидание слота не тратит попытку на невалидный ответ
+                continue
             if status == 429:
                 self._cool_down((name, key_index, model), resp)
-                raise _SkipKey("429: лимит исчерпан")
+                raise _SkipKey("429: ключ занят" if _is_busy(resp) else "429: лимит исчерпан")
             # 413 — запрос больше лимита модели, лимит одинаков на всех ключах.
             if status == 413:
                 raise _SkipModel("413: запрос больше лимита модели")

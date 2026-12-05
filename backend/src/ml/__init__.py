@@ -17,7 +17,7 @@ def build_llm(s: Settings, *, models: tuple[str, ...] | None = None, cache_dir: 
         reasoning_budget=s.itmai_reasoning_budget,
         timeout_s=s.itmai_timeout_s,
         max_parallel=1,
-        cooldown_s=5,
+        busy_wait_s=30,
     )
     return LLMClient(
         api_keys=s.llm_api_keys,
