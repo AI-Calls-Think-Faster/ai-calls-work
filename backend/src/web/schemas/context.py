@@ -4,7 +4,7 @@ from src.web.schemas.base import BaseSchemaModel
 
 
 class InputContext(BaseSchemaModel):
-    input_type: Literal["text", "audio", "video"]
+    input_type: Literal["text", "audio", "video", "image", "link"]
 
     user_query: str | None = None
     extracted_text: str | None = None

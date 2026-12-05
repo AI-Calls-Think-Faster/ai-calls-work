@@ -5,12 +5,20 @@ description = "Каркас API поиска по каталогу Иви"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi",
+    "httpx",
     "pydantic>=2,<3",
     "pydantic-settings",
     "python-multipart",
     "pyyaml",
     "uvicorn",
 ]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
 
 [tool.uv]
 # FastAPI 0.165.1 passes positional arguments to get_logger, changed in 1.46.
