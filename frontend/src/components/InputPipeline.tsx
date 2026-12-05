@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Condition, Modality, SearchResponse } from '../api/types';
+import type { Condition, Modality, RetrievalMethod, SearchResponse } from '../api/types';
 import { INTENT_LABELS, ROUTE_LABELS } from '../config/labels';
 import { formatCount, formatMs, getMediaSummary } from '../utils/format';
 import { ChevronDownIcon } from './Icons';
@@ -66,9 +66,20 @@ const MODALITY_INPUT_LABELS: Record<Modality, string> = {
   link: 'Ссылка на ролик.',
 };
 
-function cleanModelName(raw?: string): string {
+function cleanModelList(raw?: string): string {
   if (!raw) return '';
-  return raw.trim().replace(/^(itmai:|openai\/)/i, '');
+  return raw
+    .split(',')
+    .map((part) => part.trim().replace(/^(itmai:|openai\/)/i, ''))
+    .filter(Boolean)
+    .join(', ');
+}
+
+function formatOptionalMs(ms?: number | null): string {
+  if (ms === undefined || ms === null || !Number.isFinite(ms)) {
+    return '—';
+  }
+  return formatMs(ms);
 }
 
 function pluralCalls(n: number): string {
@@ -95,6 +106,51 @@ function isOnlyUrl(text: string): boolean {
   return /^https?:\/\/\S+$/i.test(text.trim());
 }
 
+function resolveRetrievalMethod(response: SearchResponse, embeddingModel: string): RetrievalMethod {
+  const { trace } = response;
+  if (trace.retrieval_method) {
+    return trace.retrieval_method;
+  }
+  if (trace.route === 'filters') {
+    return 'rating';
+  }
+  return embeddingModel ? 'bm25+dense' : 'bm25';
+}
+
+function describeRetrievalMethod(method: RetrievalMethod, embeddingModel: string): string {
+  switch (method) {
+    case 'rating':
+      return 'по рейтингу (в запросе нет смысловой части)';
+    case 'bm25':
+      return 'по словам (BM25)';
+    case 'dense':
+      return embeddingModel
+        ? `по векторам (${embeddingModel})`
+        : 'по векторам';
+    case 'bm25+dense':
+      return embeddingModel
+        ? `слова (BM25) + векторы ${embeddingModel} (RRF)`
+        : 'слова (BM25) + векторы (RRF)';
+    case 'none':
+      return 'списки кандидатов не строились';
+  }
+}
+
+function headerRetrievalLabel(method: RetrievalMethod, embeddingModel: string): string {
+  switch (method) {
+    case 'rating':
+      return 'PostgreSQL · рейтинг';
+    case 'bm25':
+      return 'BM25';
+    case 'dense':
+      return embeddingModel || 'векторы';
+    case 'bm25+dense':
+      return embeddingModel ? `BM25 + ${embeddingModel}` : 'BM25 + векторы';
+    case 'none':
+      return 'PostgreSQL';
+  }
+}
+
 function buildHeaderModelsSummary(
   response: SearchResponse | null,
   loadingModality: Modality | null,
@@ -116,29 +172,29 @@ function buildHeaderModelsSummary(
 
   const { trace } = response;
   const analysis = response.input_analysis;
-  const parserModel = cleanModelName(trace.models?.parser) || DEFAULT_PARSER_MODEL;
-  const embeddingModel = cleanModelName(trace.models?.embedding) || DEFAULT_EMBEDDING_MODEL;
-  const whisperModel = cleanModelName(trace.models?.whisper) || DEFAULT_WHISPER_MODEL;
-  const visionModel = cleanModelName(trace.models?.vision) || DEFAULT_VISION_MODEL;
+  const parserModel = cleanModelList(trace.models?.parser) || DEFAULT_PARSER_MODEL;
+  const embeddingModel = cleanModelList(trace.models?.embedding);
+  const checkerModel = cleanModelList(trace.models?.checker);
+  const whisperModel = cleanModelList(trace.models?.whisper);
+  const visionModel = cleanModelList(trace.models?.vision);
 
   const chain: string[] = [];
   if (analysis && analysis.modality !== 'text') {
     const mediaModels: string[] = [];
-    if (analysis.extracted_text?.trim()) mediaModels.push(whisperModel);
-    if (analysis.media_context?.trim()) mediaModels.push(visionModel);
+    if (whisperModel) mediaModels.push(whisperModel);
+    if (visionModel) mediaModels.push(visionModel);
     if (mediaModels.length > 0) {
       chain.push(mediaModels.join(' + '));
     }
   }
 
-  chain.push(parserModel);
+  chain.push(trace.parser_cached ? `${parserModel} (из кэша)` : parserModel);
 
-  if (trace.route === 'filters') {
-    chain.push('PostgreSQL');
-  } else if (trace.semantic_calls > 0) {
-    chain.push(`BM25 + ${embeddingModel}`);
-  } else {
-    chain.push('BM25');
+  const method = resolveRetrievalMethod(response, embeddingModel);
+  chain.push(headerRetrievalLabel(method, embeddingModel));
+
+  if (checkerModel) {
+    chain.push(`проверка: ${checkerModel}`);
   }
 
   return chain.join(' → ');
@@ -154,21 +210,22 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   const extracted = isMedia ? analysis?.extracted_text?.trim() || '' : '';
   const mediaContext = isMedia ? analysis?.media_context?.trim() || '' : '';
 
-  const parserModel = cleanModelName(trace.models?.parser) || DEFAULT_PARSER_MODEL;
-  const embeddingModel = cleanModelName(trace.models?.embedding) || DEFAULT_EMBEDDING_MODEL;
-  const whisperModel = cleanModelName(trace.models?.whisper) || DEFAULT_WHISPER_MODEL;
-  const visionModel = cleanModelName(trace.models?.vision) || DEFAULT_VISION_MODEL;
+  const parserModel = cleanModelList(trace.models?.parser) || DEFAULT_PARSER_MODEL;
+  const embeddingModel = cleanModelList(trace.models?.embedding);
+  const checkerModel = cleanModelList(trace.models?.checker);
+  const whisperModel = cleanModelList(trace.models?.whisper);
+  const visionModel = cleanModelList(trace.models?.vision);
+  const retrievalMethod = resolveRetrievalMethod(response, embeddingModel);
 
-  const linkMs = analysis?.timings_ms?.link_ms ?? trace.timings_ms.link_ms;
-  const whisperMs = analysis?.timings_ms?.whisper_ms ?? trace.timings_ms.whisper_ms;
-  const visionMs = analysis?.timings_ms?.vision_ms ?? trace.timings_ms.vision_ms;
+  const linkMs = trace.timings_ms.link_ms ?? analysis?.timings_ms?.link_ms;
+  const whisperMs = trace.timings_ms.whisper_ms ?? analysis?.timings_ms?.whisper_ms;
+  const visionMs = trace.timings_ms.vision_ms ?? analysis?.timings_ms?.vision_ms;
 
   // 1. Вход
   steps.push({
     title: 'Вход',
     detail: MODALITY_INPUT_LABELS[modality],
     facts: userQuery ? [`Запрос: ${quote(userQuery)}`] : undefined,
-    durationLabel: '< 1 мс',
   });
 
   // 2–4. Обработка медиа
@@ -178,31 +235,36 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
       model: 'yt-dlp',
       detail:
         'Бэкенд скачивает ролик (до 3 минут): видеоряд уходит на кадры, звуковая дорожка — на распознавание речи.',
-      durationLabel: linkMs != null ? formatMs(linkMs) : 'нет замера',
+      durationLabel: formatOptionalMs(linkMs),
     });
   }
 
   if (extracted) {
     steps.push({
       title: 'Разбор транскрибации',
-      model: whisperModel,
+      model: whisperModel || undefined,
       detail:
-        'Whisper распознаёт речь, тишина и музыка отсекаются (VAD). Распознанная реплика — кандидат, а не факт.',
+        'Распознаётся речь из звуковой дорожки, тишина и музыка отсекаются (VAD). Распознанная реплика — кандидат, а не факт.',
       facts: [quote(extracted)],
-      durationLabel: whisperMs != null ? formatMs(whisperMs) : 'нет замера',
+      durationLabel: formatOptionalMs(whisperMs),
     });
   }
 
   if (mediaContext) {
+    const resolvedVisionModel = visionModel
+      ? modality === 'image'
+        ? visionModel
+        : `SigLIP + ${visionModel}`
+      : undefined;
     steps.push({
       title: 'Разбор вижн-модели',
-      model: modality === 'image' ? visionModel : `SigLIP + ${visionModel}`,
+      model: resolvedVisionModel,
       detail:
         modality === 'image'
           ? 'Вижн-модель описывает кадр: место, эпоха, кто в кадре, действия и предметы — без распознавания лиц.'
-          : 'Из ролика берутся 1–2 кадра в секунду, похожие и смазанные отсеиваются, 3–4 самых разных кадра описывает вижн-модель.',
+          : 'Из ролика берутся 1–2 кадра в секунду, похожие и смазанные отсекаются, 3–4 самых разных кадра описывает вижн-модель.',
       facts: [mediaContext],
-      durationLabel: visionMs != null ? formatMs(visionMs) : 'нет замера',
+      durationLabel: formatOptionalMs(visionMs),
     });
   }
 
@@ -213,7 +275,7 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
         title: 'Разбор фрагмента',
         detail: 'Из фрагмента извлечено описание для поиска.',
         facts: [fallback],
-        durationLabel: 'нет замера',
+        durationLabel: formatOptionalMs(visionMs ?? whisperMs ?? linkMs),
       });
     }
   }
@@ -230,19 +292,19 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
       title: 'Контекст для парсера',
       detail: 'В LLM-парсер уходит собранный контекст:',
       facts: contextFacts.length > 0 ? contextFacts : undefined,
-      durationLabel: '< 1 мс',
     });
   } else {
     steps.push({
       title: 'Контекст для парсера',
       detail: 'В LLM-парсер уходит текст запроса как есть.',
-      durationLabel: '< 1 мс',
     });
   }
 
   // 6. Разбор запроса
   const parseMs = trace.timings_ms.parse_ms;
-  const parseDetail = `Парсер переводит фразу в структурированные условия и сверяет значения фильтров со словарём каталога. Задача: ${INTENT_LABELS[trace.intent].title.toLowerCase()}.`;
+  const parseDetail = trace.parser_cached
+    ? `Разбор взят из кэша без вызова провайдера. Задача: ${INTENT_LABELS[trace.intent].title.toLowerCase()}.`
+    : `Парсер переводит фразу в структурированные условия и сверяет значения фильтров со словарём каталога. Задача: ${INTENT_LABELS[trace.intent].title.toLowerCase()}.`;
   const conditionFacts: string[] = [
     ...interpretation.hard_filters.map((c) => conditionFact(c, ' (поле каталога)')),
     ...interpretation.semantic_conditions.map((c) => conditionFact(c, ' (смысловое условие)')),
@@ -255,10 +317,10 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   ];
   steps.push({
     title: 'Разбор запроса',
-    model: parserModel,
+    model: trace.parser_cached ? `${parserModel} · из кэша` : parserModel,
     detail: parseDetail,
     facts: conditionFacts.length > 0 ? conditionFacts : ['Условий в запросе нет.'],
-    durationLabel: parseMs != null ? formatMs(parseMs) : 'нет замера',
+    durationLabel: formatOptionalMs(parseMs),
   });
 
   // 7. Выбор маршрута
@@ -267,7 +329,6 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
     model: 'правила в коде (без LLM)',
     detail: `${ROUTE_LABELS[trace.route].title}. Маршрут выбирает код по заполненным полям, а не модель.`,
     facts: trace.route_reason?.trim() ? [trace.route_reason.trim()] : undefined,
-    durationLabel: '< 1 мс',
   });
 
   // 8. Отбор по каталогу
@@ -276,11 +337,13 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   const hasFilters =
     (trace.filters_applied?.length ?? 0) > 0 || interpretation.hard_filters.length > 0;
 
-  const poolDetail = hasFilters
+  const poolSummary = hasFilters
     ? hasTotal
       ? `Фильтры каталога оставили ${after} из ${formatCount(trace.candidates_total)} позиций.`
       : `Фильтры каталога оставили ${after} позиций.`
     : `Фильтров нет — поиск идёт по всему каталогу (${after} позиций).`;
+
+  const methodSummary = `Способ отбора: ${describeRetrievalMethod(retrievalMethod, embeddingModel)}.`;
 
   const poolFacts: string[] = [];
   let poolTone: PipelineDisplayStep['tone'] = 'default';
@@ -298,55 +361,25 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
     poolFacts.push('Из пула убраны позиции с исключёнными темами.');
   }
 
-  const filterOrRetrievalMs = trace.timings_ms.filter_ms ?? trace.timings_ms.retrieval_ms;
+  const filterMs = trace.timings_ms.filter_ms;
+  const rankMs = trace.timings_ms.rank_ms;
+  const innerParts: string[] = [];
+  if (filterMs != null) innerParts.push(`фильтрация — ${formatMs(filterMs)}`);
+  if (rankMs != null) innerParts.push(`слияние и сортировка — ${formatMs(rankMs)}`);
+  if (innerParts.length > 0) {
+    poolFacts.push(`В том числе внутри отбора: ${innerParts.join(', ')}.`);
+  }
+
   steps.push({
     title: 'Отбор по каталогу',
-    model: 'PostgreSQL',
-    detail: poolDetail,
+    model: headerRetrievalLabel(retrievalMethod, embeddingModel),
+    detail: `${poolSummary} ${methodSummary}`,
     facts: poolFacts.length > 0 ? poolFacts : undefined,
-    durationLabel: filterOrRetrievalMs != null ? formatMs(filterOrRetrievalMs) : 'нет замера',
+    durationLabel: formatOptionalMs(trace.timings_ms.retrieval_ms),
     tone: poolTone,
   });
 
-  // 9. Смысловой поиск
-  const semanticMs = trace.timings_ms.semantic_ms;
-  if (trace.route === 'filters') {
-    steps.push({
-      title: 'Смысловой поиск не запускался',
-      model: 'без нейросетей',
-      detail: 'Все условия — поля каталога: выдача отсортирована по рейтингу Иви. 0 вызовов, 0 мс.',
-      durationLabel: '0 мс',
-      tone: 'green',
-    });
-  } else {
-    let semanticDetail = 'BM25 ищет совпадения по названию, жанрам и синопсису внутри пула.';
-    if (trace.semantic_calls > 0) {
-      semanticDetail += ` Плюс векторы ${embeddingModel} по смыслу описания, списки слиты через RRF (${trace.semantic_calls} ${pluralCalls(trace.semantic_calls)}, ${formatMs(semanticMs ?? null)}).`;
-    } else {
-      semanticDetail += ' Векторная модель не вызывалась — только совпадение слов.';
-    }
-    const searchText = [
-      ...interpretation.semantic_conditions.map((c) => c.value),
-      ...interpretation.preferences.map((c) => c.value),
-    ]
-      .map((v) => v.trim())
-      .filter(Boolean)
-      .join('; ');
-    steps.push({
-      title: 'Смысловой поиск',
-      model: trace.semantic_calls > 0 ? `BM25 + ${embeddingModel} (RRF)` : 'BM25',
-      detail: semanticDetail,
-      facts: searchText ? [`Текст поиска: ${searchText}`] : undefined,
-      durationLabel:
-        semanticMs != null
-          ? formatMs(semanticMs)
-          : trace.semantic_calls === 0
-            ? '0 мс'
-            : 'нет замера',
-    });
-  }
-
-  // 10. Ранжирование и проверка
+  // 9. Смысловой поиск и проверка условий
   let confirmed = 0;
   let interpreted = 0;
   for (const item of response.items) {
@@ -355,52 +388,81 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
       else if (reason.status === 'interpreted') interpreted += 1;
     }
   }
-  const rankFacts: string[] = [];
-  if (confirmed > 0) rankFacts.push(`Подтверждено полями каталога: ${confirmed} условий`);
+  const semanticFacts: string[] = [];
+  const searchText = [
+    ...interpretation.semantic_conditions.map((c) => c.value),
+    ...interpretation.preferences.map((c) => c.value),
+  ]
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .join('; ');
+  if (searchText) semanticFacts.push(`Текст поиска: ${searchText}`);
+  if (confirmed > 0) semanticFacts.push(`Подтверждено полями каталога и фактами: ${confirmed}`);
   if (interpreted > 0) {
-    rankFacts.push(`Совпадение по смыслу описания, фактом не проверено: ${interpreted}`);
+    semanticFacts.push(`Совпадение по смыслу описания, фактом не проверено: ${interpreted}`);
   }
   if (response.unverified_items.length > 0) {
-    rankFacts.push(`Требуют проверки: ${response.unverified_items.length}`);
+    semanticFacts.push(`Требуют проверки: ${response.unverified_items.length}`);
   }
   if (response.clarification) {
-    rankFacts.push(`Уточняющий вопрос: ${response.clarification.question}`);
+    semanticFacts.push(`Уточняющий вопрос: ${response.clarification.question}`);
   }
   if (response.empty_reason) {
-    rankFacts.push(`Причина пустой выдачи: ${response.empty_reason}`);
+    semanticFacts.push(`Причина пустой выдачи: ${response.empty_reason}`);
   }
 
-  const rankMs = trace.timings_ms.rank_ms;
-  const residualRankMs = Math.max(
-    0,
-    trace.timings_ms.total_ms -
-      (parseMs ?? 0) -
-      (trace.timings_ms.retrieval_ms ?? 0) -
-      (semanticMs ?? 0),
-  );
-  const rankDuration =
-    rankMs != null
-      ? formatMs(rankMs)
-      : residualRankMs === 0
-        ? '< 1 мс'
-        : formatMs(residualRankMs);
+  const semanticMs = trace.timings_ms.semantic_ms;
+  const semanticSkipped = !embeddingModel && !checkerModel && semanticMs == null;
 
-  steps.push({
-    title: 'Ранжирование и проверка',
-    model: trace.route === 'filters' ? 'рейтинг Иви' : 'RRF + проверка условий',
-    detail:
+  if (semanticSkipped) {
+    steps.push({
+      title: 'Смысловой поиск и проверка условий',
+      model: 'не выполнялись',
+      detail:
+        retrievalMethod === 'rating'
+          ? 'Смысловой части в запросе нет — выдача отсортирована по рейтингу Иви.'
+          : retrievalMethod === 'bm25'
+            ? 'Использован только поиск по словам (BM25), векторная модель и проверка условий не запускались.'
+            : 'Нейросетевой смысловой поиск и проверка условий не запускались.',
+      facts: semanticFacts.length > 0 ? semanticFacts : undefined,
+      durationLabel: '—',
+      tone: trace.route === 'filters' ? 'green' : 'default',
+    });
+  } else {
+    const modelParts: string[] = [];
+    if (embeddingModel) modelParts.push(`эмбеддер: ${embeddingModel}`);
+    if (checkerModel) modelParts.push(`проверка: ${checkerModel}`);
+
+    const detailParts: string[] = [];
+    if (embeddingModel) {
+      detailParts.push(`Векторный поиск ${embeddingModel} по смыслу сюжета.`);
+    }
+    if (checkerModel) {
+      detailParts.push('Проверка смысловых условий по карточкам каталога.');
+    }
+    if (trace.semantic_calls > 0) {
+      detailParts.push(`Всего обращений к смысловым моделям: ${trace.semantic_calls} ${pluralCalls(trace.semantic_calls)}.`);
+    }
+    detailParts.push(
       response.items.length > 0
         ? `В выдаче ${response.items.length} из топ-5.`
-        : 'Выдача пуста.',
-    facts: rankFacts.length > 0 ? rankFacts : undefined,
-    durationLabel: rankDuration,
-  });
+        : 'Подтверждённых позиций в выдаче нет.',
+    );
 
-  // 11. Итоговое время
+    steps.push({
+      title: 'Смысловой поиск и проверка условий',
+      model: modelParts.length > 0 ? modelParts.join(' · ') : undefined,
+      detail: detailParts.join(' '),
+      facts: semanticFacts.length > 0 ? semanticFacts : undefined,
+      durationLabel: formatOptionalMs(semanticMs),
+    });
+  }
+
+  // 10. Итоговое время
   steps.push({
     title: 'Итоговое время',
     detail: 'Суммарное время выполнения поискового конвейера.',
-    durationLabel: formatMs(trace.timings_ms.total_ms),
+    durationLabel: formatOptionalMs(trace.timings_ms.total_ms),
   });
 
   return steps;

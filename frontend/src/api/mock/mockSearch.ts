@@ -272,10 +272,12 @@ function scenarioDirectTitle(
       semantic_calls: 0,
       watch_history_status: 'skipped',
       excluded_watched: 0,
+      parser_cached: true,
+      retrieval_method: 'rating',
       timings_ms: {
         parse_ms: 8,
         retrieval_ms: 11,
-        semantic_ms: 0,
+        filter_ms: 11,
         total_ms: 19,
       },
     },
@@ -359,10 +361,14 @@ function scenarioIdentifyByClip(input: SearchInput): SearchResponse {
         semantic_calls: 2,
         watch_history_status: 'skipped',
         excluded_watched: 0,
+        parser_cached: false,
+        retrieval_method: 'bm25+dense',
         timings_ms: {
           parse_ms: 42,
           retrieval_ms: 195,
+          filter_ms: 35,
           semantic_ms: 680,
+          rank_ms: 160,
           total_ms: 917,
         },
       },
@@ -429,10 +435,12 @@ function scenarioEmptyBefore1900(input: SearchInput): SearchResponse {
       semantic_calls: 0,
       watch_history_status: input.hasProfile && (input.watchedKeys?.length ?? 0) > 0 ? 'applied' : 'empty',
       excluded_watched: 0,
+      parser_cached: false,
+      retrieval_method: 'none',
       timings_ms: {
         parse_ms: 9,
         retrieval_ms: 10,
-        semantic_ms: 0,
+        filter_ms: 10,
         total_ms: 19,
       },
     },
@@ -530,10 +538,14 @@ function scenarioUnverifiedActor(input: SearchInput): SearchResponse {
       semantic_calls: 2,
       watch_history_status: input.hasProfile && (input.watchedKeys?.length ?? 0) > 0 ? 'applied' : 'empty',
       excluded_watched: 0,
+      parser_cached: false,
+      retrieval_method: 'bm25+dense',
       timings_ms: {
         parse_ms: 28,
         retrieval_ms: 42,
+        filter_ms: 12,
         semantic_ms: 410,
+        rank_ms: 30,
         total_ms: 480,
       },
     },
@@ -710,10 +722,14 @@ function scenario90sActionFrance(input: SearchInput): SearchResponse {
       semantic_calls: 1,
       watch_history_status: historyResult.watch_history_status,
       excluded_watched: historyResult.excluded_watched,
+      parser_cached: false,
+      retrieval_method: 'bm25+dense',
       timings_ms: {
         parse_ms: 26,
         retrieval_ms: 38,
+        filter_ms: 14,
         semantic_ms: 510,
+        rank_ms: 24,
         total_ms: 574,
       },
     },
@@ -878,10 +894,12 @@ function scenarioFrenchComedies(input: SearchInput): SearchResponse {
       semantic_calls: 0,
       watch_history_status: historyResult.watch_history_status,
       excluded_watched: historyResult.excluded_watched,
+      parser_cached: false,
+      retrieval_method: afterFilter > 0 ? 'rating' : 'none',
       timings_ms: {
         parse_ms: 11,
         retrieval_ms: 16,
-        semantic_ms: 0,
+        filter_ms: 16,
         total_ms: 27,
       },
     },
@@ -1089,10 +1107,14 @@ function scenarioFighterJets(
       semantic_calls: 2,
       watch_history_status: historyResult.watch_history_status,
       excluded_watched: historyResult.excluded_watched,
+      parser_cached: false,
+      retrieval_method: 'bm25+dense',
       timings_ms: {
         parse_ms: 35,
         retrieval_ms: 140,
+        filter_ms: 28,
         semantic_ms: 560,
+        rank_ms: 112,
         total_ms: 735,
       },
     },
@@ -1267,10 +1289,14 @@ function scenarioGeneralMood(input: SearchInput): SearchResponse {
       semantic_calls: 1,
       watch_history_status: historyResult.watch_history_status,
       excluded_watched: historyResult.excluded_watched,
+      parser_cached: false,
+      retrieval_method: 'bm25+dense',
       timings_ms: {
         parse_ms: 25,
         retrieval_ms: 40,
+        filter_ms: 10,
         semantic_ms: 420,
+        rank_ms: 30,
         total_ms: 485,
       },
     },
@@ -1309,14 +1335,34 @@ function findDirectTitleMatches(rawQuery: string): CatalogItem[] {
 
 function withMockModels(response: SearchResponse): SearchResponse {
   const analysis = response.input_analysis;
-  const usesDense = response.trace.route !== 'filters' && response.trace.semantic_calls > 0;
+  const retrievalMethod =
+    response.trace.retrieval_method ??
+    (response.trace.route === 'filters' ? 'rating' : 'bm25+dense');
+  const usesDense = retrievalMethod === 'dense' || retrievalMethod === 'bm25+dense';
+  const usesChecker = response.trace.route !== 'filters' && response.trace.semantic_calls > 0;
+  const mediaTimings = analysis?.timings_ms;
+  const mediaMsTotal =
+    (mediaTimings?.link_ms ?? 0) +
+    (mediaTimings?.whisper_ms ?? 0) +
+    (mediaTimings?.vision_ms ?? 0);
+
   return {
     ...response,
     trace: {
       ...response.trace,
+      parser_cached: response.trace.parser_cached ?? false,
+      retrieval_method: retrievalMethod,
+      timings_ms: {
+        ...response.trace.timings_ms,
+        ...(mediaTimings?.link_ms != null ? { link_ms: mediaTimings.link_ms } : {}),
+        ...(mediaTimings?.whisper_ms != null ? { whisper_ms: mediaTimings.whisper_ms } : {}),
+        ...(mediaTimings?.vision_ms != null ? { vision_ms: mediaTimings.vision_ms } : {}),
+        total_ms: response.trace.timings_ms.total_ms + mediaMsTotal,
+      },
       models: {
-        parser: 'deepseek-v4.1-flash',
+        parser: 'itmai:deepseek-v4.1-flash',
         ...(usesDense ? { embedding: 'BAAI/bge-m3' } : {}),
+        ...(usesChecker ? { checker: 'itmai:deepseek-v4.1-flash' } : {}),
         ...(analysis?.extracted_text ? { whisper: 'Whisper large-v3-turbo' } : {}),
         ...(analysis?.media_context ? { vision: 'Qwen-VL' } : {}),
         ...response.trace.models,
