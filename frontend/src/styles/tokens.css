@@ -1,17 +1,17 @@
 :root,
 [data-theme='dark'] {
   /* Backgrounds — OLED Ivi */
-  --bg-primary: #000000;
-  --bg-surface: #141414;
-  --bg-surface-secondary: #0c0c0c;
-  --bg-surface-elevated: #1e1e1e;
+  --bg-primary: #101015;
+  --bg-surface: #1b1b22;
+  --bg-surface-secondary: #16161c;
+  --bg-surface-elevated: #26262f;
   --bg-surface-promo: #1c1424;
   --bg-overlay: rgba(0, 0, 0, 0.78);
   --bg-pill-dark: rgba(10, 10, 10, 0.82);
 
   /* Borders */
-  --border-subtle: #292929;
-  --border-control: #202020;
+  --border-subtle: #34343e;
+  --border-control: #2b2b34;
   --border-bright: #3e3e3e;
 
   /* Brand & Accents */

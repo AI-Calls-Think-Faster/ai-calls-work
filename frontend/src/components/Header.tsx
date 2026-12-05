@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DemoProfile } from '../api/types';
 import type { NotificationItem } from '../hooks/useProfile';
 import type { ThemeMode } from '../hooks/useTheme';
+import { avatarBackground } from '../utils/profileColor';
 import {
   BellIcon,
   CheckIcon,
@@ -183,7 +184,7 @@ export function Header({
               <button
                 type="button"
                 className="ivi-avatar-btn"
-                style={{ background: activeProfile.accent }}
+                style={{ backgroundColor: avatarBackground(activeProfile.accent) }}
                 aria-label={`Профиль ${activeProfile.name}`}
                 aria-expanded={profileOpen}
                 title={`Профиль: ${activeProfile.name}`}
@@ -204,7 +205,7 @@ export function Header({
                   <div className="ivi-profile-current">
                     <span
                       className="ivi-profile-badge"
-                      style={{ background: activeProfile.accent }}
+                      style={{ backgroundColor: avatarBackground(activeProfile.accent) }}
                       aria-hidden="true"
                     >
                       {activeProfile.initial}
@@ -241,7 +242,7 @@ export function Header({
                             >
                               <span
                                 className="ivi-profile-mini-dot"
-                                style={{ background: p.accent }}
+                                style={{ backgroundColor: avatarBackground(p.accent) }}
                               >
                                 {p.initial}
                               </span>
@@ -276,7 +277,7 @@ export function Header({
                   <button
                     type="button"
                     role="menuitem"
-                    className="ivi-menu-action ivi-menu-action--danger"
+                    className="ivi-menu-action"
                     onClick={() => {
                       setProfileOpen(false);
                       onLogout();

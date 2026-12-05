@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { DemoProfile } from '../api/types';
 import { env } from '../config/env';
 import type { ThemeMode } from '../hooks/useTheme';
+import { avatarBackground } from '../utils/profileColor';
 import { ChevronRightIcon, MoonIcon, SunIcon, UserIcon } from './Icons';
 import './AuthScreen.css';
 
@@ -561,7 +562,7 @@ export function AuthScreen({
                     >
                       <span
                         className="auth-profile-avatar"
-                        style={{ background: profile.accent }}
+                        style={{ backgroundColor: avatarBackground(profile.accent) }}
                         aria-hidden="true"
                       >
                         {profile.initial}
