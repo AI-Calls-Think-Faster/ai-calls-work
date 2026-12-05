@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, PositiveFloat, PositiveInt, SecretStr
+from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -15,6 +15,25 @@ class AppSettings(BaseSettings):
     debug: bool = False
 
 
+class PostgresSettings(BaseSettings):
+    """Каталог и данные поиска. Те же переменные читает `compose.yaml` для контейнера."""
+
+    # 127.0.0.1, а не localhost: на Windows localhost сначала пробует ::1, а compose
+    # публикует порт только на IPv4 — подключение висело до двух минут.
+    host: str = "127.0.0.1"
+    port: PositiveInt = 5432
+    user: str = "ivi"
+    password: SecretStr = SecretStr("")
+    db: str = "ivi"
+    connect_timeout_s: PositiveInt = 10
+
+    @property
+    def conninfo(self) -> str:
+        """Строка подключения libpq без пароля в тексте: пароль передаётся отдельно."""
+        return (f"host={self.host} port={self.port} user={self.user} dbname={self.db} "
+                f"connect_timeout={self.connect_timeout_s}")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
@@ -24,6 +43,7 @@ class Settings(BaseSettings):
     )
 
     app: AppSettings = Field(default_factory=AppSettings)
+    postgres: PostgresSettings = Field(default_factory=PostgresSettings)
     max_query_length: PositiveInt = 4000
 
     # LLM: любой OpenAI-совместимый /chat/completions, по умолчанию Groq.
@@ -37,6 +57,16 @@ class Settings(BaseSettings):
     llm_parser_models: str = "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b"
     llm_timeout_s: PositiveFloat = 30
     llm_cache_dir: Path = BACKEND_DIR / "var" / "llm-cache"
+
+    # Смысловой отбор: модель плотных векторов и папка их кэша по каталогу.
+    embedding_model: str = "BAAI/bge-m3"
+    index_dir: Path = BACKEND_DIR / "var" / "index"
+
+    @field_validator("llm_cache_dir", "index_dir")
+    @classmethod
+    def _relative_to_backend(cls, value: Path) -> Path:
+        # относительный путь из .env считаем от backend/, а не от текущей папки запуска
+        return value if value.is_absolute() else BACKEND_DIR / value
 
     @property
     def parser_models(self) -> tuple[str, ...]:

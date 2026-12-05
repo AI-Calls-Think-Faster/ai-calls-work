@@ -1,0 +1,21 @@
+# Локальный PostgreSQL для каталога: `docker compose up -d db` из папки backend.
+# Логин, пароль и имя базы берутся из backend/.env — те же переменные читает приложение.
+services:
+  db:
+    image: pgvector/pgvector:pg17  # pgvector — под векторы каталога и кадров (docs/ivi/05-ml-architecture.md)
+    environment:
+      POSTGRES_USER: ${POSTGRES__USER:?задайте POSTGRES__USER в backend/.env}
+      POSTGRES_PASSWORD: ${POSTGRES__PASSWORD:?задайте POSTGRES__PASSWORD в backend/.env}
+      POSTGRES_DB: ${POSTGRES__DB:?задайте POSTGRES__DB в backend/.env}
+    ports:
+      - "127.0.0.1:${POSTGRES__PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

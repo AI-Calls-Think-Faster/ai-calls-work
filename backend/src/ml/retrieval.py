@@ -31,6 +31,7 @@ from typing import Any, Collection, Literal
 
 import numpy as np
 
+from src.core.config import get_settings
 from src.ml.catalog import CatalogItem, catalog_fingerprint, has_filters, matches
 from src.web.schemas.search import SearchQuery
 
@@ -105,7 +106,7 @@ class Bm25Index:
 class Embedder:
     """bge-m3 через transformers: CLS-пулинг и L2-нормировка, как в оригинальной модели."""
 
-    def __init__(self, model_name: str = "BAAI/bge-m3", max_length: int = 256, device: str | None = None):
+    def __init__(self, model_name: str, max_length: int = 256, device: str | None = None):
         import torch
         from transformers import AutoModel, AutoTokenizer
 
@@ -197,7 +198,7 @@ class Retriever:
         self.embedder = embedder
         self.vectors: np.ndarray | None = None
         if embedder is not None:
-            self.vectors = load_or_build_vectors(items, embedder, index_dir or Path("var/index"))
+            self.vectors = load_or_build_vectors(items, embedder, index_dir or get_settings().index_dir)
 
     def _pool(self, q: SearchQuery) -> np.ndarray:
         return np.array([matches(it, q.filters) for it in self.items], dtype=bool)

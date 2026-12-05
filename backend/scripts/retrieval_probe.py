@@ -1,6 +1,8 @@
 """Замер смыслового отбора: BM25, плотные векторы и их слияние RRF на одних запросах.
 
-    python scripts/retrieval_probe.py --db путь/к/ivi_aviahackathon.db [--no-dense] [--k 5]
+    python scripts/retrieval_probe.py [--no-dense] [--k 5]
+
+Каталог читается из PostgreSQL (`POSTGRES__*`), модель векторов — `EMBEDDING_MODEL`.
 
 1. Запросы разбираются парсером один раз и замораживаются в eval/retrieval-queries.json:
    метрика не плавает вместе с ответами LLM. Пересобрать — `--reparse`.
@@ -23,9 +25,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.core.config import get_settings  # noqa: E402
+from src.db import connect  # noqa: E402
 from src.ml.catalog import load_catalog  # noqa: E402
-from src.ml.query_parser import load_vocab  # noqa: E402
 from src.ml.retrieval import Embedder, Retriever  # noqa: E402
+from src.ml.vocab import load_vocab  # noqa: E402
+from src.web.repositories.catalog import fetch_catalog  # noqa: E402
 from src.web.schemas.search import SearchQuery  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -67,7 +71,6 @@ async def parse_all(pause: float) -> dict[str, dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db", type=Path, required=True)
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--no-dense", action="store_true")
     ap.add_argument("--reparse", action="store_true")
@@ -80,9 +83,11 @@ def main() -> None:
         QUERIES_PATH.write_text(json.dumps(parsed, ensure_ascii=False, indent=1), encoding="utf-8")
     parsed = json.loads(QUERIES_PATH.read_text(encoding="utf-8"))
 
-    items = load_catalog(args.db, load_vocab())
-    embedder = None if args.no_dense else Embedder()
-    retriever = Retriever(items, embedder=embedder, index_dir=get_settings().llm_cache_dir.parent / "index")
+    settings = get_settings()
+    with connect() as conn:
+        items = load_catalog(fetch_catalog(conn), load_vocab())
+    embedder = None if args.no_dense else Embedder(settings.embedding_model)
+    retriever = Retriever(items, embedder=embedder, index_dir=settings.index_dir)
     methods = ["bm25"] if embedder is None else ["bm25", "dense", "rrf"]
 
     labels = json.loads(LABELS_PATH.read_text(encoding="utf-8")) if LABELS_PATH.exists() else {}

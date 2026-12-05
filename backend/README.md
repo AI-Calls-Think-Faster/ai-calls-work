@@ -14,6 +14,31 @@ uv run uvicorn src.main:app --reload
 
 [Swagger UI](http://127.0.0.1:8000/docs) · [OpenAPI](http://127.0.0.1:8000/openapi.json)
 
+## Каталог в PostgreSQL
+
+Каталог Иви хранится в PostgreSQL. Дамп организаторов `ivi_aviahackathon.db` (SQLite) —
+только источник для импорта, поиск его не читает.
+
+```bash
+cp .env.example .env          # задайте свой POSTGRES__PASSWORD
+docker compose up -d db       # PostgreSQL 17 + pgvector на 127.0.0.1:5432
+uv run python scripts/import_catalog.py путь/к/ivi_aviahackathon.db
+```
+
+- Подключение — `POSTGRES__HOST`, `POSTGRES__PORT`, `POSTGRES__USER`, `POSTGRES__PASSWORD`,
+  `POSTGRES__DB` в `.env`. Те же переменные читает `compose.yaml` для контейнера.
+  Хост — `127.0.0.1`, а не `localhost`: на Windows `localhost` сначала пробует IPv6,
+  и подключение висело около двух минут.
+- Схема — [`src/db/schema.sql`](src/db/schema.sql). Две таблицы дампа сведены в одну
+  `catalog_item` с ключом `(content_type, id)`: числовой `id` повторяется между фильмами
+  и сериалами. Списки — массивы PostgreSQL, «Unknown» в стране — `NULL`.
+- Импорт заменяет каталог целиком одной транзакцией и пишет SHA-256 дампа в
+  `catalog_import`, затем пересобирает словарь парсера `src/ml/data/vocab.json`.
+- Схему дампа знает только [`src/db/ivi_dump.py`](src/db/ivi_dump.py), колонки каталога
+  перечислены только в [`src/web/repositories/catalog.py`](src/web/repositories/catalog.py).
+- Тест хранилища (`tests/test_catalog_store.py`) работает во временной схеме и
+  пропускается, если база недоступна.
+
 Для переопределения настроек скопируйте `.env.example` в `.env` в каталоге
 `backend`. Переменная `MAX_QUERY_LENGTH` задаёт максимальную длину `query`
 для всех трёх форматов поиска. По умолчанию лимит составляет 4000 символов.
@@ -44,7 +69,9 @@ Whisper подготовит расшифровку, для видео Vision Mo
 `src/ml/query_parser.py` переводит `InputContext` в `SearchQuery`. Модель
 Groq возвращает JSON по строгой схеме, код сверяет жанры, страны и категории
 со словарём каталога `src/ml/data/vocab.json` и сам выбирает маршрут:
-`filters`, `semantic` или `hybrid`.
+`filters`, `semantic` или `hybrid`. Словарь собирается из PostgreSQL и лежит в
+репозитории, поэтому парсеру и тестам база не нужна. Варианты написания одного жанра
+(«Комедии», «Комедия», «Комедийные») сводятся по `src/ml/data/genre_synonyms.json`.
 
 `src/ml/llm.py` перебирает модели из `LLM_PARSER_MODELS` от лучшей к запасной.
 На `429` модель пропускается до `retry-after`, на `413` и снятой модели
@@ -64,7 +91,7 @@ Groq возвращает JSON по строгой схеме, код сверя
 
 ```bash
 uv run pytest                                   # тесты без сети
-uv run python scripts/build_vocab.py <catalog.db>  # пересобрать словарь каталога
+uv run python scripts/build_vocab.py             # пересобрать словарь из PostgreSQL
 uv run python scripts/parser_probe.py --no-cache --pause 16  # замер на живой модели
 ```
 
@@ -86,17 +113,17 @@ uv run python scripts/parser_probe.py --no-cache --pause 16  # замер на �
 выдача базовая) — и `excluded_watched`. «Всё подходящее уже просмотрено» видно на
 маршруте `filters` по `excluded_watched == candidates_after_filter > 0`.
 
-`src/ml/catalog.py` — загрузка дампа и эталонная проверка `SearchFilters` в памяти.
+`src/ml/catalog.py` — позиции каталога из PostgreSQL и эталонная проверка `SearchFilters` в памяти.
 Трактовки фильтров описаны в начале файла: год сериала — год первого сезона,
 позиция без возрастного рейтинга не проходит детский фильтр.
 
 Плотные векторы требуют extra `ml` (`torch` из CPU-индекса и `transformers`).
 Без него отбор идёт только по BM25, и трасса показывает `dense: off`.
-Векторы каталога считаются один раз и лежат в `var/index`.
+Модель задаёт `EMBEDDING_MODEL`, векторы каталога считаются один раз и лежат в `INDEX_DIR` (по умолчанию `var/index`).
 
 ```bash
 uv sync --extra ml
-uv run python scripts/retrieval_probe.py --db <catalog.db>   # замер BM25 / dense / RRF
+uv run python scripts/retrieval_probe.py   # замер BM25 / dense / RRF по каталогу из PostgreSQL
 ```
 
 Замер 05.12.2026: 12 запросов из `eval/retrieval-queries.json` (разборы заморожены),
