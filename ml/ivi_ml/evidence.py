@@ -233,7 +233,8 @@ def parse_checks(
             if verdict not in ("yes", "no", "unknown"):
                 verdict = "unknown"
             needs_quote = verdict == "yes" or (verdict == "no" and by_id[cid].kind == "exclude")
-            if needs_quote and not quote_in_card(quote, item.evidence_text):
+            if needs_quote and not any(quote_in_card(quote, body) for body in
+                                       (item.description or item.synopsis, *(p.body for p in item.passages))):
                 checks[cid] = Check(cid, "unknown", quote, downgraded=True)
                 downgraded += 1
                 continue

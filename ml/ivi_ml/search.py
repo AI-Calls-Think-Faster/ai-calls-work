@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from ivi_ml.catalog import CatalogItem, matches
-from ivi_ml.evidence import Check, CheckCondition, CheckReport, EvidenceChecker, decide
+from ivi_ml.evidence import Check, CheckCondition, CheckReport, EvidenceChecker, decide, quote_in_card
 from ivi_ml.contracts import (
     Clarification,
     ClarificationOption,
@@ -99,6 +99,24 @@ def _years_value(y_from: int | None, y_to: int | None) -> str | None:
     return None
 
 
+EXTRA_FILTER_LABELS = {
+    "duration_max_minutes": "Длительность, до минут", "season_count_max": "Максимум сезонов",
+    "episode_count_max": "Максимум серий", "bingeable_tag": "Посмотреть за раз",
+    "short_episodes_tag": "Короткие серии", "based_on_true_events": "На реальных событиях",
+    "complexity": "Сложность сюжета", "actors": "Актёры",
+}
+_LIMIT_FIELDS = {"duration_max_minutes": "duration_minutes", "season_count_max": "season_count",
+                 "episode_count_max": "episode_count"}
+
+
+def _display_value(value: object) -> str:
+    if isinstance(value, bool):
+        return "да" if value else "нет"
+    if isinstance(value, (tuple, list)):
+        return ", ".join(value)
+    return str(value)
+
+
 def _filter_rows(f: SearchFilters) -> list[tuple[str, str, str]]:
     """Заполненные поля фильтра: (поле, подпись, значение). Порядок — как в карточке."""
     rows: list[tuple[str, str, str | None]] = [
@@ -112,6 +130,10 @@ def _filter_rows(f: SearchFilters) -> list[tuple[str, str, str]]:
         ("age_max", "Возраст", f"до {f.age_max}+" if f.age_max is not None else None),
         ("rating_min", "Рейтинг Иви", f"от {f.rating_min:g}" if f.rating_min is not None else None),
     ]
+    for field, label in EXTRA_FILTER_LABELS.items():
+        value = getattr(f, field)
+        if value is not None and value != []:
+            rows.append((field, label, _display_value(value)))
     return [(field, label, value) for field, label, value in rows if value]
 
 
@@ -206,6 +228,10 @@ def best_sentence(text: str, query: str) -> tuple[str | None, int]:
 
 
 def _catalog_evidence(item: CatalogItem, quote: str | None) -> Evidence:
+    for passage in item.passages:
+        if quote_in_card(quote, passage.body):
+            return Evidence(source="enrichment", title=f"{passage.kind} · {passage.part_key}",
+                            url=passage.url, quote=quote)
     # У сериалов /watch/<id> на ivi.ru отдаёт 404 (проверено 04.12) — ссылку не выдумываем.
     url = item.ivi_url if item.table == "movie" else None
     return Evidence(source="catalog", title="Описание Иви", url=url, quote=quote)
@@ -229,6 +255,9 @@ def _field_value(item: CatalogItem, field: str) -> str | None:
         "age_max": f"{item.age}+" if item.age is not None else None,
         "rating_min": f"{item.rating:g}" if item.rating is not None else None,
     }
+    if field in EXTRA_FILTER_LABELS:
+        value = getattr(item.features, _LIMIT_FIELDS.get(field, field))
+        return _display_value(value) if value is not None else None
     return values.get(field) or None
 
 

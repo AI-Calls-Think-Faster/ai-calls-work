@@ -23,7 +23,7 @@ import logging
 import re
 import time
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from math import log
 from pathlib import Path
@@ -191,12 +191,14 @@ def _ranking(scores: np.ndarray, depth: int) -> list[int]:
 
 class Retriever:
     def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None,
-                 *, vectors: np.ndarray | None = None):
+                 *, vectors: np.ndarray | None = None, evidence_passages: int = 2):
+        self.evidence_passages = evidence_passages
         self.items = items
         self.index_of = {it.key: i for i, it in enumerate(items)}
         self.items_by_title: dict[str, list[CatalogItem]] = defaultdict(list)
         for item in items:
-            self.items_by_title[normalize_catalog_text(item.title)].append(item)
+            for name in {normalize_catalog_text(n) for n in (item.title, item.features.original_title) if n}:
+                self.items_by_title[name].append(item)
         # BM25 видит и полное описание Иви; векторы — прежний текст, чтобы не пересчитывать индекс.
         self.bm25 = Bm25Index([it.search_text() for it in items])
         self.embedder = embedder
@@ -205,6 +207,13 @@ class Retriever:
             if index_dir is None:
                 raise ValueError("для плотных векторов нужен index_dir — папка кэша векторов каталога")
             self.vectors = load_or_build_vectors(items, embedder, index_dir)
+
+    def _with_evidence(self, item: CatalogItem, terms: set[str]) -> CatalogItem:
+        """Подать проверке самые близкие фрагменты, сохранив их текст и URL."""
+        if len(item.passages) <= self.evidence_passages:
+            return item
+        ranked = sorted(item.passages, key=lambda p: len(terms.intersection(tokenize(p.body))), reverse=True)
+        return replace(item, passages=tuple(ranked[:self.evidence_passages]))
 
     def _pool(self, q: SearchQuery) -> tuple[np.ndarray, bool]:
         """Пул по фильтрам и признак, что фильтры ослаблены ради названного тайтла."""
@@ -366,4 +375,5 @@ class Retriever:
         trace["semantic_text"] = text
         timings["total_ms"] = round((time.perf_counter() - started) * 1000)
         trace["timings_ms"] = timings
-        return Retrieval([Hit(self.items[i], fused[i], ranks[i]) for i in best], trace)
+        terms = set(tokenize(text))
+        return Retrieval([Hit(self._with_evidence(self.items[i], terms), fused[i], ranks[i]) for i in best], trace)

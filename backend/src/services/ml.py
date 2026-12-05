@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ivi_ml.catalog import CatalogItem, load_catalog
+from ivi_ml.enrichment import Passage, TitleFeatures
 from ivi_ml.evidence import EvidenceChecker
 from ivi_ml.llm import LLMClient, Provider
 from ivi_ml.media import ClipEmbedder, MediaAnalyzer, WhisperClient
@@ -21,6 +22,7 @@ from src.db import connect
 from src.services.embeddings import catalog_vectors
 from src.web.repositories.catalog import PostgresCatalogRepository
 from src.web.repositories.documents import PostgresDocumentRepository
+from src.web.repositories.dump_features import PostgresTitleFeaturesRepository
 from src.web.repositories.embeddings import PostgresEmbeddingRepository
 
 # Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
@@ -77,15 +79,19 @@ def get_query_parser() -> QueryParser:
     return QueryParser(build_llm(s, cache_dir=s.llm_cache_dir), parser_vocab(s))
 
 
-def with_descriptions(items: list[CatalogItem], descriptions: dict[str, str]) -> list[CatalogItem]:
-    """Полное описание Иви (обогащение) — для проверки условий и BM25. Векторы считаются
-    по `doc_text()` без него, поэтому загрузка обогащения их не инвалидирует."""
-    return [replace(it, description=descriptions[it.key]) if it.key in descriptions else it for it in items]
+def with_enrichment(
+    items: list[CatalogItem], passages: dict[str, list[Passage]], features: dict[str, TitleFeatures],
+) -> list[CatalogItem]:
+    return [
+        replace(item, passages=tuple(passages.get(item.key, ())), features=features.get(item.key, item.features))
+        if item.key in passages or item.key in features else item
+        for item in items
+    ]
 
 
 def build_search_service(
     s: Settings | None = None, *, dense: bool = False, check: bool = True,
-    check_models: tuple[str, ...] | None = CHECK_MODELS,
+    check_models: tuple[str, ...] | None = CHECK_MODELS, cache_llm: bool = True,
 ) -> SearchService:
     """Сервис поиска по каталогу из PostgreSQL. Вызывать один раз при старте (lifespan).
 
@@ -104,15 +110,18 @@ def build_search_service(
         items = load_catalog(PostgresCatalogRepository(conn).fetch_all(), vocab)
         if not items:
             raise CatalogEmpty("Каталог ещё не загружен")
-        items = with_descriptions(items, PostgresDocumentRepository(conn).descriptions())
+        passages = PostgresDocumentRepository(conn).passages()
+        features = PostgresTitleFeaturesRepository(conn).by_card()
+        items = with_enrichment(items, passages, features)
         embedder = Embedder(s.embedding_model) if dense else None
         vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
-    retriever = Retriever(items, embedder=embedder, vectors=vectors)
-    llm = build_llm(s, cache_dir=s.llm_cache_dir)
-    check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm
+    retriever = Retriever(items, embedder=embedder, vectors=vectors, evidence_passages=s.evidence_passages)
+    cache_dir = s.llm_cache_dir if cache_llm else None
+    llm = build_llm(s, cache_dir=cache_dir)
+    check_llm = build_llm(s, models=check_models, cache_dir=cache_dir) if check_models else llm
     checker = EvidenceChecker(check_llm) if check else None
     return SearchService(QueryParser(llm, vocab), retriever, checker=checker,
-                         preview_parser=build_preview_parser(s, vocab))
+                         preview_parser=build_preview_parser(s, vocab) if cache_llm else None)
 
 
 def build_preview_parser(s: Settings, vocab: dict[str, Any]) -> QueryParser | None:
