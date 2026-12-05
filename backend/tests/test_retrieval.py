@@ -5,7 +5,9 @@ import pytest
 pytest.importorskip("snowballstemmer")
 
 from src.ml.catalog import CatalogItem, matches  # noqa: E402
+from src.ml.query_parser import normalize  # noqa: E402
 from src.ml.retrieval import Retriever, semantic_text, tokenize  # noqa: E402
+from src.ml.vocab import load_vocab  # noqa: E402
 from src.web.schemas.search import SceneDescription, SearchFilters, SearchQuery  # noqa: E402
 
 
@@ -131,6 +133,24 @@ def test_title_search_and_identify_keep_watched():
     scene = query("semantic", intent="identify", required_semantic=["воздушные бои"])
     found = retriever.search(scene, excluded_catalog_keys={"movie:1"})
     assert found.hits[0].item.id == 1 and found.trace["excluded_watched"] == 0
+
+
+@pytest.mark.parametrize("history", [set(), {"movie:1"}])
+def test_similarity_uses_reference_synopsis_but_excludes_reference_before_limit(history):
+    similar = item(7, "Рыцари неба", "Лётчики-истребители ведут воздушные бои.", genres=("Военные",))
+    retriever = Retriever([CATALOG[0], similar])
+    q, _ = normalize({"references": [{"title": "  НЕБО "}]}, load_vocab())
+    found = retriever.search(q, k=1, excluded_catalog_keys=history)
+    by_title = retriever.search(query("filters", filters={"title": "Небо"}), k=1, excluded_catalog_keys=history)
+    assert [h.item.key for h in found.hits] == ["movie:7"]
+    assert [h.item.key for h in by_title.hits] == ["movie:1"]
+
+
+def test_reference_year_and_type_preserve_same_title_from_another_table():
+    same_name = item(1, "Небо", CATALOG[0].synopsis, table="compilation", years=(2021,))
+    retriever = Retriever([CATALOG[0], same_name])
+    q, _ = normalize({"references": [{"title": "Небо", "year": 2010, "content_type": "movie"}]}, load_vocab())
+    assert [h.item.key for h in retriever.search(q).hits] == ["compilation:1"]
 
 
 def test_same_id_in_other_table_is_not_excluded():
