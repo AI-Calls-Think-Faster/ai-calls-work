@@ -45,7 +45,6 @@ services:
     build:
       context: ../frontend
       args:
-        VITE_USE_MOCKS: ${VITE_USE_MOCKS:-false}
         VITE_MAX_QUERY_LENGTH: ${MAX_QUERY_LENGTH:-4000}
         VITE_MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-209715200}
     ports:

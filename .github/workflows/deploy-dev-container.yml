@@ -136,7 +136,6 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           ITMAI_API_KEY: ${{ secrets.ITMAI_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://api.groq.com/openai/v1' }}
-          VITE_USE_MOCKS: ${{ vars.VITE_USE_MOCKS || 'false' }}
           FRONTEND_PORT: ${{ vars.FRONTEND_PORT || '8080' }}
           FRONTEND_DOMAIN: ${{ vars.FRONTEND_DOMAIN }}
           FRONTEND_CERT_NAME: ${{ vars.FRONTEND_CERT_NAME }}
