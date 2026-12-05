@@ -5,6 +5,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
 from html.parser import HTMLParser
+from http.client import IncompleteRead
 import json
 from pathlib import Path
 import random
@@ -27,6 +28,7 @@ CATALOG_SQL = {
     "compilation": "SELECT id, title, years, synopsis FROM compilation ORDER BY id",
 }
 FORMAT_VERSION = 2
+TRANSPORT_ERRORS = (URLError, TimeoutError, ConnectionError, IncompleteRead)
 TITLE_YEAR_SUFFIX = re.compile(r"(.+) \(([0-9]{4})\)")
 PROMO_TAIL = re.compile(
     r"(?:^|(?<=[.!?])\s)(?:Чтобы узнать[^.!?]{0,180}[,–—]\s*"
@@ -220,7 +222,21 @@ def length_stats(lengths):
                 p10=round(deciles[0], 2), p90=round(deciles[-1], 2))
 
 
-def export(catalog, output, online, cache_dir):
+def result_directory(output, complete):
+    return output if complete else output / "partial"
+
+
+def write_export(directory, files):
+    directory.mkdir(parents=True, exist_ok=True)
+    # Serialize every file first: a broken cache entry must not replace a good export.
+    with tempfile.TemporaryDirectory(dir=directory) as staging:
+        for name, rows in files.items():
+            write_rows(Path(staging) / name, rows)
+        for name in files:
+            (Path(staging) / name).replace(directory / name)
+
+
+def export(catalog, output, online, cache_dir, *, metadata=None):
     documents, facts, fragments, errors = [], [], [], []
     counts = {table: dict(selected=0, matched=0, with_description=0, longer_description=0, with_actors=0,
                           with_duration=0, cache_hits=0, api_attempts=0, pending=0, failed=0,
@@ -254,13 +270,13 @@ def export(catalog, output, online, cache_dir):
                 stats["pending"] += 1
                 continue
             item, extracted = normalize(key, original, payload, url)
-        except (OSError, TypeError, ValueError, KeyError) as error:
+        except (OSError, IncompleteRead, TypeError, ValueError, KeyError) as error:
             stats["failed"] += 1
             errors.append({"table": table, "id": catalog_id, "error": str(error)})
             if isinstance(error, HTTPError) and error.code in {401, 403, 429}:
                 online = False
                 online_stop = f"HTTP {error.code}"
-            elif isinstance(error, (URLError, TimeoutError)) and not isinstance(error, HTTPError):
+            elif isinstance(error, TRANSPORT_ERRORS) and not isinstance(error, HTTPError):
                 consecutive_network_errors += 1
                 if consecutive_network_errors >= 3:
                     online = False
@@ -296,16 +312,23 @@ def export(catalog, output, online, cache_dir):
             shape = "list[" + ("|".join(sorted({type(value).__name__ for value in artists})) or "empty") + "]"
         stats["artists_shapes"][shape] = stats["artists_shapes"].get(shape, 0) + 1
 
-    write_rows(output / "raw.jsonl", raw_records(documents, cache_dir))
-    write_rows(output / "documents.jsonl", documents)
-    write_rows(output / "facts.jsonl", facts)
-    write_rows(output / "season_fragments.jsonl", fragments)
     for table, stats in counts.items():
         stats["description_lengths"] = {key: length_stats(data) for key, data in lengths[table].items()}
     total_lengths = {key: length_stats([n for table in lengths.values() for n in table[key]]) for key in lengths["movie"]}
-    return {"tables": counts, "description_lengths": total_lengths, "facts": len(facts),
-            "season_fragments": len(fragments),
-            "errors": errors, "online_stop": online_stop}
+    complete = not errors and all(stats["pending"] == 0 for stats in counts.values())
+    summary = {
+        **(metadata or {}), "complete": complete, "tables": counts, "description_lengths": total_lengths,
+        "facts": len(facts), "season_fragments": len(fragments), "errors": errors, "online_stop": online_stop,
+    }
+    write_export(result_directory(output, complete), {
+        "raw.jsonl": raw_records(documents, cache_dir),
+        "documents.jsonl": documents,
+        "facts.jsonl": facts,
+        "season_fragments.jsonl": fragments,
+        "catalog_keys.jsonl": ({"table": table, "id": catalog_id} for table, catalog_id in catalog),
+        "summary.json": [summary],
+    })
+    return summary
 
 
 def catalog_key(value):
@@ -333,16 +356,15 @@ def main():
         selection = select_catalog(args.catalog, set(args.key), args.sample_per_table, args.all)
         with args.catalog.open("rb") as file:
             catalog_hash = hashlib.file_digest(file, "sha256").hexdigest()
-        summary = export(selection, args.output, args.online, args.cache or args.output / "cache")
-        write_rows(args.output / "catalog_keys.jsonl", ({"table": table, "id": catalog_id} for table, catalog_id in selection))
-        summary.update(format_version=FORMAT_VERSION, catalog_sha256=catalog_hash, all_items=args.all,
-                       sample_per_table=args.sample_per_table, explicit_keys=sorted(set(args.key)))
-        write_rows(args.output / "summary.json", [summary])
+        metadata = dict(format_version=FORMAT_VERSION, catalog_sha256=catalog_hash, all_items=args.all,
+                        sample_per_table=args.sample_per_table, explicit_keys=sorted(set(args.key)))
+        summary = export(selection, args.output, args.online, args.cache or args.output / "cache", metadata=metadata)
     except (OSError, ValueError, sqlite3.Error) as error:
         parser.exit(1, f"Error: {error}\n")
     print(summary["tables"])
-    print(f"Facts: {summary['facts']}; errors: {len(summary['errors'])}; output: {args.output}")
-    raise SystemExit(bool(summary["errors"] or any(table["pending"] for table in summary["tables"].values())))
+    directory = result_directory(args.output, summary["complete"])
+    print(f"Facts: {summary['facts']}; errors: {len(summary['errors'])}; output: {directory}")
+    raise SystemExit(not summary["complete"])
 
 
 if __name__ == "__main__":
