@@ -28,6 +28,9 @@ class Settings(BaseSettings):
 
     # LLM: любой OpenAI-совместимый /chat/completions, по умолчанию Groq.
     groq_api_key: SecretStr = SecretStr("")
+    # Дополнительные ключи через запятую для ротации. Запас даёт только ключ другой
+    # организации Groq: лимиты считаются на организацию, а не на ключ.
+    groq_api_keys: SecretStr = SecretStr("")
     llm_base_url: str = "https://api.groq.com/openai/v1"
     # Цепочка моделей парсера через запятую, от лучшей к запасной. Следующая берётся,
     # когда у текущей кончился лимит (429/413), она снята с API или ответила мусором.
@@ -38,6 +41,11 @@ class Settings(BaseSettings):
     @property
     def parser_models(self) -> tuple[str, ...]:
         return tuple(m.strip() for m in self.llm_parser_models.split(",") if m.strip())
+
+    @property
+    def llm_api_keys(self) -> tuple[str, ...]:
+        raw = [self.groq_api_key.get_secret_value(), *self.groq_api_keys.get_secret_value().split(",")]
+        return tuple(dict.fromkeys(k.strip() for k in raw if k.strip()))
 
 
 @lru_cache

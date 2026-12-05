@@ -1,4 +1,4 @@
-"""Клиент LLM: OpenAI-совместимый /chat/completions с ротацией моделей и диск-кэшем.
+"""Клиент LLM: OpenAI-совместимый /chat/completions с ротацией моделей, ключей и диск-кэшем.
 
 Бесплатный тариф Groq даёт каждой модели свои 8K токенов в минуту и 200K в сутки
 на всю организацию (проверено по документации 05.12.2026). Поэтому:
@@ -8,7 +8,13 @@
 - модель, вернувшая 429, пропускается до конца `retry-after`, чтобы каждый запрос
   не тратил лишний вызов на заведомый отказ;
 - одинаковый запрос не уходит в сеть дважды: ответ лежит на диске под ключом
-  основной модели, даже если его дала запасная.
+  основной модели, даже если его дала запасная;
+- ключей может быть несколько. Лимиты Groq считаются на организацию, поэтому
+  ротация добавляет запас, только если ключи из разных организаций. Сначала
+  лучшая модель перебирается на всех ключах и лишь потом уступает запасной;
+  429 и пауза до `retry-after` считаются для пары «ключ × модель». Стартовый
+  ключ сдвигается с каждым вызовом, чтобы нагрузка шла по ключам ровно, а не
+  выжигала первый до 429.
 
 Принцип ротации перенесён из Shorthack (`app/llm_client.py`).
 """
@@ -39,6 +45,9 @@ LOW_REASONING_MODELS = STRICT_SCHEMA_MODELS
 
 # Сколько ждать модель после 429 без заголовка retry-after.
 DEFAULT_COOLDOWN_S = 60.0
+# Сколько не трогать ключ после 401/403. Не навсегда: Groq отвечает 403 и на гео-блок,
+# тогда отказ общий для всех ключей и проходит после смены сети.
+AUTH_COOLDOWN_S = 600.0
 _TRANSPORT_ERRORS = (httpx.TimeoutException, httpx.TransportError)
 
 
@@ -51,7 +60,7 @@ class LLMUnavailable(Exception):
 
 
 class LLMAuthError(LLMUnavailable):
-    """Ключ отклонён (401/403). Перебирать модели бесполезно: ключ у всех общий."""
+    """Все ключи отклонены (401/403) или не заданы: перебирать модели бесполезно."""
 
 
 @dataclass
@@ -61,17 +70,26 @@ class LLMResult:
     cached: bool
     usage: dict[str, Any] = field(default_factory=dict)
     latency_ms: int = 0
+    key_index: int | None = None  # номер ключа в ротации, None для ответа из кэша
 
 
 class _SkipModel(Exception):
-    """Эта модель не справилась, переходим к следующей."""
+    """Эта модель не справилась на любом ключе, переходим к следующей модели."""
+
+
+class _SkipKey(Exception):
+    """Лимит этого ключа на эту модель исчерпан (429), пробуем ту же модель другим ключом."""
+
+
+class _KeyRejected(Exception):
+    """Ключ отклонён (401/403), убираем его из ротации на AUTH_COOLDOWN_S."""
 
 
 class LLMClient:
     def __init__(
         self,
         *,
-        api_key: str,
+        api_keys: str | Sequence[str],
         base_url: str,
         models: Sequence[str],
         timeout_s: float = 30,
@@ -83,14 +101,19 @@ class LLMClient:
         if not models:
             raise ValueError("нужна хотя бы одна модель")
         self.models = tuple(models)
-        self._api_key = api_key
+        if isinstance(api_keys, str):
+            api_keys = [api_keys]
+        self._keys = tuple(dict.fromkeys(k.strip() for k in api_keys if k and k.strip()))
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._timeout = timeout_s
         self._cache_dir = cache_dir
         self._transport = transport
         self._clock = clock
         self._retry_pause_s = retry_pause_s
-        self._cooldown_until: dict[str, float] = {}
+        # (номер ключа, модель) → когда снова можно; номер ключа → когда снова можно после 401/403.
+        self._cooldown_until: dict[tuple[int, str], float] = {}
+        self._key_blocked_until: dict[int, float] = {}
+        self._next_start = 0
 
     # --- кэш -------------------------------------------------------------------------
 
@@ -136,11 +159,12 @@ class LLMClient:
             body["reasoning_effort"] = "low"
         return body
 
-    async def _post(self, client: httpx.AsyncClient, body: dict) -> httpx.Response:
+    async def _post(self, client: httpx.AsyncClient, key: str, body: dict) -> httpx.Response:
         """Один повтор через паузу — только на сеть, таймаут и 5xx той же модели."""
+        headers = {"Authorization": f"Bearer {key}"}
         for attempt in (1, 2):
             try:
-                resp = await client.post(self._url, json=body)
+                resp = await client.post(self._url, json=body, headers=headers)
                 if resp.status_code < 500:
                     return resp
                 reason = f"HTTP {resp.status_code}"
@@ -150,16 +174,28 @@ class LLMClient:
                 await asyncio.sleep(self._retry_pause_s)
         raise _SkipModel(f"{reason} после повтора")
 
-    def _cool_down(self, model: str, resp: httpx.Response) -> None:
+    def _cool_down(self, slot: tuple[int, str], resp: httpx.Response) -> None:
         try:
             wait = float(resp.headers.get("retry-after", DEFAULT_COOLDOWN_S))
         except ValueError:
             wait = DEFAULT_COOLDOWN_S
-        self._cooldown_until[model] = self._clock() + wait
+        self._cooldown_until[slot] = self._clock() + wait
+
+    def _key_order(self) -> list[int]:
+        """Ключи со сдвигом старта на каждый вызов: k1,k2,k3 → k2,k3,k1 → …"""
+        n = len(self._keys)
+        start = self._next_start % n
+        self._next_start += 1
+        return [(start + i) % n for i in range(n)]
+
+    def _live_keys(self) -> list[int]:
+        now = self._clock()
+        return [i for i in range(len(self._keys)) if self._key_blocked_until.get(i, 0) <= now]
 
     async def _try_model(
         self,
         client: httpx.AsyncClient,
+        key_index: int,
         model: str,
         body: dict,
         validate: Callable[[dict], Any] | None,
@@ -167,13 +203,14 @@ class LLMClient:
         # Groq изредка отвечает 400 json_validate_failed, повтор того же запроса обычно
         # проходит (опыт Hack&Change). Поэтому на невалидный JSON — одна повторная попытка.
         for attempt in (1, 2):
-            resp = await self._post(client, body)
+            resp = await self._post(client, self._keys[key_index], body)
             status = resp.status_code
             if status in (401, 403):
-                raise LLMAuthError({model: f"HTTP {status}: ключ отклонён"})
+                raise _KeyRejected(f"HTTP {status}: ключ отклонён")
             if status == 429:
-                self._cool_down(model, resp)
-                raise _SkipModel("429: лимит исчерпан")
+                self._cool_down((key_index, model), resp)
+                raise _SkipKey("429: лимит исчерпан")
+            # 413 — запрос больше лимита модели, лимит одинаков на всех ключах.
             if status == 413:
                 raise _SkipModel("413: запрос больше лимита модели")
             if status >= 400:
@@ -208,8 +245,8 @@ class LLMClient:
     ) -> LLMResult:
         """Ответ модели в виде JSON-объекта.
 
-        Порядок: кэш → модели цепочки по очереди (пропуская те, что ждут после 429) →
-        `LLMUnavailable` с причиной по каждой модели.
+        Порядок: кэш → для каждой модели цепочки все живые ключи (пропуская пары,
+        что ждут после 429) → `LLMUnavailable` с причиной по каждой модели.
         """
         primary_key = self._key(self.models[0], messages, schema)
         cached = self._read_cache(primary_key)
@@ -217,29 +254,54 @@ class LLMClient:
             logger.info("llm cache=hit model=%s", cached[1])
             return LLMResult(data=cached[0], model=cached[1], cached=True)
 
+        if not self._live_keys():
+            raise LLMAuthError({"*": "нет ключа API" if not self._keys else "все ключи отклонены (401/403)"})
+
         reasons: dict[str, str] = {}
-        headers = {"Authorization": f"Bearer {self._api_key}", "User-Agent": USER_AGENT}
+        order = self._key_order()
+        headers = {"User-Agent": USER_AGENT}
         async with httpx.AsyncClient(timeout=self._timeout, headers=headers, transport=self._transport) as client:
             for model in self.models:
-                wait = self._cooldown_until.get(model, 0) - self._clock()
-                if wait > 0:
-                    reasons[model] = f"ждёт после 429 ещё {wait:.0f} с"
-                    continue
-                started = time.perf_counter()
                 body = self._body(model, messages, schema, schema_name, max_tokens)
-                try:
-                    data, usage = await self._try_model(client, model, body, validate)
-                except _SkipModel as exc:
-                    reasons[model] = str(exc)
-                    logger.warning("llm model=%s отказ: %s", model, exc)
-                    continue
-                latency_ms = round((time.perf_counter() - started) * 1000)
-                logger.info(
-                    "llm cache=miss model=%s tokens=%s latency_ms=%s",
-                    model, usage.get("total_tokens", "?"), latency_ms,
-                )
-                # Ответ запасной модели кладём и под ключ основной: иначе прогрев, попавший
-                # на 429, ничего не прогреет и на защите тот же запрос снова уйдёт в сеть.
-                self._write_cache(primary_key, data, model)
-                return LLMResult(data=data, model=model, cached=False, usage=usage, latency_ms=latency_ms)
+                notes: list[str] = []
+                for ki in order:
+                    label = f"k{ki + 1}"  # в логах и причинах только номер ключа, не сам ключ
+                    now = self._clock()
+                    if self._key_blocked_until.get(ki, 0) > now:
+                        continue
+                    wait = self._cooldown_until.get((ki, model), 0) - now
+                    if wait > 0:
+                        notes.append(f"{label} ждёт после 429 ещё {wait:.0f} с")
+                        continue
+                    started = time.perf_counter()
+                    try:
+                        data, usage = await self._try_model(client, ki, model, body, validate)
+                    except _SkipKey as exc:
+                        notes.append(f"{label}: {exc}")
+                        logger.warning("llm model=%s key=%s отказ: %s", model, label, exc)
+                        continue
+                    except _KeyRejected as exc:
+                        self._key_blocked_until[ki] = self._clock() + AUTH_COOLDOWN_S
+                        notes.append(f"{label}: {exc}")
+                        logger.warning("llm key=%s снят из ротации на %.0f с: %s", label, AUTH_COOLDOWN_S, exc)
+                        continue
+                    except _SkipModel as exc:
+                        notes.append(f"{label}: {exc}")
+                        logger.warning("llm model=%s key=%s отказ: %s", model, label, exc)
+                        break
+                    latency_ms = round((time.perf_counter() - started) * 1000)
+                    logger.info(
+                        "llm cache=miss model=%s key=%s tokens=%s latency_ms=%s",
+                        model, label, usage.get("total_tokens", "?"), latency_ms,
+                    )
+                    # Ответ запасной модели кладём и под ключ основной: иначе прогрев, попавший
+                    # на 429, ничего не прогреет и на защите тот же запрос снова уйдёт в сеть.
+                    self._write_cache(primary_key, data, model)
+                    return LLMResult(
+                        data=data, model=model, cached=False, usage=usage,
+                        latency_ms=latency_ms, key_index=ki,
+                    )
+                reasons[model] = "; ".join(notes) or "нет доступного ключа"
+                if not self._live_keys():
+                    raise LLMAuthError(reasons)
         raise LLMUnavailable(reasons)

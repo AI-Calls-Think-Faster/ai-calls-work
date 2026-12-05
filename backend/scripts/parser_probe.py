@@ -43,10 +43,10 @@ async def main() -> None:
     args = ap.parse_args()
 
     s = get_settings()
-    if not s.groq_api_key.get_secret_value():
+    if not s.llm_api_keys:
         raise SystemExit("нет GROQ_API_KEY в backend/.env")
     llm = LLMClient(
-        api_key=s.groq_api_key.get_secret_value(), base_url=s.llm_base_url, models=s.parser_models,
+        api_keys=s.llm_api_keys, base_url=s.llm_base_url, models=s.parser_models,
         timeout_s=s.llm_timeout_s, cache_dir=None if args.no_cache else s.llm_cache_dir,
     )
     parser = QueryParser(llm)
