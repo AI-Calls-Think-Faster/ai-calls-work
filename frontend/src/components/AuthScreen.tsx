@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import type { DemoProfile } from '../api/types';
 import { env } from '../config/env';
-import type { ThemeMode } from '../hooks/useTheme';
 import { avatarBackground } from '../utils/profileColor';
-import { ChevronRightIcon, MoonIcon, SunIcon, UserIcon } from './Icons';
+import { ChevronRightIcon, UserIcon } from './Icons';
 import './AuthScreen.css';
 
 type AuthTab = 'login' | 'register' | 'forgot';
@@ -13,8 +12,6 @@ interface AuthScreenProps {
   profiles: DemoProfile[];
   profileCounts: Record<string, number>;
   authNotice: string | null;
-  theme: ThemeMode;
-  onToggleTheme: () => void;
   onClearNotice: () => void;
   onSelectProfile: (profileId: string) => Promise<{ ok: boolean; error?: string }>;
   onLoginWithCredentials: (
@@ -43,8 +40,6 @@ export function AuthScreen({
   profiles,
   profileCounts,
   authNotice,
-  theme,
-  onToggleTheme,
   onClearNotice,
   onSelectProfile,
   onLoginWithCredentials,
@@ -209,25 +204,9 @@ export function AuthScreen({
 
   return (
     <div className="auth-screen">
-      <div className="auth-topbar">
-        <button
-          type="button"
-          className="auth-theme-btn"
-          onClick={onToggleTheme}
-          aria-label={
-            theme === 'dark'
-              ? 'Переключить на светлую тему'
-              : 'Переключить на тёмную тему'
-          }
-          title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
-        >
-          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-        </button>
-      </div>
-
       <main className="auth-card" aria-label={headingTitle}>
         <div className="auth-account">
-          <img src="/favicon.svg" alt="Иви" width="40" height="40" />
+          <img className="team-logo" src="/think-faster.jpg" alt="Think Faster" width="84" height="42" />
           <h1 className="auth-title">{headingTitle}</h1>
           <p className="auth-subtitle">
             {tab === 'forgot'

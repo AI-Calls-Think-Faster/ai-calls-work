@@ -43,14 +43,6 @@ export const DEMO_PROFILES: DemoProfile[] = [
 
 export type AuthMode = 'authenticated' | 'guest' | 'auth_screen';
 
-export interface NotificationItem {
-  id: string;
-  title: string;
-  body: string;
-  time: string;
-  read: boolean;
-}
-
 const AUTH_STORAGE_KEY = 'ivi-ai-auth-v2';
 const CUSTOM_PROFILE_STORAGE_KEY = 'ivi-ai-custom-profile-v1';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -119,8 +111,6 @@ function validateNewPassword(password: string): string | null {
   return null;
 }
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
-
 export function useProfile() {
   const [customProfile, setCustomProfile] = useState<DemoProfile | null>(() => readCustomProfile());
   const initial = useMemo(() => readInitialAuth(customProfile), [customProfile]);
@@ -130,9 +120,6 @@ export function useProfile() {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [watchedItems, setWatchedItems] = useState<WatchHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(
-    INITIAL_NOTIFICATIONS,
-  );
   const [profileCounts, setProfileCounts] = useState<Record<string, number>>({});
 
   const profiles = useMemo<DemoProfile[]>(() => {
@@ -576,19 +563,6 @@ export function useProfile() {
     [watchedItems],
   );
 
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.read).length,
-    [notifications],
-  );
-
-  const markAllRead = useCallback(() => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
-  }, []);
-
-  const clearNotifications = useCallback(() => {
-    setNotifications([]);
-  }, []);
-
   return {
     authMode,
     activeProfile,
@@ -599,8 +573,6 @@ export function useProfile() {
     historyLoading,
     authNotice,
     clearAuthNotice,
-    notifications,
-    unreadCount,
     switchProfile,
     loginAs,
     loginWithCredentials,
@@ -613,7 +585,5 @@ export function useProfile() {
     continueAsGuest,
     addWatched,
     removeWatched,
-    markAllRead,
-    clearNotifications,
   };
 }

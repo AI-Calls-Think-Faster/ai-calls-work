@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DemoProfile } from '../api/types';
-import type { NotificationItem } from '../hooks/useProfile';
-import type { ThemeMode } from '../hooks/useTheme';
 import { avatarBackground } from '../utils/profileColor';
 import {
-  BellIcon,
   CheckIcon,
   HistoryIcon,
   LogOutIcon,
-  MoonIcon,
   PanelLeftIcon,
   PanelRightIcon,
-  SunIcon,
   UserIcon,
 } from './Icons';
 import './Header.css';
@@ -20,17 +15,12 @@ interface HeaderProps {
   isSidebarOpen: boolean;
   hasPipeline: boolean;
   isPipelineOpen: boolean;
-  theme: ThemeMode;
   activeProfile: DemoProfile | null;
   profiles: DemoProfile[];
   profileCounts: Record<string, number>;
   watchedCount: number;
-  notifications: NotificationItem[];
-  unreadCount: number;
   onToggleSidebar: () => void;
   onTogglePipeline: () => void;
-  onToggleTheme: () => void;
-  onMarkNotificationsRead: () => void;
   onSwitchProfile: (profileId: string) => void;
   onOpenWatchHistory: () => void;
   onLogout: () => void;
@@ -41,41 +31,32 @@ export function Header({
   isSidebarOpen,
   hasPipeline,
   isPipelineOpen,
-  theme,
   activeProfile,
   profiles,
   profileCounts,
   watchedCount,
-  notifications,
-  unreadCount,
   onToggleSidebar,
   onTogglePipeline,
-  onToggleTheme,
-  onMarkNotificationsRead,
   onSwitchProfile,
   onOpenWatchHistory,
   onLogout,
   onOpenAuth,
 }: HeaderProps) {
-  const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!profileOpen) return;
+
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (notifOpen && notifRef.current && !notifRef.current.contains(target)) {
-        setNotifOpen(false);
-      }
-      if (profileOpen && profileRef.current && !profileRef.current.contains(target)) {
+      if (profileRef.current && !profileRef.current.contains(target)) {
         setProfileOpen(false);
       }
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setNotifOpen(false);
         setProfileOpen(false);
       }
     };
@@ -86,13 +67,13 @@ export function Header({
       document.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [notifOpen, profileOpen]);
+  }, [profileOpen]);
 
   return (
     <header className="ivi-header">
       <div className="ivi-container ivi-header-inner">
         <div className="ivi-header-left">
-          <img src="/favicon.svg" alt="Иви" width="32" height="32" />
+          <img className="team-logo" src="/think-faster.jpg" alt="Think Faster" width="66" height="34" />
           <button
             type="button"
             className={`ivi-icon-btn ${isSidebarOpen ? 'ivi-icon-btn--active' : ''}`}
@@ -103,82 +84,9 @@ export function Header({
           >
             <PanelLeftIcon />
           </button>
-
-          <button
-            type="button"
-            className="ivi-icon-btn ivi-theme-btn"
-            onClick={onToggleTheme}
-            aria-label={
-              theme === 'dark'
-                ? 'Переключить на светлую тему'
-                : 'Переключить на тёмную тему'
-            }
-            title={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
-          >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
         </div>
 
         <div className="ivi-header-right">
-          <div className="ivi-popover-anchor" ref={notifRef}>
-            <button
-              type="button"
-              className="ivi-icon-btn ivi-bell-btn"
-              aria-label="Уведомления"
-              aria-expanded={notifOpen}
-              title="Уведомления"
-              onClick={() => {
-                setProfileOpen(false);
-                setNotifOpen((prev) => !prev);
-              }}
-            >
-              <BellIcon />
-              {unreadCount > 0 && (
-                <span className="ivi-bell-dot" aria-label={`Непрочитанных: ${unreadCount}`} />
-              )}
-            </button>
-
-            {notifOpen && (
-              <div
-                className="ivi-dropdown ivi-notif-dropdown"
-                role="region"
-                aria-label="Список уведомлений"
-              >
-                <div className="ivi-dropdown-head">
-                  <span className="ivi-dropdown-title">Уведомления</span>
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      className="ivi-dropdown-link"
-                      onClick={onMarkNotificationsRead}
-                    >
-                      Прочитать все
-                    </button>
-                  )}
-                </div>
-
-                <div className="ivi-notif-list">
-                  {notifications.length === 0 ? (
-                    <div className="ivi-notif-empty">Уведомлений пока нет</div>
-                  ) : (
-                    notifications.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`ivi-notif-item ${item.read ? '' : 'ivi-notif-item--unread'}`}
-                      >
-                        <div className="ivi-notif-top">
-                          <span className="ivi-notif-title">{item.title}</span>
-                          <span className="ivi-notif-time">{item.time}</span>
-                        </div>
-                        <p className="ivi-notif-body">{item.body}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
           {activeProfile ? (
             <div className="ivi-popover-anchor" ref={profileRef}>
               <button
@@ -188,10 +96,7 @@ export function Header({
                 aria-label={`Профиль ${activeProfile.name}`}
                 aria-expanded={profileOpen}
                 title={`Профиль: ${activeProfile.name}`}
-                onClick={() => {
-                  setNotifOpen(false);
-                  setProfileOpen((prev) => !prev);
-                }}
+                onClick={() => setProfileOpen((prev) => !prev)}
               >
                 {activeProfile.initial}
               </button>

@@ -24,6 +24,13 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+.team-logo {
+  display: block;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  mix-blend-mode: screen;
+}
+
 a {
   color: inherit;
 }

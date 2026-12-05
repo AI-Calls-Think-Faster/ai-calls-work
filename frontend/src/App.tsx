@@ -16,7 +16,6 @@ import { pickNextGreeting } from './config/greetings';
 import { useDialogHistory, type SearchDialog } from './hooks/useDialogHistory';
 import { useProfile } from './hooks/useProfile';
 import { useSearch } from './hooks/useSearch';
-import { useTheme } from './hooks/useTheme';
 import './App.css';
 
 export default function App() {
@@ -29,7 +28,6 @@ export default function App() {
   const [isPipelineOpen, setIsPipelineOpen] = useState(false);
   const [isWatchHistoryOpen, setIsWatchHistoryOpen] = useState(false);
 
-  const { theme, toggleTheme } = useTheme();
   const profile = useProfile();
   const dialogs = useDialogHistory();
   const search = useSearch();
@@ -156,8 +154,6 @@ export default function App() {
         profiles={profile.profiles}
         profileCounts={profile.profileCounts}
         authNotice={profile.authNotice}
-        theme={theme}
-        onToggleTheme={toggleTheme}
         onClearNotice={profile.clearAuthNotice}
         onSelectProfile={profile.loginAs}
         onLoginWithCredentials={profile.loginWithCredentials}
@@ -208,17 +204,12 @@ export default function App() {
           isSidebarOpen={isSidebarOpen}
           hasPipeline={hasPipeline}
           isPipelineOpen={isPipelineOpen}
-          theme={theme}
           activeProfile={profile.activeProfile}
           profiles={profile.profiles}
           profileCounts={profile.profileCounts}
           watchedCount={profile.watchedItems.length}
-          notifications={profile.notifications}
-          unreadCount={profile.unreadCount}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           onTogglePipeline={() => setIsPipelineOpen((prev) => !prev)}
-          onToggleTheme={toggleTheme}
-          onMarkNotificationsRead={profile.markAllRead}
           onSwitchProfile={profile.switchProfile}
           onOpenWatchHistory={() => setIsWatchHistoryOpen(true)}
           onLogout={profile.logout}
