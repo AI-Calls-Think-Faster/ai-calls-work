@@ -98,12 +98,6 @@ export async function confirmPasswordReset(
 }
 
 async function obtainToken(id: string): Promise<string> {
-  if (id === 'profile-a' || id === 'profile-b') {
-    const access = await apiRequest<AccessToken>(`/demo/profiles/${id}/token`, {
-      method: 'POST',
-    });
-    return remember(id, access);
-  }
   if (!id.startsWith('account:')) {
     throw new ApiError('server', 'Войдите в профиль заново.', { status: 401 });
   }
@@ -133,10 +127,6 @@ export async function profileHeaders(id?: string | null): Promise<Record<string,
     pending.set(id, promise);
   }
   return { Authorization: 'Bearer ' + (await promise) };
-}
-
-export async function ensureProfileSession(id: string): Promise<void> {
-  await profileHeaders(id);
 }
 
 function mergeHeaders(

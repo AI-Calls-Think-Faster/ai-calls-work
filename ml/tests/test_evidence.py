@@ -206,3 +206,52 @@ def test_card_text_has_meta_and_synopsis():
     text = card_text(item(5, "Тест", "Сюжет.", table="compilation", years=(2016, 2018)))
     assert text.splitlines() == ["Название: Тест", "Тип: сериал", "Годы: 2016–2018", "Жанры: Драмы",
                                  "Страна: Россия", "Описание: Сюжет."]
+
+
+def test_unconfirmed_condition_is_only_in_missing_not_repeated_in_reasons():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", "ведут воздушные бои над морем")})
+    out = run({"required_semantic": ["история про лётчиков"]}, llm)
+    (reason,) = out.items[0].reasons
+    assert reason.text == "Совпадение в описании Иви:" and reason.evidence[0].quote == "ведут воздушные бои над морем"
+    assert out.unverified_items
+    for u in out.unverified_items:
+        assert u.missing == ["«история про лётчиков» — в описании Иви об этом ничего нет"]
+        assert all(r.condition_id != "s-1" for r in u.reasons)
+
+
+IDENTIFY = {"intent": "identify", "required_semantic": ["история"]}
+
+
+def test_identify_single_confirmed_title_is_the_answer():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", "История военного лётчика")})
+    out = run(IDENTIFY, llm)
+    assert [t.id for t in out.items] == [1] and out.clarification is None
+
+
+def test_identify_several_confirmed_titles_asks_which_one():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", "История военного лётчика"),
+                   ("movie:2", "s-1"): ("yes", "попадают в нелепые истории")})
+    out = run(IDENTIFY, llm)
+    assert out.clarification.question == "Под описание подходят несколько тайтлов. Какой из них вы ищете?"
+    assert {o.label for o in out.clarification.options} == {"Небо (фильм, 2010)", "Код (фильм, 1995)"}
+    assert {o.refined_query for o in out.clarification.options} == {
+        "Найди именно фильм «Небо» 2010 года", "Найди именно фильм «Код» 1995 года"}
+
+
+def test_identify_nothing_confirmed_asks_guiding_question_instead_of_list():
+    out = run(IDENTIFY, FakeLLM())
+    assert out.items == []
+    clar = out.clarification
+    # Страна у трёх кандидатов разная — вопрос по ней отсекает больше, чем «фильм или сериал».
+    assert clar.question == "Откуда он?"
+    assert {o.label for o in clar.options} == {"Россия", "Франция", "Южная Корея"}
+    assert "q, страна — Франция" in {o.refined_query for o in clar.options}
+
+
+def test_named_title_is_kept_when_description_contradicts_conditions():
+    llm = FakeLLM({("movie:1", "s-1"): ("no", "Лётчики-истребители ведут воздушные бои над морем")})
+    out = run({"filters": {"title": "Небо"}, "required_semantic": ["айтишники"]}, llm)
+    assert [t.id for t in out.items] == [1]
+    reason = next(r for r in out.items[0].reasons if r.condition_id == "s-1")
+    assert reason.status == "interpreted"
+    assert reason.text == "Описание Иви говорит другое — тайтл найден по названию:"

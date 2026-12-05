@@ -4,7 +4,6 @@ import type { NotificationItem } from '../hooks/useProfile';
 import type { ThemeMode } from '../hooks/useTheme';
 import {
   BellIcon,
-  CheckIcon,
   HistoryIcon,
   LogOutIcon,
   MoonIcon,
@@ -21,8 +20,6 @@ interface HeaderProps {
   isPipelineOpen: boolean;
   theme: ThemeMode;
   activeProfile: DemoProfile | null;
-  profiles: DemoProfile[];
-  profileCounts: Record<string, number>;
   watchedCount: number;
   notifications: NotificationItem[];
   unreadCount: number;
@@ -30,7 +27,6 @@ interface HeaderProps {
   onTogglePipeline: () => void;
   onToggleTheme: () => void;
   onMarkNotificationsRead: () => void;
-  onSwitchProfile: (profileId: string) => void;
   onOpenWatchHistory: () => void;
   onLogout: () => void;
   onOpenAuth: () => void;
@@ -42,8 +38,6 @@ export function Header({
   isPipelineOpen,
   theme,
   activeProfile,
-  profiles,
-  profileCounts,
   watchedCount,
   notifications,
   unreadCount,
@@ -51,7 +45,6 @@ export function Header({
   onTogglePipeline,
   onToggleTheme,
   onMarkNotificationsRead,
-  onSwitchProfile,
   onOpenWatchHistory,
   onLogout,
   onOpenAuth,
@@ -216,45 +209,6 @@ export function Header({
                     </div>
                   </div>
 
-                  {profiles.length > 1 && (
-                    <>
-                      <div className="ivi-dropdown-divider" />
-
-                      <div className="ivi-profile-switch-label">Профили</div>
-                      <div className="ivi-profile-switch-list">
-                        {profiles.map((p) => {
-                          const isCurrent = p.id === activeProfile.id;
-                          const count = isCurrent ? watchedCount : (profileCounts[p.id] ?? 0);
-                          return (
-                            <button
-                              key={p.id}
-                              type="button"
-                              role="menuitem"
-                              className={`ivi-profile-switch-btn ${
-                                isCurrent ? 'ivi-profile-switch-btn--active' : ''
-                              }`}
-                              onClick={() => {
-                                onSwitchProfile(p.id);
-                                setProfileOpen(false);
-                              }}
-                            >
-                              <span
-                                className="ivi-profile-mini-dot"
-                                style={{ background: p.accent }}
-                              >
-                                {p.initial}
-                              </span>
-                              <span className="ivi-profile-switch-text">
-                                <span>{p.name}</span>
-                                <span className="ivi-profile-switch-count">{count} в истории</span>
-                              </span>
-                              {isCurrent && <CheckIcon className="ivi-profile-check" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
 
                   <div className="ivi-dropdown-divider" />
 

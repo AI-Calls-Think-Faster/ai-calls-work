@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 TYPE_CATEGORIES = {"Фильмы", "Сериалы"}
 _QUOTED_TEXT = re.compile(r'«[^»]*»|„[^“]*“|“[^”]*”|"[^"]*"')
+# Модель иногда кладёт в исключение сам запрет: «без насилия» вместо «насилие».
+_NEGATION = re.compile(r"^(?:без|безо|никаких|нет|не\s+(?:про|о|об|со?)|не)\s+", re.IGNORECASE)
 _ONLY_TYPE = re.compile(r"\b(?P<negated>не\s+)?(?:только|именно|исключительно)\s+(?P<kind>сериалы?|фильмы?)\b")
 
 
@@ -81,6 +83,7 @@ PARSER_SCHEMA = _obj({
             }),
         ]
     },
+    "recognized_titles": _STR_LIST,
     "clarification": _NULL_STR,
     "source_phrases": _STR_LIST,
 })
@@ -102,7 +105,7 @@ def build_system_prompt(vocab: dict[str, Any]) -> str:
 - годы выхода: {vocab["year_min"]}–{vocab["year_max"]}.
 
 Правила:
-1. intent = "identify", только если пользователь ищет один конкретный фильм, название которого не знает, и описывает его по сцене, реплике или кадру («фильм, где герой прыгает с поезда»). Подборка по актёру, теме, жанру или настроению («фильм с Хабенским про врачей») — "recommend".
+1. intent = "identify", если пользователь ищет один конкретный тайтл, название которого не называет: пересказывает сюжет, описывает героя, сцену, реплику или кадр («фильм, где герой прыгает с поезда», «сериал про полицейского эксперта, который по ночам убивает преступников»). Подборка по актёру, теме, жанру или настроению («посоветуй фильм с Хабенским про врачей», «что-нибудь про космос») — "recommend".
 2. filters — только то, что пользователь сказал прямо. Жанры, категории и страны бери строго из списков каталога, с тем же написанием. Не нашлось точного жанра — оставь условие в preferences. Жанр не выводи из темы: «бои на истребителях» — required_semantic, а не жанр «Военные».
 3. Страна производства: «французская комедия» → origin_country ["Франция"], «советский» → ["СССР"], «корейский» → ["Южная Корея"], «американский» → ["США"]: прилагательное страны — это фильтр, не required_semantic. Место действия сюжета («действие во Франции», «про Японию») — НЕ страна производства, а required_semantic.
 4. Годы: «90-х» → 1990–1999, «до 2000» → year_to 1999, «после 2015» → year_from 2016, «2010 года» → 2010–2010. Год вне диапазона каталога всё равно записывай как сказано.
@@ -115,12 +118,13 @@ def build_system_prompt(vocab: dict[str, Any]) -> str:
 11. excluded_semantic — что пользователь не хочет видеть: «без ужасов», «не про войну».
 12. preferences — мягкие пожелания без жёсткой проверки: настроение, атмосфера, повод («лёгкая», «на вечер с друзьями»).
 13. scene — только для identify: что видно или слышно во фрагменте; реплики — в quotes дословно. Для recommend — null.
-14. clarification — один короткий вопрос, только если без ответа искать нельзя (запрос пуст по смыслу). Иначе null.
+14. clarification — один короткий вопрос, только если без ответа искать нельзя: запрос пуст по смыслу, или для identify описание настолько общее, что под него подходит множество тайтлов («фильм про любовь, не помню название»). Тогда спроси о самой отличительной детали: герой, место, время, запомнившаяся сцена. Иначе null.
 15. source_phrases — дословные фрагменты запроса, из которых взяты условия.
 16. Не выдумывай условий, которых нет в запросе. Пустые списки — [], отсутствующие значения — null.
 17. Все genres внутри одной группы обязательны. Для «французская комедия или итальянская драма после 2015» положи годы в filters, а в filter_alternatives — две группы: «Франция + Комедии», «Италия + Драмы». Для «комедия или драма» тоже две группы. Для «драматическая комедия» укажи оба жанра в filters.genres. Если явных альтернатив нет, filter_alternatives = [].
 18. Явные запреты на жанр («без фильмов ужасов», «без драм») задавай через excluded_genres по словарю. Запреты на содержание («без насилия», «без сцен войны») оставляй в excluded_semantic. Противоречащие границы года сохраняй обе как сказано: код обработает противоречие.
-19. В «похожее на Небо, только сериалы после 2015 года» обязательно задай filters.content_type = "compilation" и filters.year_from = 2016. Эти условия относятся к результатам. references описывает только образец «Небо»."""
+19. В «похожее на Небо, только сериалы после 2015 года» обязательно задай filters.content_type = "compilation" и filters.year_from = 2016. Эти условия относятся к результатам. references описывает только образец «Небо».
+20. recognized_titles — только для identify. Если по описанию ты уверенно узнаёшь конкретный тайтл, перечисли 1–3 названия так, как они выходили в русском прокате, без года и кавычек («Декстер»). Не уверен — []. Для recommend — []. Это подсказка для отбора, а не ответ: тайтл проверят по описанию каталога. Условия из описания всё равно запиши в required_semantic."""
 
 
 def build_user_message(ctx: InputContext) -> str:
@@ -190,6 +194,7 @@ def normalize(data: dict[str, Any], vocab: dict[str, Any], *, raw_query: str | N
         data.setdefault("preferences", []).extend(unknown_genres)
     if unknown_exclusions:
         data.setdefault("excluded_semantic", []).extend(unknown_exclusions)
+    data["excluded_semantic"] = [_NEGATION.sub("", v).strip() or v for v in data.get("excluded_semantic") or []]
     for alternative in data.get("filter_alternatives") or []:
         genres, exclusions, dropped = _normalize_filters(alternative, vocab, notes)
         if genres or exclusions or dropped or not any(
@@ -220,6 +225,12 @@ def normalize(data: dict[str, Any], vocab: dict[str, Any], *, raw_query: str | N
 
     if data.get("intent") == "identify" or filters.get("title"):
         data["references"] = []
+
+    titles = [] if data.get("intent") != "identify" else data.get("recognized_titles") or []
+    if data.get("recognized_titles") and not titles:
+        notes.append("recognized_titles без identify → убрано")
+    cleaned = [t.strip().strip("«»\"'„“” ") for t in titles]
+    data["recognized_titles"] = list(dict.fromkeys(t for t in cleaned if t))[:3]
 
     data["route"] = choose_route(data)
     return SearchQuery.model_validate(data), notes

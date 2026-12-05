@@ -137,6 +137,20 @@ def test_excluded_genre_from_vocab_is_filter_unknown_goes_to_semantic(vocab):
     assert q.excluded_semantic == ["слэшеры-про-клоунов"]
 
 
+@pytest.mark.parametrize("raw, expected", [
+    ("без насилия", "насилия"),
+    ("Без сцен насилия", "сцен насилия"),
+    ("не про войну", "войну"),
+    ("никаких ужасов", "ужасов"),
+    ("насилие", "насилие"),
+    ("без", "без"),
+])
+def test_excluded_semantic_drops_leading_negation(vocab, raw, expected):
+    """Значение исключения — само содержание: иначе подпись «Без «без насилия»» и проверка «отсутствие «без X»»."""
+    q, _ = normalize(answer(excluded_semantic=[raw]), vocab)
+    assert q.excluded_semantic == [expected]
+
+
 def test_explicit_only_series_sets_type_missed_by_model(vocab):
     q, notes = normalize(answer(), vocab, raw_query="Похожее на Небо, только сериалы после 2015")
     assert q.filters.content_type == "compilation" and notes

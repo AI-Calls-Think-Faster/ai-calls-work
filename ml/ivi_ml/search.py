@@ -237,10 +237,26 @@ def meta_summary(item: CatalogItem) -> str:
     return " · ".join(p for p in parts if p)
 
 
+_FIELD_KEYS = {"years": ("year_from", "year_to")}
+
+
+def field_matches(item: CatalogItem, filters: SearchFilters | None, field: str) -> bool:
+    """Выполнено ли у тайтла одно поле фильтра. Без фильтров считаем выполненным."""
+    if filters is None or field == "alternatives":
+        return True
+    keys = _FIELD_KEYS.get(field, (field,))
+    return matches(item, SearchFilters(**{k: getattr(filters, k) for k in keys}))
+
+
 def build_reasons(
     item: CatalogItem, interp: Interpretation, groups: list[SearchFilters] = (),
+    filters: SearchFilters | None = None,
 ) -> tuple[str, list[Reason]]:
-    """Короткая причина для карточки и причины по каждому условию. `groups` — группы «или» запроса."""
+    """Короткая причина для карточки и причины по каждому условию. `groups` — группы «или» запроса.
+
+    `filters` нужны, когда тайтл мог пройти мимо фильтра: названный по имени «Декстер» при
+    «фильм» в запросе. Тогда условие не подтверждается, а честно показывает расхождение.
+    """
     reasons: list[Reason] = []
     for c in interp.hard_filters:
         if c.field == "alternatives":
@@ -248,6 +264,13 @@ def build_reasons(
             actual = group_text(group) if group is not None else None
         else:
             actual = _field_value(item, c.field)
+        if not field_matches(item, filters, c.field):
+            reasons.append(Reason(
+                condition_id=c.id, condition_label=c.label, status="interpreted",
+                text=f"В запросе: {c.value.lower()}, в каталоге: {(actual or 'не указано').lower()}.",
+                evidence=[Evidence(source="catalog", title="Карточка Иви", url=None, quote=actual)],
+            ))
+            continue
         reasons.append(Reason(
             condition_id=c.id, condition_label=c.label, status="confirmed",
             text=f"{c.label} в каталоге: {actual}." if actual else f"{c.label}: {c.value}.",
@@ -258,13 +281,13 @@ def build_reasons(
     # по условиям совпадений нет: «на вечер» не должно перебивать «про айтишников».
     best: dict[str, tuple[str | None, int]] = {"semantic": (None, 0), "preference": (None, 0)}
     for c in [*interp.semantic_conditions, *interp.preferences]:
-        quote, overlap = best_sentence(item.synopsis, c.value)
+        quote, overlap = best_sentence(item.evidence_text, c.value)
         if overlap > best[c.kind][1]:
             best[c.kind] = (quote, overlap)
         reasons.append(Reason(
             condition_id=c.id, condition_label=c.value, status="interpreted",
-            text=(f"В описании есть совпадение с «{c.value}»; по фактам не проверено." if quote
-                  else f"Описание близко к «{c.value}» по смыслу; по фактам не проверено."),
+            text=("Ближайший по словам фрагмент описания, по фактам не проверено:" if quote
+                  else "Тайтл найден по близости описания; по фактам не проверено."),
             evidence=[_catalog_evidence(item, quote)] if quote else [],
         ))
 
@@ -289,13 +312,30 @@ def missing_text(c: Condition) -> str:
     return f"«{c.value}» — в описании Иви об этом ничего нет"
 
 
+def _by_title_reason(item: CatalogItem, c: Condition, check: Check | None) -> Reason:
+    """Тайтл назван по имени, а условие из запроса описание не подтвердило — так и пишем."""
+    if check is not None and check.verdict == "no" and check.quote and not check.downgraded:
+        return Reason(condition_id=c.id, condition_label=c.value, status="interpreted",
+                      text="Описание Иви говорит другое — тайтл найден по названию:",
+                      evidence=[_catalog_evidence(item, check.quote)])
+    return Reason(condition_id=c.id, condition_label=c.value, status="interpreted",
+                  text="В описании Иви этого нет — тайтл найден по названию.")
+
+
 def build_checked_reasons(
     item: CatalogItem, interp: Interpretation, checks: dict[str, Check], groups: list[SearchFilters] = (),
+    filters: SearchFilters | None = None, *, by_title: bool = False,
 ) -> tuple[str, list[Reason], list[str]]:
-    """Причины тайтла после проверки: короткая причина, причины по условиям, чего не хватило."""
+    """Причины тайтла после проверки: короткая причина, причины по условиям, чего не хватило.
+
+    Невыполненное условие попадает только в «чего не хватило»: в причинах ему не место, иначе
+    одно и то же стоит и под «не хватило», и под «подтверждено». `by_title` — тайтл назван
+    по имени и показан без подтверждения условий: тогда пробел пишется в причинах.
+    """
     filters_only = Interpretation(hard_filters=interp.hard_filters, preferences=interp.preferences)
-    meta, reasons = build_reasons(item, filters_only, groups)
-    pref_reasons = reasons[len(interp.hard_filters):]
+    meta, reasons = build_reasons(item, filters_only, groups, filters)
+    # Пожелание без найденного фрагмента ничем не подкреплено — не показываем.
+    pref_reasons = [r for r in reasons[len(interp.hard_filters):] if r.evidence]
     reasons = reasons[:len(interp.hard_filters)]
 
     summary, missing = None, []
@@ -305,22 +345,20 @@ def build_checked_reasons(
             summary = summary or check.quote
             reasons.append(Reason(
                 condition_id=c.id, condition_label=c.value, status="confirmed",
-                text=f"Описание Иви подтверждает «{c.value}».",
+                text="Совпадение в описании Иви:",
                 evidence=[_catalog_evidence(item, check.quote)],
             ))
+        elif by_title:
+            reasons.append(_by_title_reason(item, c, check))
         else:
             missing.append(missing_text(c))
-            reasons.append(Reason(
-                condition_id=c.id, condition_label=c.value, status="interpreted",
-                text=f"Описание близко к «{c.value}» по смыслу, но прямо этого не говорит.",
-            ))
     for c in interp.excluded:
         check = checks.get(c.id)
         if check is not None and check.verdict == "no" and check.quote:
             summary = summary or check.quote
             reasons.append(Reason(
                 condition_id=c.id, condition_label=f"Без «{c.value}»", status="confirmed",
-                text=f"Описание Иви указывает на отсутствие «{c.value}».",
+                text="Описание Иви прямо говорит, что этого нет:",
                 evidence=[_catalog_evidence(item, check.quote)],
             ))
         else:
@@ -332,8 +370,7 @@ def build_checked_reasons(
     return summary or meta, [*reasons, *pref_reasons], missing
 
 
-def title_clarification(found: list[CatalogItem]) -> Clarification | None:
-    """Под название подошло несколько тайтлов — вопрос с вариантами «тип, год»."""
+def _title_options(found: list[CatalogItem]) -> list[ClarificationOption]:
     seen = Counter((it.title, it.table, it.year) for it in found)
     options = []
     for it in found:
@@ -344,9 +381,64 @@ def title_clarification(found: list[CatalogItem]) -> Clarification | None:
         options.append(ClarificationOption(
             id=it.key, label=f"{it.title} ({kind}{year})",
             refined_query=f"Найди именно {kind} «{it.title}»" + (f" {it.year} года" if it.year is not None else "")))
+    return options
+
+
+def title_clarification(found: list[CatalogItem]) -> Clarification | None:
+    """Под название подошло несколько тайтлов — вопрос с вариантами «тип, год»."""
+    options = _title_options(found)
     if len(options) < 2:
         return None
     return Clarification(question="Под это название подходит несколько тайтлов. Какой из них?", options=options)
+
+
+IDENTIFY_CHOICE_LIMIT = 4
+
+
+def choice_clarification(found: list[CatalogItem]) -> Clarification | None:
+    """identify: описание подтвердилось у нескольких тайтлов — спросить, какой из них."""
+    options = _title_options(found[:IDENTIFY_CHOICE_LIMIT])
+    if len(options) < 2:
+        return None
+    return Clarification(question="Под описание подходят несколько тайтлов. Какой из них вы ищете?", options=options)
+
+
+def _decade(it: CatalogItem) -> str | None:
+    return f"{it.year // 10 * 10}-е" if it.year is not None else None
+
+
+# Признак → (вопрос, значение у тайтла, дополнение к запросу). Порядок — приоритет при равенстве.
+_GUIDES = (
+    ("table", "Это фильм или сериал?", lambda it: TABLE_LABELS[it.table], lambda v: f"это {v.lower()}"),
+    ("decade", "Примерно когда он вышел?", _decade, lambda v: f"вышел в {v.removesuffix('-е')}-х"),
+    ("country", "Откуда он?", lambda it: it.origin_countries[0] if it.origin_countries else None,
+     lambda v: f"страна — {v}"),
+)
+
+
+def guiding_clarification(query: str, candidates: list[CatalogItem]) -> Clarification | None:
+    """identify: подтверждённых нет — наводящий вопрос по признаку, который лучше делит кандидатов.
+
+    Выбор детерминированный: признак, у которого самая крупная группа кандидатов меньше всего
+    (вопрос отсекает больше). Признак, где все кандидаты одинаковы, не спрашиваем.
+    """
+    best = None
+    for name, question, value_of, refine in _GUIDES:
+        values = [v for v in (value_of(it) for it in candidates) if v]
+        counts = Counter(values)
+        if len(counts) < 2 or len(values) < len(candidates):
+            continue
+        largest = max(counts.values())
+        if best is None or largest < best[0]:
+            best = (largest, name, question, [v for v, _ in counts.most_common(IDENTIFY_CHOICE_LIMIT)], refine)
+    if best is None:
+        return None
+    _, name, question, values, refine = best
+    base = query.strip().rstrip(".")
+    return Clarification(question=question, options=[
+        ClarificationOption(id=f"{name}:{v}", label=v, refined_query=f"{base}, {refine(v)}" if base else refine(v))
+        for v in values
+    ])
 
 
 # --- пустая выдача ----------------------------------------------------------------------
@@ -446,41 +538,64 @@ def build_outcome(
     # Подтверждённые полностью, затем — где описание молчит об исключённом.
     confirmed: list[tuple[CatalogItem, str, list[Reason]]] = []
     unmentioned: list[tuple[CatalogItem, str, list[Reason]]] = []
+    # Названные по имени, у которых описание не подтвердило условия: тайтл всё равно тот.
+    by_title: list[tuple[CatalogItem, str, list[Reason]]] = []
     unverified: list[UnverifiedTitle] = []
+    unverified_items: list[CatalogItem] = []
     conditions = check_conditions(interp)
+    mode = search_mode(q)
     rejected = unchecked = 0
     if show_items:
         for hit in retrieval.hits:
             it = hit.item
             if report is None or not report.checked(it.key):
-                summary, reasons = build_reasons(it, interp, q.filter_alternatives)
+                summary, reasons = build_reasons(it, interp, q.filter_alternatives, q.filters)
                 if report is None and not interp.excluded:
                     confirmed.append((it, summary, reasons))
                     continue
                 # Пачка не проверена (все модели отказали): обязательное условие не подтверждено —
-                # тайтлу не место в основной выдаче.
+                # тайтлу не место в основной выдаче. Под «что подтверждено» — только подкреплённое.
                 unchecked += 1
+                unverified_items.append(it)
                 unverified.append(UnverifiedTitle(
-                    table=it.table, id=it.id, reasons=reasons,
+                    table=it.table, id=it.id,
+                    reasons=[r for r in reasons if r.status == "confirmed" or r.evidence],
                     missing=[f"{_condition_phrase(c)} — проверка по описанию сейчас недоступна" for c in conditions]))
                 continue
             checks = report.verdicts[it.key]
             decision = decide(checks, conditions)
+            if mode == "title" and decision in ("rejected", "unverified"):
+                summary, reasons, _ = build_checked_reasons(
+                    it, interp, checks, q.filter_alternatives, q.filters, by_title=True)
+                by_title.append((it, summary, reasons))
+                continue
             if decision == "rejected":
                 rejected += 1
                 continue
-            summary, reasons, missing = build_checked_reasons(it, interp, checks, q.filter_alternatives)
+            summary, reasons, missing = build_checked_reasons(it, interp, checks, q.filter_alternatives, q.filters)
             if decision == "confirmed":
                 confirmed.append((it, summary, reasons))
             elif decision == "unmentioned":
                 unmentioned.append((it, summary, reasons))
             else:
+                unverified_items.append(it)
                 unverified.append(UnverifiedTitle(table=it.table, id=it.id, reasons=reasons, missing=missing))
+    picks = [*confirmed, *unmentioned, *by_title]
+    if mode == "identify" and report is not None and clarification is None:
+        # Ищут один тайтл: один подтверждён — он и есть ответ; несколько — спросить, какой;
+        # ни одного — наводящий вопрос вместо подборки.
+        if len(picks) >= 2:
+            clarification = choice_clarification([it for it, _, _ in picks])
+            picks = picks[:IDENTIFY_CHOICE_LIMIT]
+        elif not picks and unverified_items:
+            clarification = guiding_clarification(query_text(ctx), unverified_items[:DEFAULT_K])
+        if picks:
+            unverified = unverified[:3]
     items = [RankedTitle(table=it.table, id=it.id, rank=rank, reason=summary, reasons=reasons)
-             for rank, (it, summary, reasons) in enumerate([*confirmed, *unmentioned], start=1)]
+             for rank, (it, summary, reasons) in enumerate(picks, start=1)]
     if k is not None:
         items, unverified = items[:k], unverified[:k]
-    if clarification is None and search_mode(q) == "title":
+    if clarification is None and mode == "title":
         clarification = title_clarification([h.item for h in retrieval.hits])
 
     if report is not None:

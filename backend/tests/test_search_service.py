@@ -32,3 +32,15 @@ def test_history_outage_preserves_results_and_guest_skips_history():
     assert guest.trace.watch_history_status == "empty"
     assert member.trace.watch_history_status == "unavailable"
     assert [(item.table, item.id) for item in member.items] == [("movie", 42)]
+
+
+def test_enrichment_description_feeds_checks_but_not_vectors():
+    from src.services.ml import with_descriptions
+
+    rows = [CatalogRow("movie", 1, "Декстер", "Коротко.", [2006], [], [], None, [], 8.0, None),
+            CatalogRow("movie", 2, "Другой", "Коротко.", [2006], [], [], None, [], 8.0, None)]
+    plain = load_catalog(rows, {"genres": {}})
+    items = with_descriptions(plain, {"movie:1": "Эксперт по брызгам крови из Майами."})
+    assert items[0].evidence_text == "Эксперт по брызгам крови из Майами."
+    assert "Майами" in items[0].search_text() and items[0].doc_text() == plain[0].doc_text()
+    assert items[1] is plain[1] and items[1].evidence_text == "Коротко."

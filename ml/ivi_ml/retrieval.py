@@ -159,7 +159,7 @@ class Retrieval:
 
 
 def semantic_text(q: SearchQuery, reference_texts: Collection[str] = ()) -> str:
-    parts = [*q.required_semantic, *q.persons, *q.preferences, *reference_texts]
+    parts = [*q.required_semantic, *q.persons, *q.preferences, *reference_texts, *q.recognized_titles]
     if q.scene is not None:
         s = q.scene
         parts += [*s.setting, *(x for x in [s.era] if x), *s.characters, *s.actions, *s.objects, *s.quotes]
@@ -197,7 +197,8 @@ class Retriever:
         self.items_by_title: dict[str, list[CatalogItem]] = defaultdict(list)
         for item in items:
             self.items_by_title[normalize_catalog_text(item.title)].append(item)
-        self.bm25 = Bm25Index([it.doc_text() for it in items])
+        # BM25 видит и полное описание Иви; векторы — прежний текст, чтобы не пересчитывать индекс.
+        self.bm25 = Bm25Index([it.search_text() for it in items])
         self.embedder = embedder
         self.vectors = vectors
         if embedder is not None and vectors is None:
@@ -205,7 +206,8 @@ class Retriever:
                 raise ValueError("для плотных векторов нужен index_dir — папка кэша векторов каталога")
             self.vectors = load_or_build_vectors(items, embedder, index_dir)
 
-    def _pool(self, q: SearchQuery) -> np.ndarray:
+    def _pool(self, q: SearchQuery) -> tuple[np.ndarray, bool]:
+        """Пул по фильтрам и признак, что фильтры ослаблены ради названного тайтла."""
         pool = np.array([
             matches(it, q.filters) and (
                 not q.filter_alternatives or any(matches(it, group) for group in q.filter_alternatives))
@@ -213,12 +215,26 @@ class Retriever:
         ], dtype=bool)
         # Прямой поиск по названию: при точном совпадении подстроки («Небо в алмазах» для «Небо») не нужны.
         if search_mode(q) == "title":
-            exact = [self.index_of[it.key] for it in self.items_by_title.get(normalize_catalog_text(q.filters.title), ())]
-            exact = [i for i in exact if pool[i]]
-            if exact:
+            named = [self.index_of[it.key] for it in self.items_by_title.get(normalize_catalog_text(q.filters.title), ())]
+            exact = [i for i in named if pool[i]]
+            # «Фильм „Декстер“», а в каталоге он сериал: название весомее перепутанного типа или года.
+            relaxed = bool(named) and not exact
+            if exact or relaxed:
                 pool[:] = False
-                pool[exact] = True
-        return pool
+                pool[exact or named] = True
+            return pool, relaxed
+        return pool, False
+
+    def _recognized(self, q: SearchQuery) -> list[int]:
+        """Карточки тайтлов, узнанных парсером по пересказу, — вне фильтров: тип и год могли перепутать."""
+        if search_mode(q) != "identify":
+            return []
+        found: list[int] = []
+        for title in q.recognized_titles:
+            for it in self.items_by_title.get(normalize_catalog_text(title), ()):
+                if self.index_of[it.key] not in found:
+                    found.append(self.index_of[it.key])
+        return found
 
     def _resolve_references(self, q: SearchQuery) -> tuple[set[str], list[str]]:
         keys: set[str] = set()
@@ -283,13 +299,15 @@ class Retriever:
         """
         started = time.perf_counter()
         timings: dict[str, int] = {}
-        pool = (self._pool(q) if has_filters(q.filters) or q.filter_alternatives
-                else np.ones(len(self.items), dtype=bool))
+        pool, relaxed = (self._pool(q) if has_filters(q.filters) or q.filter_alternatives
+                         else (np.ones(len(self.items), dtype=bool), False))
         trace: dict[str, Any] = {
             "intent": q.intent, "route": q.route,
             "candidates_after_filter": int(pool.sum()), "semantic_calls": 0,
             "dense": "on" if self.vectors is not None else "off",
         }
+        if relaxed:
+            trace["filters_relaxed_for_title"] = True
         # До сортировки и усечения: просмотренное не занимает места в списках BM25, векторов и RRF.
         trace["watch_history_status"], trace["excluded_watched"] = self._exclude_watched(
             q, pool, excluded_catalog_keys, watch_history_unavailable)
@@ -331,7 +349,18 @@ class Retriever:
             for r, i in enumerate(order, start=1):
                 fused[i] += 1.0 / (RRF_K + r)
                 ranks[i][name] = r
-        best = sorted(fused, key=lambda i: (-fused[i], -(self.items[i].rating or 0)))[:k]
+        best = sorted(fused, key=lambda i: (-fused[i], -(self.items[i].rating or 0)))
+        if search_mode(q) == "title":
+            # Пул — тайтлы с названным именем: каждый из них ответ, даже без общих слов с описанием.
+            rest = sorted((i for i in np.flatnonzero(pool) if i not in fused),
+                          key=lambda i: -(self.items[i].rating or 0))
+            best = [*best, *(int(i) for i in rest)]
+        recognized = self._recognized(q)
+        for i in recognized:
+            ranks[i]["recognized"] = 1
+        best = [*recognized, *(i for i in best if i not in recognized)][:k]
+        if recognized:
+            trace["recognized"] = [self.items[i].key for i in recognized]
         timings["rank_ms"] = round((time.perf_counter() - t0) * 1000)
         trace["method"] = "+".join(rankings) or "none"
         trace["semantic_text"] = text

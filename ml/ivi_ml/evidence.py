@@ -133,7 +133,7 @@ def card_text(item: CatalogItem) -> str:
         else (f"Год: {years[0]}" if years else None),
         f"Жанры: {', '.join(item.genres)}" if item.genres else None,
         f"Страна: {item.country}" if item.country else None,
-        f"Описание: {item.synopsis.strip()}" if item.synopsis.strip() else "Описание: нет",
+        f"Описание: {item.evidence_text.strip()}" if item.evidence_text.strip() else "Описание: нет",
     ]
     return "\n".join(x for x in lines if x)
 
@@ -233,7 +233,7 @@ def parse_checks(
             if verdict not in ("yes", "no", "unknown"):
                 verdict = "unknown"
             needs_quote = verdict == "yes" or (verdict == "no" and by_id[cid].kind == "exclude")
-            if needs_quote and not quote_in_card(quote, item.synopsis):
+            if needs_quote and not quote_in_card(quote, item.evidence_text):
                 checks[cid] = Check(cid, "unknown", quote, downgraded=True)
                 downgraded += 1
                 continue

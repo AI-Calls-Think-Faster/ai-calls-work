@@ -276,78 +276,14 @@
   margin: 2px 0;
 }
 
-.ivi-profile-switch-label {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-  padding: 2px 8px;
-}
 
-.ivi-profile-switch-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 
-.ivi-profile-switch-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-primary);
-  text-align: left;
-  transition: background-color 0.15s ease;
-}
 
-.ivi-profile-switch-btn:hover {
-  background: var(--bg-surface-secondary);
-}
 
-.ivi-profile-switch-btn--active {
-  background: var(--bg-surface-secondary);
-  border-color: var(--border-control);
-}
 
-.ivi-profile-mini-dot {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  color: var(--text-on-accent);
-  font-size: 12px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
 
-.ivi-profile-switch-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  font-size: 13px;
-  font-weight: 600;
-}
 
-.ivi-profile-switch-count {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
 
-.ivi-profile-check {
-  width: 15px;
-  height: 15px;
-  color: var(--badge-green);
-  flex-shrink: 0;
-}
 
 .ivi-menu-action {
   width: 100%;
