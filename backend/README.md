@@ -14,6 +14,43 @@ uv run uvicorn src.main:app --reload
 
 [Swagger UI](http://127.0.0.1:8000/docs) · [OpenAPI](http://127.0.0.1:8000/openapi.json)
 
+## Авторизация
+
+В каталоге `backend` заполните `.env` по `.env.example`. Укажите пароль
+PostgreSQL и два разных случайных секрета длиной от 32 байт для
+`AUTH__JWT_SECRET` и `AUTH__RESET_CODE_SECRET`. При первом запуске
+можно скопировать пример командой `cp -n .env.example .env`.
+
+```bash
+docker compose up -d --wait db
+uv run --locked alembic upgrade head
+uv run --locked uvicorn src.main:app --reload
+```
+
+| Настройки | Назначение |
+| --- | --- |
+| `POSTGRES__*` | Подключение авторизации и каталога, таймаут подключения и размер asyncpg-пула |
+| `AUTH__JWT_SECRET`, `AUTH__JWT_ISSUER`, `AUTH__JWT_AUDIENCE` | Подпись и проверка access JWT |
+| `AUTH__ACCESS_TTL_S`, `AUTH__REFRESH_TTL_S` | Срок жизни access JWT и семейства refresh-сессий |
+| `AUTH__RESET_*` | Секрет HMAC, сроки кода и разрешения, попытки и повторная отправка |
+| `AUTH__COOKIE_NAME`, `AUTH__COOKIE_SECURE`, `CORS_ORIGINS` | Cookie и точные origins фронтенда. Для HTTPS выставьте `AUTH__COOKIE_SECURE=true`. Если пробуете cookie-ручки в Swagger, добавьте его origin. |
+| `AUTH__RATE_*`, `AUTH__LOGIN_*_LIMIT`, `AUTH__FORGOT_*_LIMIT`, `AUTH__VERIFY_*_LIMIT` | Ограничения по IP и аккаунту. Счётчики хранятся в памяти одного процесса. |
+| `AUTH__PASSWORD_HASH_WORKERS`, `AUTH__FORGOT_MIN_LATENCY_S` | Лимит одновременных операций Argon2id и минимальное время ответа запроса кода |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `SMTP_SECURITY`, `SMTP_TIMEOUT` | Отправка кодов. Для `SMTP_SECURITY` допустимы `starttls` и `tls`. |
+
+SMTP-провайдер может требовать логин и пароль приложения. Без настроек
+отправки регистрация и вход доступны, а `/auth/forgot` возвращает `503`.
+Миграция `20261205_01` добавляет таблицы авторизации. Интеграционные тесты
+поднимают временный PostgreSQL через `initdb` и `pg_ctl` и подставляют
+тестовую отправку писем. Для запуска тестов с PostgreSQL нужен обычный
+пользователь с доступом к серверным утилитам в `PATH`.
+
+```bash
+uv run --locked pytest
+```
+
+[Контракт авторизации и примеры JSON](../docs/ivi/09-auth-api.md)
+
 ## Каталог в PostgreSQL
 
 Каталог Иви хранится в PostgreSQL. Дамп организаторов `ivi_aviahackathon.db` (SQLite) —

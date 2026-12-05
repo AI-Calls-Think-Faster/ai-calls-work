@@ -4,10 +4,15 @@ version = "0.1.0"
 description = "Каркас API поиска по каталогу Иви"
 requires-python = ">=3.11"
 dependencies = [
+    "alembic",
+    "asyncpg",
+    "email-validator",
     "fastapi",
     "httpx",
     "ivi-ml",
     "psycopg[binary]>=3.2",
+    "pwdlib[argon2]",
+    "pyjwt>=2.10,<3",
     "pydantic>=2,<3",
     "pydantic-settings",
     "python-multipart",

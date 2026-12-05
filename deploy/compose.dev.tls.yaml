@@ -1,0 +1,21 @@
+services:
+  frontend:
+    environment:
+      FRONTEND_DOMAIN: ${FRONTEND_DOMAIN:?Set FRONTEND_DOMAIN}
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/ivi-tls
+      NGINX_ENVSUBST_FILTER: ^FRONTEND_DOMAIN$
+    ports:
+      - "${FRONTEND_HTTPS_PORT:-443}:443"
+    volumes:
+      - type: bind
+        source: /etc/letsencrypt/live/${FRONTEND_CERT_NAME:-${FRONTEND_DOMAIN}}
+        target: /etc/letsencrypt/live/ivi-frontend
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /etc/letsencrypt/archive/${FRONTEND_CERT_NAME:-${FRONTEND_DOMAIN}}
+        target: /etc/letsencrypt/archive/${FRONTEND_CERT_NAME:-${FRONTEND_DOMAIN}}
+        read_only: true
+        bind:
+          create_host_path: false
