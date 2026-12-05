@@ -1,20 +1,36 @@
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
 from time import perf_counter
+from typing import Protocol
+from uuid import UUID
 
-from ivi_ml.contracts import InputContext
-from ivi_ml.search import SearchService
+from ivi_ml.contracts import InputContext, SearchOutcome
+from src.ports.errors import StorageUnavailable
+from src.ports.history import HistoryRepository
 from src.web.schemas.catalog import CatalogCard
 from src.web.schemas.search import ResponseTrace, ResultItem, SearchResponse, UnverifiedItem
 
 
+class SearchEngine(Protocol):
+    async def search(self, ctx: InputContext, *, k: int, watched_keys: set[tuple[str, int]] | None,
+                     watch_history_unavailable: bool) -> SearchOutcome: ...
+
+
 @dataclass(frozen=True)
 class TextSearch:
-    service: SearchService
+    service: SearchEngine
     cards: Mapping[tuple[str, int], CatalogCard]
 
     async def execute(self, query: str, limit: int, request_id: str, started: float,
-                      watched: set[tuple[str, int]] | None, history_unavailable: bool) -> SearchResponse:
+                      profile_id: UUID | None, history: HistoryRepository) -> SearchResponse:
+        watched = None
+        history_unavailable = False
+        if profile_id is not None:
+            try:
+                watched = await asyncio.to_thread(history.keys, profile_id)
+            except StorageUnavailable:
+                history_unavailable = True
         outcome = await self.service.search(
             InputContext(input_type="text", user_query=query), k=limit,
             watched_keys=watched, watch_history_unavailable=history_unavailable,

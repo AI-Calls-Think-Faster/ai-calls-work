@@ -10,7 +10,7 @@ from src.web.auth_http import (
     auth_error_handler, storage_error_handler, validation_error_handler,
 )
 from src.web.dependencies import CSRF_HEADER
-from src.web.repositories.contracts import StorageUnavailable
+from src.ports.errors import StorageUnavailable
 from src.web.search_http import SearchRequestMiddleware
 
 

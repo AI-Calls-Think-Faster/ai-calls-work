@@ -4,6 +4,8 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from src.ports.errors import StorageUnavailable as StorageUnavailable
+
 
 @dataclass(frozen=True)
 class User:
@@ -94,7 +96,3 @@ class AuthRepositories:
 
 class AuthStore(Protocol):
     def transaction(self) -> AbstractAsyncContextManager[AuthRepositories]: ...
-
-
-class StorageUnavailable(Exception):
-    """The auth database could not complete the request."""

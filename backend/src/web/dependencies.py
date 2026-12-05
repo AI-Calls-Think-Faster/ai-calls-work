@@ -7,10 +7,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.core.config import Settings
 from src.db import repository_connection
+from src.ports.catalog import CatalogRepository
+from src.ports.history import HistoryRepository
 from src.web.auth_errors import AuthError, AuthFailure
-from src.web.repositories.catalog import CatalogRepository, PostgresCatalogRepository
+from src.web.repositories.catalog import PostgresCatalogRepository
 from src.web.repositories.contracts import User
-from src.web.repositories.history import HistoryRepository
 from src.web.services.auth import AuthService
 from src.web.services.password_reset import PasswordResetService
 from src.web.services.rate_limit import AuthRateLimiter

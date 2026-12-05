@@ -6,7 +6,8 @@ from ivi_ml.query_parser import ParseResult, QueryParser
 from src.services.demo_profiles import seed_demo_profiles
 from src.web.app import create_app
 from src.web.lifespans import lifespan_app
-from src.web.repositories.catalog import CatalogRow, PostgresCatalogRepository
+from src.ports.catalog import CatalogRow
+from src.web.repositories.catalog import PostgresCatalogRepository
 from src.web.repositories.demo_profiles import PostgresDemoProfileRepository
 from src.web.routers.demo import demo_router
 from src.web.routers.history import history_router

@@ -16,6 +16,7 @@ from ivi_ml.search import SearchService
 from ivi_ml.vocab import load_vocab
 from src.core.config import Settings, get_settings
 from src.db import connect
+from src.services.embeddings import catalog_vectors
 from src.web.repositories.catalog import PostgresCatalogRepository
 from src.web.repositories.embeddings import PostgresEmbeddingRepository
 
@@ -85,7 +86,7 @@ def build_search_service(
         if not items:
             raise CatalogEmpty("Каталог ещё не загружен")
         embedder = Embedder(s.embedding_model) if dense else None
-        vectors = embeddings.get_or_build(items, embedder) if embedder is not None else None
+        vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
     retriever = Retriever(items, embedder=embedder, vectors=vectors)
     llm = build_llm(s, cache_dir=s.llm_cache_dir)
     check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm

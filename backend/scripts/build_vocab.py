@@ -19,7 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.core.config import get_settings
 from src.db import connect  # noqa: E402
 from ivi_ml.vocab import VOCAB_PATH, build_vocab, load_genre_synonyms  # noqa: E402
-from src.web.repositories.catalog import CatalogRepository, PostgresCatalogRepository  # noqa: E402
+from src.ports.catalog import CatalogRepository
+from src.web.repositories.catalog import PostgresCatalogRepository  # noqa: E402
 
 
 def write_vocab(catalog: CatalogRepository, path: Path = VOCAB_PATH) -> None:

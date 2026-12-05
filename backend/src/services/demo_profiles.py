@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from src.web.repositories.demo_profiles import DemoProfileRepository
+from src.ports.demo_profiles import DemoProfileRepository
 
 
 @dataclass(frozen=True)

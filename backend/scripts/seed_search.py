@@ -10,6 +10,7 @@ from scripts.build_vocab import write_vocab
 from src.core.config import BACKEND_DIR, Settings, get_settings
 from src.db import connect
 from src.db.ivi_dump import read_dump
+from src.services.catalog import import_catalog_if_changed
 from src.services.demo_profiles import seed_demo_profiles
 from src.services.ml import build_search_service
 from src.web.repositories.catalog import PostgresCatalogRepository
@@ -24,10 +25,7 @@ def seed(settings: Settings, dump: Path) -> None:
     command.upgrade(config, "head")
     with connect(settings.postgres) as conn:
         catalog = PostgresCatalogRepository(conn)
-        catalog.lock_import()
-        previous = catalog.latest_import()
-        if previous is None or previous.source_sha256 != digest:
-            catalog.replace(read_dump(dump), source_name=dump.name, source_sha256=digest)
+        import_catalog_if_changed(catalog, read_dump(dump), source_name=dump.name, source_sha256=digest)
         if settings.demo_profiles_enabled:
             seed_demo_profiles(PostgresDemoProfileRepository(conn))
         write_vocab(catalog, settings.vocab_path)

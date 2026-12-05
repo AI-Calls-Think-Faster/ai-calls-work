@@ -1,11 +1,8 @@
-from typing import Protocol
 from uuid import UUID
 
 from psycopg import Connection
 
-
-class DemoProfileRepository(Protocol):
-    def create_if_missing(self, user_id: UUID, email: str, *, seed_history: bool) -> None: ...
+from src.ports.demo_profiles import DemoProfileRepository as DemoProfileRepository
 
 
 class PostgresDemoProfileRepository:

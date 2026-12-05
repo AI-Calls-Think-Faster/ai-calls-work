@@ -1,17 +1,13 @@
 from psycopg import Connection
 
-from src.db.enrichment import Document, RawRecord
-from src.web.repositories.raw_records import PostgresRawRecordRepository
+from src.ports.enrichment import Document
 
 
 class PostgresDocumentRepository:
     def __init__(self, connection: Connection) -> None:
         self.connection = connection
-        self.raw_records = PostgresRawRecordRepository(connection)
 
     def save(self, doc: Document) -> None:
-        snapshot = RawRecord(content_type=doc.table, id=doc.id, url=doc.source_url, payload=doc.model_dump(mode="json"))
-        self.raw_records.save(snapshot, "elisey")
         self.connection.execute("""
             INSERT INTO content_fragments (catalog_table, catalog_id, kind, part_key, body, source_url)
             VALUES (%s, %s, 'description', 'elisey', %s, %s)
