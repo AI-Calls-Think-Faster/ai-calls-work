@@ -12,11 +12,19 @@ export function ErrorState({ error, onRetry }: ErrorStateProps) {
   if (error.kind === 'network') {
     heading = 'Нет соединения с API';
   } else if (error.kind === 'not_ready') {
-    heading = 'Бэкенд принял запрос, но выдача ещё не готова';
+    heading = 'Функция ещё не подключена на сервере';
+  } else if (error.status === 503) {
+    heading = 'Сервис временно недоступен или прогревается';
+  } else if (error.status === 429) {
+    heading = 'Слишком много запросов';
+  } else if (error.status === 401) {
+    heading = 'Требуется повторный вход в профиль';
+  } else if (error.status === 403) {
+    heading = 'Запрос отклонён защитой сервера';
   } else if (error.kind === 'server') {
     heading = error.status
-      ? `Сервер не ответил (HTTP ${error.status})`
-      : 'Сервер не ответил';
+      ? `Ошибка сервера (HTTP ${error.status})`
+      : 'Ошибка при обращении к серверу';
   }
 
   return (

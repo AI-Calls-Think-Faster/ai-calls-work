@@ -149,6 +149,16 @@
   padding: 8px 4px;
 }
 
+.wh-suggestions-error,
+.wh-action-error {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-crimson);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-crimson-soft);
+}
+
 .wh-suggestion-row {
   display: flex;
   align-items: center;

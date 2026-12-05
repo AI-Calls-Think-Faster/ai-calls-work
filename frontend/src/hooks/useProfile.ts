@@ -1,4 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ApiError } from '../api/client';
+import {
+  confirmPasswordReset,
+  ensureProfileSession,
+  loginAccount,
+  logoutAccount,
+  onSessionExpired,
+  registerAccount,
+  requestPasswordReset,
+  verifyPasswordResetCode,
+} from '../api/profileSession';
 import type {
   CatalogItem,
   CatalogTable,
@@ -11,7 +22,6 @@ import {
   removeFromWatchHistory,
 } from '../api/watchHistory';
 import { env } from '../config/env';
-import { loginAccount, logoutAccount } from '../api/profileSession';
 import { itemKey } from '../utils/keys';
 
 export const DEMO_PROFILES: DemoProfile[] = [
@@ -43,6 +53,7 @@ export interface NotificationItem {
 
 const AUTH_STORAGE_KEY = 'ivi-ai-auth-v2';
 const CUSTOM_PROFILE_STORAGE_KEY = 'ivi-ai-custom-profile-v1';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface PersistedAuth {
   mode: 'authenticated' | 'guest';
@@ -98,6 +109,16 @@ function readInitialAuth(customProfile: DemoProfile | null): { mode: AuthMode; p
   return { mode: 'auth_screen', profileId: DEMO_PROFILES[0].id };
 }
 
+function validateNewPassword(password: string): string | null {
+  if (password.length < 15) {
+    return 'Пароль должен содержать минимум 15 символов.';
+  }
+  if (password.length > 128) {
+    return 'Пароль не должен превышать 128 символов.';
+  }
+  return null;
+}
+
 const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
 
 export function useProfile() {
@@ -105,6 +126,8 @@ export function useProfile() {
   const initial = useMemo(() => readInitialAuth(customProfile), [customProfile]);
   const [authMode, setAuthMode] = useState<AuthMode>(initial.mode);
   const [activeProfileId, setActiveProfileId] = useState<string>(initial.profileId);
+  const [demoAvailable, setDemoAvailable] = useState(true);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [watchedItems, setWatchedItems] = useState<WatchHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>(
@@ -112,33 +135,70 @@ export function useProfile() {
   );
   const [profileCounts, setProfileCounts] = useState<Record<string, number>>({});
 
-  const profiles = useMemo<DemoProfile[]>(
-    () => (customProfile ? [...DEMO_PROFILES, customProfile] : DEMO_PROFILES),
-    [customProfile],
-  );
+  const profiles = useMemo<DemoProfile[]>(() => {
+    const base = env.useMocks || demoAvailable ? DEMO_PROFILES : [];
+    return customProfile ? [...base, customProfile] : base;
+  }, [customProfile, demoAvailable]);
 
   const activeProfile = useMemo<DemoProfile | null>(() => {
     if (authMode !== 'authenticated') return null;
-    return profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
+    return profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
   }, [authMode, activeProfileId, profiles]);
 
+  const clearAuthNotice = useCallback(() => {
+    setAuthNotice(null);
+  }, []);
+
   const refreshProfileCounts = useCallback(async () => {
+    if (!env.useMocks && !demoAvailable) {
+      return;
+    }
+    const targetProfiles = env.useMocks ? profiles : DEMO_PROFILES;
     const entries = await Promise.all(
-      profiles.map(async (profile) => {
+      targetProfiles.map(async (profile) => {
         try {
           const list = await getWatchHistory(profile.id);
           return [profile.id, list.length] as const;
-        } catch {
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 404) {
+            setDemoAvailable(false);
+          }
           return [profile.id, 0] as const;
         }
       }),
     );
-    setProfileCounts(Object.fromEntries(entries));
-  }, [profiles]);
+    setProfileCounts((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+  }, [demoAvailable, profiles]);
 
   useEffect(() => {
     void refreshProfileCounts();
   }, [refreshProfileCounts]);
+
+  useEffect(() => {
+    return onSessionExpired((expiredId, status) => {
+      if ((expiredId === 'profile-a' || expiredId === 'profile-b') && status === 404) {
+        setDemoAvailable(false);
+      }
+
+      if (authMode === 'authenticated' && activeProfile?.id === expiredId) {
+        try {
+          window.localStorage.removeItem(AUTH_STORAGE_KEY);
+          if (expiredId.startsWith('account:')) {
+            window.localStorage.removeItem(CUSTOM_PROFILE_STORAGE_KEY);
+            setCustomProfile(null);
+          }
+        } catch {
+          // Ignore storage remove errors
+        }
+        setAuthNotice(
+          status === 404
+            ? 'Демо-профили отключены на сервере. Войдите по email или продолжите без входа.'
+            : 'Сессия истекла. Войдите снова или продолжите без входа.',
+        );
+        setAuthMode('auth_screen');
+      }
+    });
+  }, [activeProfile?.id, authMode]);
 
   useEffect(() => {
     if (authMode !== 'authenticated' || !activeProfile) {
@@ -186,47 +246,99 @@ export function useProfile() {
     [],
   );
 
-  const switchProfile = useCallback(
-    (profileId: string) => {
+  const activateProfile = useCallback(
+    async (profileId: string): Promise<{ ok: boolean; error?: string }> => {
       const target = profiles.find((p) => p.id === profileId);
-      if (!target) return;
+      if (!target) {
+        return { ok: false, error: 'Выбранный профиль недоступен.' };
+      }
+
+      if (!env.useMocks) {
+        try {
+          await ensureProfileSession(target.id);
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 404) {
+            setDemoAvailable(false);
+            return {
+              ok: false,
+              error: 'Демо-профили отключены на сервере. Войдите по email или продолжите без входа.',
+            };
+          }
+          return {
+            ok: false,
+            error:
+              err instanceof ApiError
+                ? err.message
+                : 'Не удалось активировать профиль на сервере.',
+          };
+        }
+      }
+
+      setAuthNotice(null);
       setActiveProfileId(target.id);
       setAuthMode('authenticated');
       persistAuth('authenticated', target.id);
+      return { ok: true };
     },
     [persistAuth, profiles],
   );
 
-  const loginAs = useCallback(
-    (profileId: string) => {
-      const target = profiles.find((p) => p.id === profileId);
-      if (!target) return;
-      setActiveProfileId(target.id);
-      setAuthMode('authenticated');
-      persistAuth('authenticated', target.id);
-      void refreshProfileCounts();
+  const switchProfile = useCallback(
+    async (profileId: string) => {
+      await activateProfile(profileId);
     },
-    [persistAuth, profiles, refreshProfileCounts],
+    [activateProfile],
+  );
+
+  const loginAs = useCallback(
+    async (profileId: string): Promise<{ ok: boolean; error?: string }> => {
+      const res = await activateProfile(profileId);
+      if (res.ok) {
+        void refreshProfileCounts();
+      }
+      return res;
+    },
+    [activateProfile, refreshProfileCounts],
   );
 
   const loginWithCredentials = useCallback(
     async (login: string, password: string): Promise<{ ok: boolean; error?: string }> => {
       const trimmedLogin = login.trim();
       if (!env.useMocks) {
+        if (!EMAIL_RE.test(trimmedLogin)) {
+          return { ok: false, error: 'Введите корректный email.' };
+        }
+        if (!password) {
+          return { ok: false, error: 'Введите пароль.' };
+        }
         try {
-          const id = await loginAccount(trimmedLogin, password);
-          const created = { id, name: trimmedLogin, initial: trimmedLogin[0].toUpperCase(),
-                            accent: '#f30745', handle: 'Пользовательский профиль' };
+          const normalized = trimmedLogin.toLowerCase();
+          const id = await loginAccount(normalized, password);
+          const created: DemoProfile = {
+            id,
+            name: normalized,
+            initial: normalized[0].toUpperCase(),
+            accent: '#f30745',
+            handle: 'Пользовательский профиль',
+          };
           saveCustomProfile(created);
           setCustomProfile(created);
+          setAuthNotice(null);
           setActiveProfileId(id);
           setAuthMode('authenticated');
           persistAuth('authenticated', id);
           return { ok: true };
-        } catch {
-          return { ok: false, error: 'Не удалось войти. Проверьте email и пароль.' };
+        } catch (err) {
+          return {
+            ok: false,
+            error:
+              err instanceof ApiError
+                ? err.message
+                : 'Не удалось войти. Проверьте email и пароль.',
+          };
         }
       }
+
       if (trimmedLogin.length < 2) {
         return { ok: false, error: 'Введите логин или email (минимум 2 символа).' };
       }
@@ -236,12 +348,10 @@ export function useProfile() {
 
       const normalized = trimmedLogin.toLowerCase();
       if (normalized === 'анна' || normalized === 'anna') {
-        loginAs('profile-a');
-        return { ok: true };
+        return loginAs('profile-a');
       }
       if (normalized === 'максим' || normalized === 'maxim') {
-        loginAs('profile-b');
-        return { ok: true };
+        return loginAs('profile-b');
       }
 
       const slug = normalized.replace(/[^a-zа-яё0-9]+/gi, '-').replace(/^-|-$/g, '') || 'user';
@@ -254,6 +364,7 @@ export function useProfile() {
       };
       saveCustomProfile(created);
       setCustomProfile(created);
+      setAuthNotice(null);
       setActiveProfileId(created.id);
       setAuthMode('authenticated');
       persistAuth('authenticated', created.id);
@@ -262,25 +373,174 @@ export function useProfile() {
     [loginAs, persistAuth],
   );
 
+  const registerWithCredentials = useCallback(
+    async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      const normalized = email.trim().toLowerCase();
+      if (!EMAIL_RE.test(normalized)) {
+        return { ok: false, error: 'Введите корректный email.' };
+      }
+      const passwordError = validateNewPassword(password);
+      if (passwordError) {
+        return { ok: false, error: passwordError };
+      }
+
+      if (!env.useMocks) {
+        try {
+          const id = await registerAccount(normalized, password);
+          const created: DemoProfile = {
+            id,
+            name: normalized,
+            initial: normalized[0].toUpperCase(),
+            accent: '#f30745',
+            handle: 'Пользовательский профиль',
+          };
+          saveCustomProfile(created);
+          setCustomProfile(created);
+          setAuthNotice(null);
+          setActiveProfileId(id);
+          setAuthMode('authenticated');
+          persistAuth('authenticated', id);
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error:
+              err instanceof ApiError
+                ? err.message
+                : 'Не удалось завершить регистрацию.',
+          };
+        }
+      }
+
+      const created: DemoProfile = {
+        id: `account:${normalized}`,
+        name: normalized,
+        initial: normalized[0].toUpperCase(),
+        accent: '#f30745',
+        handle: 'Пользовательский профиль',
+      };
+      saveCustomProfile(created);
+      setCustomProfile(created);
+      setAuthNotice(null);
+      setActiveProfileId(created.id);
+      setAuthMode('authenticated');
+      persistAuth('authenticated', created.id);
+      return { ok: true };
+    },
+    [persistAuth],
+  );
+
+  const requestResetCode = useCallback(
+    async (email: string): Promise<{ ok: boolean; message?: string; error?: string }> => {
+      const normalized = email.trim().toLowerCase();
+      if (!EMAIL_RE.test(normalized)) {
+        return { ok: false, error: 'Введите корректный email.' };
+      }
+      if (env.useMocks) {
+        return {
+          ok: true,
+          message: 'Если аккаунт существует, инструкция по восстановлению будет отправлена',
+        };
+      }
+      try {
+        const message = await requestPasswordReset(normalized);
+        return { ok: true, message };
+      } catch (err) {
+        return {
+          ok: false,
+          error:
+            err instanceof ApiError
+              ? err.message
+              : 'Не удалось отправить запрос на восстановление пароля.',
+        };
+      }
+    },
+    [],
+  );
+
+  const verifyResetCode = useCallback(
+    async (
+      email: string,
+      code: string,
+    ): Promise<{ ok: boolean; resetToken?: string; error?: string }> => {
+      const normalized = email.trim().toLowerCase();
+      const trimmedCode = code.trim();
+      if (!EMAIL_RE.test(normalized)) {
+        return { ok: false, error: 'Введите корректный email.' };
+      }
+      if (!/^\d{6}$/.test(trimmedCode)) {
+        return { ok: false, error: 'Код подтверждения должен состоять из 6 цифр.' };
+      }
+      if (env.useMocks) {
+        return { ok: true, resetToken: 'mock-reset-token' };
+      }
+      try {
+        const resetToken = await verifyPasswordResetCode(normalized, trimmedCode);
+        return { ok: true, resetToken };
+      } catch (err) {
+        return {
+          ok: false,
+          error:
+            err instanceof ApiError
+              ? err.message
+              : 'Не удалось проверить код подтверждения.',
+        };
+      }
+    },
+    [],
+  );
+
+  const completePasswordReset = useCallback(
+    async (resetToken: string, newPassword: string): Promise<{ ok: boolean; error?: string }> => {
+      const passwordError = validateNewPassword(newPassword);
+      if (passwordError) {
+        return { ok: false, error: passwordError };
+      }
+      if (env.useMocks) {
+        return { ok: true };
+      }
+      try {
+        await confirmPasswordReset(resetToken, newPassword);
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error:
+            err instanceof ApiError
+              ? err.message
+              : 'Не удалось обновить пароль.',
+        };
+      }
+    },
+    [],
+  );
+
   const logout = useCallback(() => {
     if (!env.useMocks && customProfile) {
       void logoutAccount().catch(() => undefined);
       setCustomProfile(null);
-      window.localStorage.removeItem(CUSTOM_PROFILE_STORAGE_KEY);
+      try {
+        window.localStorage.removeItem(CUSTOM_PROFILE_STORAGE_KEY);
+      } catch {
+        // Ignore storage remove errors
+      }
     }
     try {
       window.localStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // Ignore storage remove errors
     }
+    setAuthNotice(null);
     setAuthMode('auth_screen');
   }, [customProfile]);
 
   const openAuthScreen = useCallback(() => {
+    setAuthNotice(null);
     setAuthMode('auth_screen');
   }, []);
 
   const continueAsGuest = useCallback(() => {
+    setAuthNotice(null);
     setAuthMode('guest');
     persistAuth('guest', activeProfileId);
   }, [activeProfileId, persistAuth]);
@@ -337,11 +597,17 @@ export function useProfile() {
     watchedItems,
     watchedKeys,
     historyLoading,
+    authNotice,
+    clearAuthNotice,
     notifications,
     unreadCount,
     switchProfile,
     loginAs,
     loginWithCredentials,
+    registerWithCredentials,
+    requestResetCode,
+    verifyResetCode,
+    completePasswordReset,
     logout,
     openAuthScreen,
     continueAsGuest,

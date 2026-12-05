@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError } from '../api/client';
 import type {
   CatalogItem,
   CatalogTable,
@@ -7,6 +8,7 @@ import type {
   WatchHistoryEntry,
 } from '../api/types';
 import { searchCatalogTitles } from '../api/watchHistory';
+import { env } from '../config/env';
 import { CONTENT_TYPE_LABELS } from '../config/labels';
 import { useIviMedia } from '../hooks/useIviMedia';
 import { itemKey } from '../utils/keys';
@@ -27,10 +29,12 @@ interface WatchHistoryModalProps {
 function WatchHistorySuggestionRow({
   suggestion,
   alreadyAdded,
+  busy,
   onAdd,
 }: {
   suggestion: CatalogTitleSuggestion;
   alreadyAdded: boolean;
+  busy: boolean;
   onAdd: (item: CatalogItem) => Promise<void>;
 }) {
   const baseItem = useMemo<CatalogItem>(
@@ -63,7 +67,7 @@ function WatchHistorySuggestionRow({
       <button
         type="button"
         className={`wh-add-btn ${alreadyAdded ? 'wh-add-btn--added' : ''}`}
-        disabled={alreadyAdded}
+        disabled={alreadyAdded || busy}
         onClick={() => void onAdd(enrichedItem)}
       >
         {alreadyAdded ? (
@@ -74,7 +78,7 @@ function WatchHistorySuggestionRow({
         ) : (
           <>
             <PlusIcon />
-            <span>Добавить</span>
+            <span>{busy ? 'Добавляем…' : 'Добавить'}</span>
           </>
         )}
       </button>
@@ -84,9 +88,11 @@ function WatchHistorySuggestionRow({
 
 function WatchHistoryCard({
   entry,
+  busy,
   onRemove,
 }: {
   entry: WatchHistoryEntry;
+  busy: boolean;
   onRemove: (table: CatalogTable, id: number) => Promise<void>;
 }) {
   const { item: enrichedEntry } = useIviMedia(entry, 'banner');
@@ -109,12 +115,13 @@ function WatchHistoryCard({
       <button
         type="button"
         className="wh-remove-btn"
+        disabled={busy}
         aria-label={`Удалить ${enrichedEntry.title} из истории`}
         title="Удалить из истории"
         onClick={() => void onRemove(enrichedEntry.table, enrichedEntry.id)}
       >
         <TrashIcon />
-        <span>Убрать</span>
+        <span>{busy ? 'Удаляем…' : 'Убрать'}</span>
       </button>
     </article>
   );
@@ -131,6 +138,9 @@ export function WatchHistoryModal({
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<CatalogTitleSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const watchedKeySet = useMemo(
@@ -139,7 +149,12 @@ export function WatchHistoryModal({
   );
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setActionError(null);
+      setCatalogError(null);
+      setPendingKey(null);
+      return;
+    }
     const timer = window.setTimeout(() => inputRef.current?.focus(), 40);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -158,25 +173,74 @@ export function WatchHistoryModal({
     if (!isOpen) return;
     const controller = new AbortController();
     setSearching(true);
-    searchCatalogTitles(query, 10, controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) {
-          setSuggestions(res);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setSuggestions([]);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setSearching(false);
-        }
-      });
+    setCatalogError(null);
 
-    return () => controller.abort();
+    const delay = env.useMocks ? 0 : 200;
+    const timer = window.setTimeout(() => {
+      searchCatalogTitles(query, 10, controller.signal)
+        .then((res) => {
+          if (!controller.signal.aborted) {
+            setSuggestions(res);
+          }
+        })
+        .catch((err) => {
+          if (!controller.signal.aborted) {
+            setSuggestions([]);
+            setCatalogError(
+              err instanceof ApiError
+                ? err.message
+                : 'Не удалось загрузить каталог.',
+            );
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setSearching(false);
+          }
+        });
+    }, delay);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [isOpen, query]);
+
+  const handleAdd = async (item: CatalogItem) => {
+    if (pendingKey) return;
+    const key = itemKey(item);
+    setActionError(null);
+    setPendingKey(key);
+    try {
+      await onAdd(item);
+    } catch (err) {
+      setActionError(
+        err instanceof ApiError
+          ? err.message
+          : 'Не удалось добавить фильм в историю.',
+      );
+    } finally {
+      setPendingKey(null);
+    }
+  };
+
+  const handleRemove = async (table: CatalogTable, id: number) => {
+    if (pendingKey) return;
+    const key = `${table}-${id}`;
+    setActionError(null);
+    setPendingKey(key);
+    try {
+      await onRemove(table, id);
+    } catch (err) {
+      setActionError(
+        err instanceof ApiError
+          ? err.message
+          : 'Не удалось удалить фильм из истории.',
+      );
+    } finally {
+      setPendingKey(null);
+    }
+  };
 
   if (!isOpen) {
     return null;
@@ -243,9 +307,15 @@ export function WatchHistoryModal({
           <div className="wh-suggestions" aria-label="Подсказки каталога">
             {searching && suggestions.length === 0 ? (
               <div className="wh-suggestions-empty">Ищем в каталоге…</div>
+            ) : catalogError ? (
+              <div className="wh-suggestions-error" role="alert">
+                {catalogError}
+              </div>
             ) : suggestions.length === 0 ? (
               <div className="wh-suggestions-empty">
-                По запросу «{query}» ничего не найдено в каталоге.
+                {query.trim()
+                  ? `По запросу «${query.trim()}» ничего не найдено в каталоге.`
+                  : 'В каталоге пока нет доступных позиций.'}
               </div>
             ) : (
               suggestions.map((sug) => {
@@ -255,7 +325,8 @@ export function WatchHistoryModal({
                     key={keyStr}
                     suggestion={sug}
                     alreadyAdded={watchedKeySet.has(keyStr)}
-                    onAdd={onAdd}
+                    busy={pendingKey === keyStr}
+                    onAdd={handleAdd}
                   />
                 );
               })
@@ -264,6 +335,12 @@ export function WatchHistoryModal({
         </div>
 
         <div className="wh-body">
+          {actionError && (
+            <div className="wh-action-error" role="alert">
+              {actionError}
+            </div>
+          )}
+
           <div className="wh-section-head">
             <span>Отмеченные фильмы и сериалы</span>
             <span className="wh-count">{items.length}</span>
@@ -276,13 +353,17 @@ export function WatchHistoryModal({
             </div>
           ) : (
             <div className="wh-grid">
-              {items.map((entry) => (
-                <WatchHistoryCard
-                  key={itemKey(entry)}
-                  entry={entry}
-                  onRemove={onRemove}
-                />
-              ))}
+              {items.map((entry) => {
+                const keyStr = itemKey(entry);
+                return (
+                  <WatchHistoryCard
+                    key={keyStr}
+                    entry={entry}
+                    busy={pendingKey === keyStr}
+                    onRemove={handleRemove}
+                  />
+                );
+              })}
             </div>
           )}
         </div>

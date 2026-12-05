@@ -2,7 +2,7 @@ import { env } from '../config/env';
 import { MODALITIES } from '../config/modalities';
 import type { HealthResponse } from '../types/ivi';
 import { ApiError, apiRequest } from './client';
-import { profileHeaders } from './profileSession';
+import { authorizedRequest } from './profileSession';
 import { mockSearch } from './mock/mockSearch';
 import type { SearchInput, SearchResponse } from './types';
 
@@ -13,6 +13,13 @@ export const MAX_QUERY_LENGTH = env.maxQueryLength;
  */
 export async function checkHealth(signal?: AbortSignal): Promise<HealthResponse> {
   return apiRequest<HealthResponse>('/health', { method: 'GET', signal });
+}
+
+/**
+ * Проверка готовности поискового каталога (`GET /api/v1/ready`).
+ */
+export async function checkReady(signal?: AbortSignal): Promise<HealthResponse> {
+  return apiRequest<HealthResponse>('/ready', { method: 'GET', signal });
 }
 
 /**
@@ -47,12 +54,17 @@ export async function searchCatalog(
       });
     }
 
-    return apiRequest<SearchResponse>(endpoint, {
-      method: 'POST',
-      headers: { ...await profileHeaders(input.profileId), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: trimmed }),
-      signal,
-    });
+    return authorizedRequest<SearchResponse>(
+      input.profileId,
+      endpoint,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: trimmed }),
+        signal,
+      },
+      { optionalAuth: true },
+    );
   }
 
   if (input.modality === 'link') {
@@ -64,15 +76,20 @@ export async function searchCatalog(
       });
     }
 
-    return apiRequest<SearchResponse>(endpoint, {
-      method: 'POST',
-      headers: { ...await profileHeaders(input.profileId), 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        url: linkUrl,
-        ...(trimmed ? { query: trimmed } : {}),
-      }),
-      signal,
-    });
+    return authorizedRequest<SearchResponse>(
+      input.profileId,
+      endpoint,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: linkUrl,
+          ...(trimmed ? { query: trimmed } : {}),
+        }),
+        signal,
+      },
+      { optionalAuth: true },
+    );
   }
 
   if (!input.file) {
@@ -89,10 +106,14 @@ export async function searchCatalog(
     form.append('query', trimmed);
   }
 
-  return apiRequest<SearchResponse>(endpoint, {
-    method: 'POST',
-    headers: await profileHeaders(input.profileId),
-    body: form,
-    signal,
-  });
+  return authorizedRequest<SearchResponse>(
+    input.profileId,
+    endpoint,
+    {
+      method: 'POST',
+      body: form,
+      signal,
+    },
+    { optionalAuth: true },
+  );
 }
