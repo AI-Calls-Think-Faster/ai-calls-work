@@ -33,6 +33,7 @@ def _norm(value: str) -> str:
 _STR_LIST = {"type": "array", "items": {"type": "string"}}
 _NULL_STR = {"type": ["string", "null"]}
 _NULL_INT = {"type": ["integer", "null"]}
+_NULL_CONTENT_TYPE = {"type": ["string", "null"], "enum": ["movie", "compilation", None]}
 
 
 def _obj(props: dict[str, Any]) -> dict[str, Any]:
@@ -43,7 +44,7 @@ PARSER_SCHEMA = _obj({
     "intent": {"type": "string", "enum": ["recommend", "identify"]},
     "filters": _obj({
         "title": _NULL_STR,
-        "content_type": {"type": ["string", "null"], "enum": ["movie", "compilation", None]},
+        "content_type": _NULL_CONTENT_TYPE,
         "genres": _STR_LIST,
         "categories": _STR_LIST,
         "origin_country": _STR_LIST,
@@ -56,6 +57,10 @@ PARSER_SCHEMA = _obj({
     "required_semantic": _STR_LIST,
     "excluded_semantic": _STR_LIST,
     "preferences": _STR_LIST,
+    "references": {
+        "type": "array",
+        "items": _obj({"title": {"type": "string"}, "year": _NULL_INT, "content_type": _NULL_CONTENT_TYPE}),
+    },
     "scene": {
         "anyOf": [
             {"type": "null"},
@@ -98,7 +103,7 @@ def build_system_prompt(vocab: dict[str, Any]) -> str:
 6. age_max — наибольший рейтинг из списка, который подходит зрителю: «для детей» → 6, «смотреть с ребёнком 10 лет» → 6, «подросток 14 лет» → 12. Без указания возраста — null.
 7. rating_min — только если назван рейтинг числом.
 8. persons — имена актёров и режиссёров как в запросе.
-9. filters.title — только когда ищут конкретный тайтл по названию («найди „Интерстеллар“», «включи „Ведьмака“»). Название как образец для подборки («похожее на „Интерстеллар“», «что-то вроде „Друзей“») — не title: запиши в preferences «похоже на „Интерстеллар“», intent = "recommend".
+9. filters.title — только когда ищут конкретный тайтл по названию («найди „Интерстеллар“», «включи „Ведьмака“»). Для «что-то похожее на „Небо“» поставь intent = "recommend", оставь filters.title = null и запиши «Небо» в references[].title без кавычек и слов запроса. Год и тип образца записывай в references[].year и references[].content_type, если они относятся к образцу и явно указаны, иначе null. Не дублируй образец в preferences. Если образца нет, references = [].
 10. required_semantic — проверяемые условия о сюжете, теме, месте и времени действия, героях: «про айтишников», «бои на истребителях». Коротко, по-русски, без воды.
 11. excluded_semantic — что пользователь не хочет видеть: «без ужасов», «не про войну».
 12. preferences — мягкие пожелания без жёсткой проверки: настроение, атмосфера, повод («лёгкая», «на вечер с друзьями»).
@@ -170,6 +175,9 @@ def normalize(data: dict[str, Any], vocab: dict[str, Any]) -> tuple[SearchQuery,
         data["scene"] = None
         notes.append("scene без identify → убрано")
 
+    if data.get("intent") == "identify" or filters.get("title"):
+        data["references"] = []
+
     data["route"] = choose_route(data)
     return SearchQuery.model_validate(data), notes
 
@@ -183,7 +191,7 @@ def choose_route(data: dict[str, Any]) -> str:
     )
     has_semantic = bool(
         data.get("required_semantic") or data.get("excluded_semantic") or data.get("preferences")
-        or data.get("persons") or data.get("scene")
+        or data.get("persons") or data.get("scene") or data.get("references")
     )
     if has_filters and not has_semantic:
         return "filters"

@@ -97,4 +97,14 @@ def test_prompt_lists_catalog_vocab(vocab):
 def test_prompt_separates_title_search_from_reference_title(vocab):
     # от этого зависит, исключать ли просмотренное (docs/ivi/06-watch-history.md)
     prompt = build_system_prompt(vocab)
-    assert "filters.title — только когда ищут конкретный тайтл" in prompt and "похоже на" in prompt
+    assert "filters.title — только когда ищут конкретный тайтл" in prompt and "похожее на" in prompt
+    assert "references" in prompt and "references" in PARSER_SCHEMA["properties"]
+
+
+def test_reference_is_semantic_and_keeps_its_own_year_and_type(vocab):
+    q, _ = normalize(answer(references=[{
+        "title": "Небо", "year": 2021, "content_type": "movie",
+    }]), vocab)
+    assert q.route == "semantic" and q.intent == "recommend"
+    assert q.filters.title is None and q.filters.year_from is None and q.filters.content_type is None
+    assert q.references[0].model_dump() == {"title": "Небо", "year": 2021, "content_type": "movie"}

@@ -31,7 +31,7 @@ from typing import Any, Collection, Literal
 
 import numpy as np
 
-from ivi_ml.catalog import CatalogItem, catalog_fingerprint, has_filters, matches
+from ivi_ml.catalog import CatalogItem, catalog_fingerprint, has_filters, matches, normalize_catalog_text
 from ivi_ml.contracts import SearchQuery
 
 logger = logging.getLogger(__name__)
@@ -158,8 +158,8 @@ class Retrieval:
     trace: dict[str, Any]
 
 
-def semantic_text(q: SearchQuery) -> str:
-    parts = [*q.required_semantic, *q.persons, *q.preferences]
+def semantic_text(q: SearchQuery, reference_texts: Collection[str] = ()) -> str:
+    parts = [*q.required_semantic, *q.persons, *q.preferences, *reference_texts]
     if q.scene is not None:
         s = q.scene
         parts += [*s.setting, *(x for x in [s.era] if x), *s.characters, *s.actions, *s.objects, *s.quotes]
@@ -169,7 +169,7 @@ def semantic_text(q: SearchQuery) -> str:
 def search_mode(q: SearchQuery) -> SearchMode:
     """Тематическая рекомендация или поиск конкретного тайтла — от этого зависит история просмотров.
 
-    Название как образец («похожее на „Интерстеллар“») парсер кладёт в preferences, а не
+    Название как образец («похожее на „Интерстеллар“») парсер кладёт в references, а не
     в `filters.title`, поэтому `title` здесь означает прямой поиск.
     """
     if q.intent == "identify":
@@ -193,6 +193,9 @@ class Retriever:
     def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None):
         self.items = items
         self.index_of = {it.key: i for i, it in enumerate(items)}
+        self.items_by_title: dict[str, list[CatalogItem]] = defaultdict(list)
+        for item in items:
+            self.items_by_title[normalize_catalog_text(item.title)].append(item)
         self.bm25 = Bm25Index([it.doc_text() for it in items])
         self.embedder = embedder
         self.vectors: np.ndarray | None = None
@@ -203,6 +206,22 @@ class Retriever:
 
     def _pool(self, q: SearchQuery) -> np.ndarray:
         return np.array([matches(it, q.filters) for it in self.items], dtype=bool)
+
+    def _resolve_references(self, q: SearchQuery) -> tuple[set[str], list[str]]:
+        keys: set[str] = set()
+        texts: list[str] = []
+        if not q.references or search_mode(q) != "recommend":
+            return keys, texts
+        for reference in q.references:
+            candidates = [
+                item for item in self.items_by_title.get(normalize_catalog_text(reference.title), ())
+                if (reference.year is None or item.year == reference.year)
+                and (reference.content_type is None or item.table == reference.content_type)
+            ]
+            keys.update(item.key for item in candidates)
+            # Без единственной карточки не подмешиваем описание произвольного тёзки.
+            texts.append(candidates[0].doc_text() if len(candidates) == 1 else reference.title)
+        return keys, list(dict.fromkeys(texts))
 
     def _exclude_watched(
         self, q: SearchQuery, pool: np.ndarray, keys: Collection[CatalogKey] | None, unavailable: bool,
@@ -256,10 +275,13 @@ class Retriever:
         # До сортировки и усечения: просмотренное не занимает места в списках BM25, векторов и RRF.
         trace["watch_history_status"], trace["excluded_watched"] = self._exclude_watched(
             q, pool, excluded_catalog_keys, watch_history_unavailable)
+        reference_keys, reference_texts = self._resolve_references(q)
+        reference_indices = [self.index_of[key] for key in reference_keys]
+        pool[reference_indices] = False
         trace["excluded"] = self._excluded(q, pool)
         timings["filter_ms"] = round((time.perf_counter() - started) * 1000)
 
-        text = semantic_text(q)
+        text = semantic_text(q, reference_texts)
         if q.route == "filters" or not text:
             idx = np.flatnonzero(pool)
             idx = sorted(idx, key=lambda i: -(self.items[i].rating or 0))[:k]

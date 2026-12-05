@@ -5,9 +5,9 @@
 """
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class ContractModel(BaseModel):
@@ -54,6 +54,14 @@ class SceneDescription(ContractModel):
     quotes: list[str] = Field(default_factory=list)
 
 
+class SearchReference(ContractModel):
+    """Тайтл-образец для «похожее на „Небо“»: сам в выдачу не попадает, его описание уходит в смысловой запрос."""
+
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    year: int | None = None
+    content_type: Literal["movie", "compilation"] | None = None
+
+
 class SearchQuery(ContractModel):
     # recommend — «что посмотреть», identify — «что это за фильм» по фрагменту.
     intent: Literal["recommend", "identify"] = "recommend"
@@ -65,6 +73,7 @@ class SearchQuery(ContractModel):
     required_semantic: list[str] = Field(default_factory=list)
     excluded_semantic: list[str] = Field(default_factory=list)
     preferences: list[str] = Field(default_factory=list)
+    references: list[SearchReference] = Field(default_factory=list)
     scene: SceneDescription | None = None
     # Один уточняющий вопрос, если без ответа искать нельзя.
     clarification: str | None = None

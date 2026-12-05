@@ -39,7 +39,7 @@ class CatalogRow(Protocol):
     poster: str | None
 
 
-def _norm(value: str) -> str:
+def normalize_catalog_text(value: str) -> str:
     return " ".join(value.lower().replace("ё", "е").split())
 
 
@@ -77,12 +77,14 @@ class CatalogItem:
 
 def load_catalog(rows: Iterable[CatalogRow], vocab: dict[str, Any]) -> list[CatalogItem]:
     """Строки каталога → позиции поиска с каноническими жанрами по словарю."""
-    genre_index = {_norm(v): canon for canon, variants in vocab["genres"].items() for v in [canon, *variants]}
+    genre_index = {
+        normalize_catalog_text(v): canon for canon, variants in vocab["genres"].items() for v in [canon, *variants]
+    }
     items: list[CatalogItem] = []
     for r in rows:
         canon: list[str] = []
         for g in r.genres:
-            c = genre_index.get(_norm(g), g)
+            c = genre_index.get(normalize_catalog_text(g), g)
             if c not in canon:
                 canon.append(c)
         items.append(CatalogItem(
@@ -112,7 +114,7 @@ def catalog_fingerprint(items: list[CatalogItem]) -> str:
 def matches(item: CatalogItem, f: SearchFilters) -> bool:
     if f.content_type and item.table != f.content_type:
         return False
-    if f.title and _norm(f.title) not in _norm(item.title):
+    if f.title and normalize_catalog_text(f.title) not in normalize_catalog_text(item.title):
         return False
     if f.genres and not set(f.genres) <= set(item.genres):
         return False

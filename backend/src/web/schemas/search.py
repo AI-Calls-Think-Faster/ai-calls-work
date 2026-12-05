@@ -3,11 +3,11 @@ from typing import Annotated
 from pydantic import StringConstraints
 
 # Контракт разбора запроса принадлежит ML-пакету (ml/ivi_ml/contracts.py), здесь — реэкспорт.
-from ivi_ml.contracts import SceneDescription, SearchFilters, SearchQuery
+from ivi_ml.contracts import SceneDescription, SearchFilters, SearchQuery, SearchReference
 from src.core.config import get_settings
 from src.web.schemas.base import BaseSchemaModel
 
-__all__ = ["SceneDescription", "SearchFilters", "SearchQuery", "TextSearchRequest"]
+__all__ = ["SceneDescription", "SearchFilters", "SearchQuery", "SearchReference", "TextSearchRequest"]
 
 
 class TextSearchRequest(BaseSchemaModel):
