@@ -152,9 +152,16 @@ export function FilmReel({
   const flipRef = useRef<Map<string, number> | null>(null);
   const settledNotified = useRef(false);
 
+  /** Цикл плёнки создан до ответа — ответ читает отсюда, а не из своего замыкания. */
+  const resultRef = useRef(result);
+
   useEffect(() => {
     phaseRef.current = phase;
   }, [phase]);
+
+  useEffect(() => {
+    resultRef.current = result;
+  }, [result]);
 
   const retrievalCards = progress.retrieval?.candidates;
   const previewCards = progress.preview?.candidates;
@@ -224,7 +231,8 @@ export function FilmReel({
           el.getBoundingClientRect().left,
         ]),
       );
-      if (result) setFrames(resultFrames(result));
+      const answer = resultRef.current;
+      if (answer) setFrames(resultFrames(answer));
       setPhase('settled');
     };
 
@@ -296,7 +304,7 @@ export function FilmReel({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // Цикл живёт до остановки; фаза и ответ читаются через ref и замыкание финала.
+    // Цикл живёт до остановки; фаза и ответ читаются через ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced, phase === 'settled']);
 
