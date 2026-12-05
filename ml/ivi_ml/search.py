@@ -312,25 +312,30 @@ def missing_text(c: Condition) -> str:
     return f"«{c.value}» — в описании Иви об этом ничего нет"
 
 
-def _by_title_reason(item: CatalogItem, c: Condition, check: Check | None) -> Reason:
-    """Тайтл назван по имени, а условие из запроса описание не подтвердило — так и пишем."""
+NAMED_BY_TITLE = "тайтл найден по названию"
+NAMED_BY_RETELLING = "тайтл узнан по пересказу"
+
+
+def _named_reason(item: CatalogItem, c: Condition, check: Check | None, named: str) -> Reason:
+    """Тайтл назван или узнан, а условие из запроса описание не подтвердило — так и пишем."""
     if check is not None and check.verdict == "no" and check.quote and not check.downgraded:
         return Reason(condition_id=c.id, condition_label=c.value, status="interpreted",
-                      text="Описание Иви говорит другое — тайтл найден по названию:",
+                      text=f"Описание Иви говорит другое — {named}:",
                       evidence=[_catalog_evidence(item, check.quote)])
     return Reason(condition_id=c.id, condition_label=c.value, status="interpreted",
-                  text="В описании Иви этого нет — тайтл найден по названию.")
+                  text=f"В описании Иви этого нет — {named}.")
 
 
 def build_checked_reasons(
     item: CatalogItem, interp: Interpretation, checks: dict[str, Check], groups: list[SearchFilters] = (),
-    filters: SearchFilters | None = None, *, by_title: bool = False,
+    filters: SearchFilters | None = None, *, named: str | None = None,
 ) -> tuple[str, list[Reason], list[str]]:
     """Причины тайтла после проверки: короткая причина, причины по условиям, чего не хватило.
 
     Невыполненное условие попадает только в «чего не хватило»: в причинах ему не место, иначе
-    одно и то же стоит и под «не хватило», и под «подтверждено». `by_title` — тайтл назван
-    по имени и показан без подтверждения условий: тогда пробел пишется в причинах.
+    одно и то же стоит и под «не хватило», и под «подтверждено». `named` — тайтл назван
+    по имени или узнан по пересказу и показан без подтверждения условий: тогда пробел
+    пишется в причинах с пометкой, откуда тайтл.
     """
     filters_only = Interpretation(hard_filters=interp.hard_filters, preferences=interp.preferences)
     meta, reasons = build_reasons(item, filters_only, groups, filters)
@@ -348,8 +353,8 @@ def build_checked_reasons(
                 text="Совпадение в описании Иви:",
                 evidence=[_catalog_evidence(item, check.quote)],
             ))
-        elif by_title:
-            reasons.append(_by_title_reason(item, c, check))
+        elif named:
+            reasons.append(_named_reason(item, c, check, named))
         else:
             missing.append(missing_text(c))
     for c in interp.excluded:
@@ -538,12 +543,15 @@ def build_outcome(
     # Подтверждённые полностью, затем — где описание молчит об исключённом.
     confirmed: list[tuple[CatalogItem, str, list[Reason]]] = []
     unmentioned: list[tuple[CatalogItem, str, list[Reason]]] = []
-    # Названные по имени, у которых описание не подтвердило условия: тайтл всё равно тот.
-    by_title: list[tuple[CatalogItem, str, list[Reason]]] = []
+    # Названные по имени или узнанные по пересказу, у которых описание не подтвердило условия.
+    named_picks: list[tuple[CatalogItem, str, list[Reason]]] = []
     unverified: list[UnverifiedTitle] = []
     unverified_items: list[CatalogItem] = []
     conditions = check_conditions(interp)
     mode = search_mode(q)
+    # Узнанные парсером по пересказу: человек мог ошибиться в детали («эксперт по крови в
+    # полиции» при «судмедэксперте» в описании), а тайтл тот. Проверка его не отбрасывает.
+    recognized = set(rt.get("recognized", ()))
     rejected = unchecked = 0
     if show_items:
         for hit in retrieval.hits:
@@ -564,10 +572,12 @@ def build_outcome(
                 continue
             checks = report.verdicts[it.key]
             decision = decide(checks, conditions)
-            if mode == "title" and decision in ("rejected", "unverified"):
+            named = (NAMED_BY_TITLE if mode == "title"
+                     else NAMED_BY_RETELLING if it.key in recognized else None)
+            if named and decision in ("rejected", "unverified"):
                 summary, reasons, _ = build_checked_reasons(
-                    it, interp, checks, q.filter_alternatives, q.filters, by_title=True)
-                by_title.append((it, summary, reasons))
+                    it, interp, checks, q.filter_alternatives, q.filters, named=named)
+                named_picks.append((it, summary, reasons))
                 continue
             if decision == "rejected":
                 rejected += 1
@@ -580,7 +590,7 @@ def build_outcome(
             else:
                 unverified_items.append(it)
                 unverified.append(UnverifiedTitle(table=it.table, id=it.id, reasons=reasons, missing=missing))
-    picks = [*confirmed, *unmentioned, *by_title]
+    picks = [*confirmed, *unmentioned, *named_picks]
     if mode == "identify" and report is not None and clarification is None:
         # Ищут один тайтл: один подтверждён — он и есть ответ; несколько — спросить, какой;
         # ни одного — наводящий вопрос вместо подборки.
