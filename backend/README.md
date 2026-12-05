@@ -89,6 +89,32 @@ Groq возвращает JSON по строгой схеме, код сверя
 около 2,2 тыс. токенов. При лимите 8 тыс. токенов в минуту на модель это
 примерно 3–4 запроса в минуту на модель, дальше работает ротация.
 
+### API МАИ: Qwen и DeepSeek
+
+На защите организаторы дают ключ к своему API `https://ai.itmai.ru/v1` с моделями
+`qwen3.8-27b` и `deepseek-v4.1-flash`. Он OpenAI-совместимый и подключается
+вторым провайдером той же цепочки: модель с префиксом `itmai:` идёт в API МАИ
+с ключом `ITMAI_API_KEY`, модель без префикса — в Groq. Например,
+`LLM_PARSER_MODELS=itmai:deepseek-v4.1-flash,itmai:qwen3.8-27b,openai/gpt-oss-120b`.
+
+Что проверено на живом API 05.12.2026:
+
+- строгая `json_schema` соблюдается у обеих моделей, а `json_object` ломает
+  ключи схемы — поэтому для `itmai:` схема всегда строгая;
+- размышления включены по умолчанию и тратят тот же лимит
+  `max_completion_tokens`: при 1500 токенах ответ обрывался и `content` был пустым.
+  Поэтому при `ITMAI_THINKING=true` к лимиту добавляется `ITMAI_REASONING_BUDGET`;
+  выключаются они полем `chat_template_kwargs.enable_thinking`;
+- ключ держит один запрос одновременно
+  (`x-ratelimit-api_key-limit-max_parallel_requests: 1`), второй сразу получает 429.
+  Клиент сам выстраивает запросы к одному ключу в очередь, а после 429 ждёт 5 с,
+  а не минуту. Больше параллельных запросов — только больше ключей в `ITMAI_API_KEYS`;
+- `/v1/embeddings` для `bge-m3` отвечает 403, векторы считаем локально.
+
+```bash
+uv run python scripts/parser_probe.py --no-cache --models itmai:deepseek-v4.1-flash --thinking on
+```
+
 ```bash
 uv run pytest                                   # тесты без сети
 uv run python scripts/build_vocab.py             # пересобрать словарь из PostgreSQL

@@ -58,6 +58,18 @@ class Settings(BaseSettings):
     llm_timeout_s: PositiveFloat = 30
     llm_cache_dir: Path = BACKEND_DIR / "var" / "llm-cache"
 
+    # API МАИ (vLLM): Qwen и DeepSeek, ключи выдают организаторы, на защите доступен он.
+    # В цепочке моделей адресуется префиксом: `itmai:deepseek-v4.1-flash`.
+    itmai_api_key: SecretStr = SecretStr("")
+    # Ещё ключи через запятую: API МАИ пускает по одному запросу на ключ одновременно.
+    itmai_api_keys: SecretStr = SecretStr("")
+    itmai_base_url: str = "https://ai.itmai.ru/v1"
+    # Размышления включены у моделей по умолчанию: точнее, но в разы дольше.
+    itmai_thinking: bool = True
+    # Запас токенов на размышления сверх лимита ответа: без него content приходит пустым.
+    itmai_reasoning_budget: PositiveInt = 4000
+    itmai_timeout_s: PositiveFloat = 120
+
     # Смысловой отбор: модель плотных векторов и папка их кэша по каталогу.
     embedding_model: str = "BAAI/bge-m3"
     index_dir: Path = BACKEND_DIR / "var" / "index"
@@ -74,8 +86,16 @@ class Settings(BaseSettings):
 
     @property
     def llm_api_keys(self) -> tuple[str, ...]:
-        raw = [self.groq_api_key.get_secret_value(), *self.groq_api_keys.get_secret_value().split(",")]
-        return tuple(dict.fromkeys(k.strip() for k in raw if k.strip()))
+        return _keys(self.groq_api_key, self.groq_api_keys)
+
+    @property
+    def itmai_keys(self) -> tuple[str, ...]:
+        return _keys(self.itmai_api_key, self.itmai_api_keys)
+
+
+def _keys(single: SecretStr, many: SecretStr) -> tuple[str, ...]:
+    raw = [single.get_secret_value(), *many.get_secret_value().split(",")]
+    return tuple(dict.fromkeys(k.strip() for k in raw if k.strip()))
 
 
 @lru_cache

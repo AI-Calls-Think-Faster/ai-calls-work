@@ -16,6 +16,11 @@
   ключ сдвигается с каждым вызовом, чтобы нагрузка шла по ключам ровно, а не
   выжигала первый до 429.
 
+Провайдеров может быть несколько. Модель без префикса идёт в основной API
+(`api_keys` + `base_url`, по умолчанию Groq), модель вида `itmai:deepseek-v4.1-flash` —
+в провайдера `itmai` из `providers`. У каждого провайдера свои ключи, паузы и
+настройки запроса, цепочка моделей при этом общая.
+
 Принцип ротации перенесён из Shorthack (`app/llm_client.py`).
 """
 from __future__ import annotations
@@ -25,8 +30,8 @@ import hashlib
 import json
 import logging
 import time
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -70,7 +75,41 @@ class LLMResult:
     cached: bool
     usage: dict[str, Any] = field(default_factory=dict)
     latency_ms: int = 0
-    key_index: int | None = None  # номер ключа в ротации, None для ответа из кэша
+    key_index: int | None = None  # номер ключа в ротации провайдера, None для ответа из кэша
+
+
+@dataclass(frozen=True)
+class Provider:
+    """OpenAI-совместимый API: адрес, ключи и особенности запроса."""
+
+    base_url: str
+    api_keys: tuple[str, ...]
+    # Строгая JSON-схема для всех моделей провайдера. False — строгая только у STRICT_SCHEMA_MODELS.
+    strict_schema: bool = False
+    # Для vLLM-моделей с размышлениями (Qwen, DeepSeek): chat_template_kwargs.enable_thinking.
+    # None — поле не передаём.
+    thinking: bool | None = None
+    # Размышления тратят тот же лимит max_completion_tokens: без запаса ответ обрывается
+    # и content приходит пустым (проверено на API МАИ 05.12.2026).
+    reasoning_budget: int = 0
+    timeout_s: float | None = None  # None — общий timeout_s клиента
+    # Сколько запросов одним ключом держать одновременно. API МАИ пускает один
+    # (`x-ratelimit-api_key-limit-max_parallel_requests: 1`), второй сразу получает 429.
+    # None — без ограничения.
+    max_parallel: int | None = None
+    # Пауза пары «ключ × модель» после 429 без retry-after. У API МАИ 429 значит
+    # «ключ занят другим запросом», а не исчерпанную минутную квоту, — ждать минуту незачем.
+    cooldown_s: float = DEFAULT_COOLDOWN_S
+
+    @property
+    def url(self) -> str:
+        return self.base_url.rstrip("/") + "/chat/completions"
+
+
+def _clean_keys(api_keys: str | Sequence[str]) -> tuple[str, ...]:
+    if isinstance(api_keys, str):
+        api_keys = [api_keys]
+    return tuple(dict.fromkeys(k.strip() for k in api_keys if k and k.strip()))
 
 
 class _SkipModel(Exception):
@@ -97,23 +136,36 @@ class LLMClient:
         transport: httpx.AsyncBaseTransport | None = None,
         clock: Callable[[], float] = time.monotonic,
         retry_pause_s: float = 1.0,
+        providers: Mapping[str, Provider] | None = None,
     ):
         if not models:
             raise ValueError("нужна хотя бы одна модель")
         self.models = tuple(models)
-        if isinstance(api_keys, str):
-            api_keys = [api_keys]
-        self._keys = tuple(dict.fromkeys(k.strip() for k in api_keys if k and k.strip()))
-        self._url = base_url.rstrip("/") + "/chat/completions"
+        # "" — основной провайдер из api_keys/base_url, остальные адресуются префиксом модели.
+        self._providers: dict[str, Provider] = {"": Provider(base_url=base_url, api_keys=_clean_keys(api_keys))}
+        for name, prov in (providers or {}).items():
+            if not name or ":" in name:
+                raise ValueError(f"имя провайдера без двоеточия: {name!r}")
+            self._providers[name] = replace(prov, api_keys=_clean_keys(prov.api_keys))
         self._timeout = timeout_s
         self._cache_dir = cache_dir
         self._transport = transport
         self._clock = clock
         self._retry_pause_s = retry_pause_s
-        # (номер ключа, модель) → когда снова можно; номер ключа → когда снова можно после 401/403.
-        self._cooldown_until: dict[tuple[int, str], float] = {}
-        self._key_blocked_until: dict[int, float] = {}
-        self._next_start = 0
+        # (провайдер, номер ключа, модель) → когда снова можно после 429;
+        # (провайдер, номер ключа) → когда снова можно после 401/403.
+        self._cooldown_until: dict[tuple[str, int, str], float] = {}
+        self._key_blocked_until: dict[tuple[str, int], float] = {}
+        self._next_start: dict[str, int] = {}
+        # (цикл событий, провайдер, номер ключа) → семафор параллельных запросов ключа.
+        self._gates: dict[tuple[int, str, int], asyncio.Semaphore] = {}
+
+    def _route(self, model: str) -> tuple[str, str]:
+        """`itmai:qwen3.8-27b` → ("itmai", "qwen3.8-27b"); модель без известного префикса — основному."""
+        name, sep, api_model = model.partition(":")
+        if sep and name and name in self._providers:
+            return name, api_model
+        return "", model
 
     # --- кэш -------------------------------------------------------------------------
 
@@ -141,30 +193,36 @@ class LLMClient:
 
     # --- запрос ----------------------------------------------------------------------
 
-    def _body(self, model: str, messages: list[dict], schema: dict | None, schema_name: str, max_tokens: int) -> dict:
+    def _body(
+        self, prov: Provider, model: str, messages: list[dict], schema: dict | None, schema_name: str, max_tokens: int,
+    ) -> dict:
         body: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "temperature": 0,
-            "max_completion_tokens": max_tokens,
+            "max_completion_tokens": max_tokens + (prov.reasoning_budget if prov.thinking else 0),
         }
         if schema is not None:
+            strict = prov.strict_schema or model in STRICT_SCHEMA_MODELS
             body["response_format"] = {
                 "type": "json_schema",
-                "json_schema": {"name": schema_name, "schema": schema, "strict": model in STRICT_SCHEMA_MODELS},
+                "json_schema": {"name": schema_name, "schema": schema, "strict": strict},
             }
         else:
             body["response_format"] = {"type": "json_object"}
         if model in LOW_REASONING_MODELS:
             body["reasoning_effort"] = "low"
+        if prov.thinking is not None:
+            body["chat_template_kwargs"] = {"enable_thinking": prov.thinking}
         return body
 
-    async def _post(self, client: httpx.AsyncClient, key: str, body: dict) -> httpx.Response:
+    async def _post(self, client: httpx.AsyncClient, prov: Provider, key: str, body: dict) -> httpx.Response:
         """Один повтор через паузу — только на сеть, таймаут и 5xx той же модели."""
         headers = {"Authorization": f"Bearer {key}"}
+        timeout = prov.timeout_s or self._timeout
         for attempt in (1, 2):
             try:
-                resp = await client.post(self._url, json=body, headers=headers)
+                resp = await client.post(prov.url, json=body, headers=headers, timeout=timeout)
                 if resp.status_code < 500:
                     return resp
                 reason = f"HTTP {resp.status_code}"
@@ -174,27 +232,45 @@ class LLMClient:
                 await asyncio.sleep(self._retry_pause_s)
         raise _SkipModel(f"{reason} после повтора")
 
-    def _cool_down(self, slot: tuple[int, str], resp: httpx.Response) -> None:
+    def _cool_down(self, slot: tuple[str, int, str], resp: httpx.Response) -> None:
+        default = self._providers[slot[0]].cooldown_s
         try:
-            wait = float(resp.headers.get("retry-after", DEFAULT_COOLDOWN_S))
+            wait = float(resp.headers.get("retry-after", default))
         except ValueError:
-            wait = DEFAULT_COOLDOWN_S
+            wait = default
         self._cooldown_until[slot] = self._clock() + wait
 
-    def _key_order(self) -> list[int]:
-        """Ключи со сдвигом старта на каждый вызов: k1,k2,k3 → k2,k3,k1 → …"""
-        n = len(self._keys)
-        start = self._next_start % n
-        self._next_start += 1
+    def _gate(self, name: str, key_index: int) -> asyncio.Semaphore | None:
+        limit = self._providers[name].max_parallel
+        if limit is None:
+            return None
+        # Семафор привязывается к циклу событий: на каждый цикл свой, иначе повторный
+        # asyncio.run (скрипты, тесты) упадёт на чужом цикле.
+        slot = (id(asyncio.get_running_loop()), name, key_index)
+        if slot not in self._gates:
+            self._gates[slot] = asyncio.Semaphore(limit)
+        return self._gates[slot]
+
+    def _key_order(self, name: str) -> list[int]:
+        """Ключи провайдера со сдвигом старта на каждый вызов: k1,k2,k3 → k2,k3,k1 → …"""
+        n = len(self._providers[name].api_keys)
+        if not n:
+            return []
+        start = self._next_start.get(name, 0) % n
+        self._next_start[name] = start + 1
         return [(start + i) % n for i in range(n)]
 
-    def _live_keys(self) -> list[int]:
+    def _live_keys(self, names: Sequence[str]) -> list[tuple[str, int]]:
         now = self._clock()
-        return [i for i in range(len(self._keys)) if self._key_blocked_until.get(i, 0) <= now]
+        return [
+            (name, i) for name in names for i in range(len(self._providers[name].api_keys))
+            if self._key_blocked_until.get((name, i), 0) <= now
+        ]
 
     async def _try_model(
         self,
         client: httpx.AsyncClient,
+        name: str,
         key_index: int,
         model: str,
         body: dict,
@@ -203,12 +279,18 @@ class LLMClient:
         # Groq изредка отвечает 400 json_validate_failed, повтор того же запроса обычно
         # проходит (опыт Hack&Change). Поэтому на невалидный JSON — одна повторная попытка.
         for attempt in (1, 2):
-            resp = await self._post(client, self._keys[key_index], body)
+            prov = self._providers[name]
+            gate = self._gate(name, key_index)
+            if gate is None:
+                resp = await self._post(client, prov, prov.api_keys[key_index], body)
+            else:
+                async with gate:
+                    resp = await self._post(client, prov, prov.api_keys[key_index], body)
             status = resp.status_code
             if status in (401, 403):
                 raise _KeyRejected(f"HTTP {status}: ключ отклонён")
             if status == 429:
-                self._cool_down((key_index, model), resp)
+                self._cool_down((name, key_index, model), resp)
                 raise _SkipKey("429: лимит исчерпан")
             # 413 — запрос больше лимита модели, лимит одинаков на всех ключах.
             if status == 413:
@@ -254,34 +336,42 @@ class LLMClient:
             logger.info("llm cache=hit model=%s", cached[1])
             return LLMResult(data=cached[0], model=cached[1], cached=True)
 
-        if not self._live_keys():
-            raise LLMAuthError({"*": "нет ключа API" if not self._keys else "все ключи отклонены (401/403)"})
+        used = list(dict.fromkeys(self._route(m)[0] for m in self.models))
+        if not self._live_keys(used):
+            no_keys = not any(self._providers[n].api_keys for n in used)
+            raise LLMAuthError({"*": "нет ключа API" if no_keys else "все ключи отклонены (401/403)"})
 
         reasons: dict[str, str] = {}
-        order = self._key_order()
+        orders = {name: self._key_order(name) for name in used}
         headers = {"User-Agent": USER_AGENT}
         async with httpx.AsyncClient(timeout=self._timeout, headers=headers, transport=self._transport) as client:
             for model in self.models:
-                body = self._body(model, messages, schema, schema_name, max_tokens)
+                name, api_model = self._route(model)
+                prov = self._providers[name]
+                if not prov.api_keys:
+                    reasons[model] = "нет ключа API"
+                    continue
+                body = self._body(prov, api_model, messages, schema, schema_name, max_tokens)
                 notes: list[str] = []
-                for ki in order:
-                    label = f"k{ki + 1}"  # в логах и причинах только номер ключа, не сам ключ
+                for ki in orders[name]:
+                    # в логах и причинах только номер ключа, не сам ключ
+                    label = f"{name}:k{ki + 1}" if name else f"k{ki + 1}"
                     now = self._clock()
-                    if self._key_blocked_until.get(ki, 0) > now:
+                    if self._key_blocked_until.get((name, ki), 0) > now:
                         continue
-                    wait = self._cooldown_until.get((ki, model), 0) - now
+                    wait = self._cooldown_until.get((name, ki, model), 0) - now
                     if wait > 0:
                         notes.append(f"{label} ждёт после 429 ещё {wait:.0f} с")
                         continue
                     started = time.perf_counter()
                     try:
-                        data, usage = await self._try_model(client, ki, model, body, validate)
+                        data, usage = await self._try_model(client, name, ki, model, body, validate)
                     except _SkipKey as exc:
                         notes.append(f"{label}: {exc}")
                         logger.warning("llm model=%s key=%s отказ: %s", model, label, exc)
                         continue
                     except _KeyRejected as exc:
-                        self._key_blocked_until[ki] = self._clock() + AUTH_COOLDOWN_S
+                        self._key_blocked_until[(name, ki)] = self._clock() + AUTH_COOLDOWN_S
                         notes.append(f"{label}: {exc}")
                         logger.warning("llm key=%s снят из ротации на %.0f с: %s", label, AUTH_COOLDOWN_S, exc)
                         continue
@@ -302,6 +392,6 @@ class LLMClient:
                         latency_ms=latency_ms, key_index=ki,
                     )
                 reasons[model] = "; ".join(notes) or "нет доступного ключа"
-                if not self._live_keys():
+                if not self._live_keys(used):
                     raise LLMAuthError(reasons)
         raise LLMUnavailable(reasons)

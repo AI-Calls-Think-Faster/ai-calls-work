@@ -1,9 +1,11 @@
 """Замер парсера на живой модели: токены, задержка, модель, разбор каждого запроса.
 
     python scripts/parser_probe.py [--no-cache] [--pause 16] [--out var/parser-probe.json]
+        [--models itmai:deepseek-v4.1-flash,itmai:qwen3.8-27b] [--thinking on|off]
 
 Запросы — контрольная выборка из docs/ivi/03-review.md плюс случаи на identify,
-актёра, возраст и тип контента. Нужен GROQ_API_KEY в backend/.env.
+актёра, возраст и тип контента. Нужен ключ провайдера из цепочки в backend/.env:
+GROQ_API_KEY для моделей без префикса, ITMAI_API_KEY для `itmai:`.
 """
 from __future__ import annotations
 
@@ -17,7 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.core.config import get_settings  # noqa: E402
-from src.ml.llm import LLMClient, LLMUnavailable  # noqa: E402
+from src.ml import build_llm  # noqa: E402
+from src.ml.llm import LLMUnavailable  # noqa: E402
 from src.ml.query_parser import QueryParser  # noqa: E402
 from src.web.schemas.context import InputContext  # noqa: E402
 
@@ -40,15 +43,15 @@ async def main() -> None:
     ap.add_argument("--no-cache", action="store_true")
     ap.add_argument("--out", type=Path, default=Path("var/parser-probe.json"))
     ap.add_argument("--pause", type=float, default=0, help="пауза между запросами, с (TPM free-тира 8K)")
+    ap.add_argument("--models", help="цепочка моделей через запятую вместо LLM_PARSER_MODELS")
+    ap.add_argument("--thinking", choices=("on", "off"), help="размышления моделей itmai: вместо ITMAI_THINKING")
     args = ap.parse_args()
 
     s = get_settings()
-    if not s.llm_api_keys:
-        raise SystemExit("нет GROQ_API_KEY в backend/.env")
-    llm = LLMClient(
-        api_keys=s.llm_api_keys, base_url=s.llm_base_url, models=s.parser_models,
-        timeout_s=s.llm_timeout_s, cache_dir=None if args.no_cache else s.llm_cache_dir,
-    )
+    if args.thinking:
+        s = s.model_copy(update={"itmai_thinking": args.thinking == "on"})
+    models = tuple(m.strip() for m in args.models.split(",") if m.strip()) if args.models else None
+    llm = build_llm(s, models=models, cache_dir=None if args.no_cache else s.llm_cache_dir)
     parser = QueryParser(llm)
 
     rows = []
