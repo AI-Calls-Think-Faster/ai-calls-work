@@ -17,7 +17,7 @@ export async function checkHealth(signal?: AbortSignal): Promise<HealthResponse>
 /**
  * Основной вызов поиска по каталогу Иви.
  * При `VITE_USE_MOCKS=true` использует локальные сценарии (`mockSearch`),
- * при `false` отправляет запросы на FastAPI (`/api/v1/search/{text,image,audio,video}`).
+ * при `false` отправляет запросы на FastAPI (`/api/v1/search/{text,image,audio,video,link}`).
  */
 export async function searchCatalog(
   input: SearchInput,
@@ -37,10 +37,6 @@ export async function searchCatalog(
   }
 
   const endpoint = MODALITIES[input.modality].endpoint;
-  const queryParams = new URLSearchParams({
-    enrichment: String(input.enrichment),
-  });
-  const pathWithQuery = `${endpoint}?${queryParams.toString()}`;
 
   if (input.modality === 'text') {
     if (!trimmed) {
@@ -50,10 +46,30 @@ export async function searchCatalog(
       });
     }
 
-    return apiRequest<SearchResponse>(pathWithQuery, {
+    return apiRequest<SearchResponse>(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: trimmed }),
+      signal,
+    });
+  }
+
+  if (input.modality === 'link') {
+    const linkUrl = input.linkUrl?.trim();
+    if (!linkUrl) {
+      throw new ApiError('validation', 'Укажите ссылку на видеоролик.', {
+        status: 422,
+        field: 'url',
+      });
+    }
+
+    return apiRequest<SearchResponse>(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url: linkUrl,
+        ...(trimmed ? { query: trimmed } : {}),
+      }),
       signal,
     });
   }
@@ -72,7 +88,7 @@ export async function searchCatalog(
     form.append('query', trimmed);
   }
 
-  return apiRequest<SearchResponse>(pathWithQuery, {
+  return apiRequest<SearchResponse>(endpoint, {
     method: 'POST',
     body: form,
     signal,

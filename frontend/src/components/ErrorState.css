@@ -84,7 +84,7 @@
 
 .error-retry-btn {
   background: var(--accent-crimson);
-  color: var(--text-primary);
+  color: var(--text-on-accent);
   border: none;
   border-radius: var(--radius-md);
   padding: 10px 18px;

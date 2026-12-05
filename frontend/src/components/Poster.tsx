@@ -2,16 +2,24 @@ import { useState } from 'react';
 import type { CatalogItem } from '../api/types';
 import { CONTENT_TYPE_BADGE } from '../config/labels';
 import { formatAge, formatRating } from '../utils/format';
-import { FilmIcon } from './Icons';
+import { formatYears } from '../utils/years';
 import './Poster.css';
 
 interface PosterProps {
   item: Pick<
     CatalogItem,
-    'title' | 'poster' | 'content_type' | 'ivi_rating' | 'age_restriction'
+    'id' | 'title' | 'poster' | 'content_type' | 'ivi_rating' | 'age_restriction' | 'years'
   >;
   compact?: boolean;
 }
+
+const COVER_TONES = [
+  'poster-cover--crimson',
+  'poster-cover--violet',
+  'poster-cover--emerald',
+  'poster-cover--slate',
+  'poster-cover--indigo',
+] as const;
 
 export function Poster({ item, compact = false }: PosterProps) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -20,6 +28,8 @@ export function Poster({ item, compact = false }: PosterProps) {
   const ratingText = formatRating(item.ivi_rating);
   const ageText = formatAge(item.age_restriction);
   const badgeText = CONTENT_TYPE_BADGE[item.content_type];
+  const yearsText = item.years.length > 0 ? formatYears(item.years) : '';
+  const toneClass = COVER_TONES[Math.abs(item.id) % COVER_TONES.length];
 
   return (
     <div className={`poster-frame ${compact ? 'poster-frame--compact' : ''}`}>
@@ -32,13 +42,14 @@ export function Poster({ item, compact = false }: PosterProps) {
           onError={() => setImgFailed(true)}
         />
       ) : (
-        <div className="poster-fallback" aria-label={`Постер отсутствует: ${item.title}`}>
-          <div />
-          <div className="poster-fallback-center">
-            {!compact && <span className="poster-fallback-logo">иви</span>}
-            <FilmIcon className="poster-fallback-icon" />
-          </div>
-          {!compact && <span className="poster-fallback-title">{item.title}</span>}
+        <div
+          className={`poster-cover ${toneClass}`}
+          aria-label={`Обложка: ${item.title}`}
+        >
+          <span className="poster-cover-title">{item.title}</span>
+          {!compact && yearsText && (
+            <span className="poster-cover-year">{yearsText}</span>
+          )}
         </div>
       )}
 

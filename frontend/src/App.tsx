@@ -1,102 +1,160 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Modality, SearchInput } from './api/types';
+import { AuthScreen } from './components/AuthScreen';
 import { Clarification } from './components/Clarification';
-import { CompareView } from './components/CompareView';
 import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
-import { ExpertPanel } from './components/ExpertPanel';
 import { Header } from './components/Header';
-import { ChevronRightIcon } from './components/Icons';
+import { AlertIcon, ChevronRightIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
-import { Interpretation } from './components/Interpretation';
 import { PosterCard } from './components/PosterCard';
 import { SearchPanel } from './components/SearchPanel';
+import { Sidebar } from './components/Sidebar';
 import { Skeletons } from './components/Skeletons';
 import { TopCard } from './components/TopCard';
 import { UnverifiedSection } from './components/UnverifiedSection';
-import { useCompare } from './hooks/useCompare';
+import { WatchHistoryModal } from './components/WatchHistoryModal';
+import { pickNextGreeting } from './config/greetings';
+import { useDialogHistory, type SearchDialog } from './hooks/useDialogHistory';
+import { useProfile } from './hooks/useProfile';
 import { useSearch } from './hooks/useSearch';
+import { useTheme } from './hooks/useTheme';
 import { itemKey } from './utils/keys';
 import './App.css';
-
-const FORMAT_TILES = [
-  { title: 'Текст', desc: 'Фильтры, сюжет, настроение или смешанные условия' },
-  { title: 'Фото / кадр', desc: 'Vision → описание сцены → подбор по каталогу' },
-  { title: 'Аудио / голос', desc: 'Whisper-расшифровка и поиск по смыслу' },
-  { title: 'Видеоролик', desc: 'Whisper + Vision → единый запрос к каталогу' },
-];
 
 export default function App() {
   const inputRef = useRef<HTMLInputElement>(null!);
   const [query, setQuery] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [enrichment, setEnrichment] = useState(true);
-  const [isExpertOpen, setIsExpertOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState<string | null>(null);
+  const [greeting, setGreeting] = useState<string>(() => pickNextGreeting());
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isWatchHistoryOpen, setIsWatchHistoryOpen] = useState(false);
 
+  const { theme, toggleTheme } = useTheme();
+  const profile = useProfile();
+  const dialogs = useDialogHistory();
   const search = useSearch();
-  const compare = useCompare();
 
   const focusSearch = useCallback(() => {
     inputRef.current?.focus();
   }, []);
 
-  const handleSubmit = useCallback(
-    (input: SearchInput) => {
-      void search.run(input);
+  const executeSearch = useCallback(
+    async (
+      rawInput: Omit<SearchInput, 'watchedKeys' | 'hasProfile'>,
+      options?: { appendToActive?: boolean; watchedOverride?: string[] },
+    ) => {
+      const effectiveWatched = options?.watchedOverride ?? profile.watchedKeys;
+      const fullInput: SearchInput = {
+        ...rawInput,
+        watchedKeys: effectiveWatched,
+        hasProfile: Boolean(profile.activeProfile),
+      };
+      const result = await search.run(fullInput);
+      if (result) {
+        dialogs.recordSearchTurn(
+          {
+            query: result.query || rawInput.query,
+            modality: rawInput.modality,
+            linkUrl: rawInput.linkUrl ?? null,
+            response: result,
+          },
+          { appendToActive: options?.appendToActive },
+        );
+      }
     },
-    [search],
+    [dialogs, profile.activeProfile, profile.watchedKeys, search],
   );
 
-  const handleLogoClick = useCallback(() => {
+  const handleSubmit = useCallback(
+    (input: SearchInput) => {
+      void executeSearch(input);
+    },
+    [executeSearch],
+  );
+
+  const handleNewSearch = useCallback(() => {
     setQuery('');
     setFile(null);
+    setLinkUrl(null);
+    setGreeting((prev) => pickNextGreeting(prev));
+    dialogs.clearActiveDialog();
     search.reset();
-    compare.closeCompare();
     focusSearch();
-  }, [compare, focusSearch, search]);
+  }, [dialogs, focusSearch, search]);
 
-  const handleSelectExample = useCallback(
-    (exampleQuery: string) => {
-      setQuery(exampleQuery);
+  const handleSelectDialog = useCallback(
+    (dialog: SearchDialog) => {
+      const lastTurn = dialog.turns[dialog.turns.length - 1];
+      if (!lastTurn) return;
+      dialogs.selectDialog(dialog.id);
+      setQuery(lastTurn.query);
       setFile(null);
-      void search.run({
-        modality: 'text',
-        query: exampleQuery,
-        file: null,
-        enrichment,
-      });
+      setLinkUrl(lastTurn.linkUrl ?? null);
+      search.restore(
+        {
+          modality: lastTurn.modality,
+          query: lastTurn.query,
+          file: null,
+          linkUrl: lastTurn.linkUrl ?? null,
+          watchedKeys: profile.watchedKeys,
+          hasProfile: Boolean(profile.activeProfile),
+        },
+        lastTurn.response,
+      );
     },
-    [enrichment, search],
+    [dialogs, profile.activeProfile, profile.watchedKeys, search],
   );
 
   const handleClarification = useCallback(
     (nextQuery: string) => {
       setQuery(nextQuery);
+      void executeSearch(
+        {
+          modality: search.input?.modality ?? 'text',
+          query: nextQuery,
+          file: search.input?.file ?? null,
+          linkUrl: search.input?.linkUrl ?? null,
+        },
+        { appendToActive: true },
+      );
+    },
+    [executeSearch, search.input],
+  );
+
+  // Re-run active search when profile or watch history changes so thematic filtering updates immediately
+  const prevWatchedSignatureRef = useRef<string>('');
+  const watchedSignature = `${profile.activeProfile?.id ?? 'guest'}:${profile.watchedKeys.join(',')}`;
+
+  useEffect(() => {
+    if (prevWatchedSignatureRef.current === watchedSignature) return;
+    const isInitial = prevWatchedSignatureRef.current === '';
+    prevWatchedSignatureRef.current = watchedSignature;
+    if (isInitial) return;
+
+    if (search.status === 'success' && search.input) {
       void search.run({
-        modality: search.input?.modality ?? 'text',
-        query: nextQuery,
-        file: search.input?.file ?? null,
-        enrichment,
+        ...search.input,
+        watchedKeys: profile.watchedKeys,
+        hasProfile: Boolean(profile.activeProfile),
       });
-    },
-    [enrichment, search],
-  );
-
-  const handleToggleEnrichment = useCallback(
-    (next: boolean) => {
-      setEnrichment(next);
-      if (search.input) {
-        void search.run({ ...search.input, enrichment: next });
-      }
-    },
-    [search],
-  );
-
-  const handleCompare = useCallback(() => {
-    if (search.input) {
-      void compare.runCompare(search.input);
     }
-  }, [compare, search.input]);
+  }, [profile.activeProfile, profile.watchedKeys, search, watchedSignature]);
+
+  if (profile.authMode === 'auth_screen') {
+    return (
+      <AuthScreen
+        profiles={profile.profiles}
+        profileCounts={profile.profileCounts}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onSelectProfile={profile.loginAs}
+        onLoginWithCredentials={profile.loginWithCredentials}
+        onContinueGuest={profile.continueAsGuest}
+      />
+    );
+  }
 
   const data = search.data;
   const isLoading = search.status === 'loading';
@@ -113,185 +171,162 @@ export default function App() {
     activeItems.length === 0 &&
     unverifiedItems.length === 0;
 
-  const activeDiffMap =
-    compare.status === 'success' && compare.diffMap.size > 0
-      ? compare.diffMap
-      : undefined;
-
   const validationError =
     search.status === 'error' && search.error?.kind === 'validation'
       ? search.error.message
       : null;
 
   return (
-    <div className="app-shell">
-      <Header
-        onLogoClick={handleLogoClick}
-        onFocusSearch={focusSearch}
-        onOpenExpert={() => setIsExpertOpen(true)}
+    <div className="app-layout">
+      <Sidebar
+        isOpen={isSidebarOpen}
+        dialogs={dialogs.dialogs}
+        activeDialogId={dialogs.activeDialogId}
+        onNewSearch={handleNewSearch}
+        onSelectDialog={handleSelectDialog}
+        onDeleteDialog={dialogs.deleteDialog}
+        onClearAll={dialogs.clearAllDialogs}
+        onCloseMobile={() => setIsSidebarOpen(false)}
       />
 
-      <main className="app-main">
-        <SearchPanel
-          inputRef={inputRef}
-          query={query}
-          file={file}
-          activeQuery={search.input?.query ?? null}
-          enrichment={enrichment}
-          isLoading={isLoading}
-          validationError={validationError}
-          onQueryChange={setQuery}
-          onFileChange={setFile}
-          onSubmit={handleSubmit}
+      <div className="app-content">
+        <Header
+          isSidebarOpen={isSidebarOpen}
+          theme={theme}
+          activeProfile={profile.activeProfile}
+          profiles={profile.profiles}
+          profileCounts={profile.profileCounts}
+          watchedCount={profile.watchedItems.length}
+          notifications={profile.notifications}
+          unreadCount={profile.unreadCount}
+          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+          onToggleTheme={toggleTheme}
+          onMarkNotificationsRead={profile.markAllRead}
+          onSwitchProfile={profile.switchProfile}
+          onOpenWatchHistory={() => setIsWatchHistoryOpen(true)}
+          onLogout={profile.logout}
+          onOpenAuth={profile.openAuthScreen}
         />
 
-        {search.status === 'idle' && (
-          <section className="ivi-container idle-welcome" aria-label="Возможности поиска">
-            <div className="idle-card">
-              <div>
-                <h2 className="idle-title">
-                  Подбор по каталогу с проверкой каждого условия
-                </h2>
-                <p className="idle-lead">
-                  Агент выбирает дешёвые фильтры по SQLite, смысловой поиск или
-                  гибридный маршрут с внешним обогащением — и показывает, почему
-                  каждая рекомендация подходит.
-                </p>
-              </div>
+        <main className="app-main">
+          <SearchPanel
+            inputRef={inputRef}
+            greeting={greeting}
+            query={query}
+            file={file}
+            linkUrl={linkUrl}
+            isLoading={isLoading}
+            validationError={validationError}
+            onQueryChange={setQuery}
+            onFileChange={setFile}
+            onLinkChange={setLinkUrl}
+            onSubmit={handleSubmit}
+          />
 
-              <div className="idle-formats">
-                {FORMAT_TILES.map((tile) => (
-                  <div key={tile.title} className="idle-format-tile">
-                    <span className="idle-format-title">{tile.title}</span>
-                    <span className="idle-format-desc">{tile.desc}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {isLoading && (
-          <>
-            <InputPipeline analysis={null} loadingModality={loadingModality} />
-            <Skeletons />
-          </>
-        )}
-
-        {search.status === 'error' &&
-          search.error &&
-          search.error.kind !== 'validation' && (
-            <ErrorState error={search.error} onRetry={search.retry} />
+          {isLoading && (
+            <>
+              <InputPipeline analysis={null} loadingModality={loadingModality} />
+              <Skeletons />
+            </>
           )}
 
-        {!isLoading && data && (
-          <>
-            <InputPipeline
-              analysis={data.input_analysis}
-              loadingModality={null}
-            />
-
-            <Interpretation interpretation={data.interpretation} />
-
-            {data.clarification && (
-              <Clarification
-                clarification={data.clarification}
-                originalQuery={data.query}
-                isLoading={isLoading}
-                onSelectClarification={handleClarification}
-              />
+          {search.status === 'error' &&
+            search.error &&
+            search.error.kind !== 'validation' && (
+              <ErrorState error={search.error} onRetry={search.retry} />
             )}
 
-            {showEmpty && (
-              <EmptyState
-                emptyReason={data.empty_reason}
-                onSelectExample={handleSelectExample}
-              />
-            )}
-
-            {activeItems.length > 0 && (
-              <section className="ivi-container results-section" aria-label="Результаты поиска">
-                <div className="ivi-section-heading">
-                  <h2 className="ivi-section-title">
-                    <span>Лучшие совпадения</span>
-                    <ChevronRightIcon
-                      width={20}
-                      height={20}
-                      className="ivi-section-chevron"
-                    />
-                  </h2>
-                  <span className="ivi-section-count">
-                    {activeItems.length} в выдаче
-                  </span>
+          {!isLoading && data && (
+            <>
+              {data.trace.watch_history_status === 'unavailable' && (
+                <div className="ivi-container">
+                  <div className="history-warning-banner" role="status">
+                    <AlertIcon />
+                    <span>
+                      Не удалось учесть историю просмотров — показана базовая выдача.
+                    </span>
+                  </div>
                 </div>
+              )}
 
-                <div className="top3-grid">
-                  {topItems.map((item) => (
-                    <TopCard
-                      key={itemKey(item)}
-                      item={item}
-                      diff={activeDiffMap?.get(itemKey(item))}
-                    />
-                  ))}
-                </div>
+              <InputPipeline
+                analysis={data.input_analysis}
+                loadingModality={null}
+              />
 
-                {moreItems.length > 0 && (
-                  <>
-                    <div className="ivi-section-heading">
-                      <h2 className="ivi-section-title">
-                        <span>Ещё по запросу</span>
-                        <ChevronRightIcon
-                          width={20}
-                          height={20}
-                          className="ivi-section-chevron"
-                        />
-                      </h2>
-                      <span className="ivi-section-count">{moreItems.length}</span>
-                    </div>
+              {data.clarification && (
+                <Clarification
+                  clarification={data.clarification}
+                  originalQuery={data.query}
+                  isLoading={isLoading}
+                  onSelectClarification={handleClarification}
+                />
+              )}
 
-                    <div className="more-grid">
-                      {moreItems.map((item) => (
-                        <PosterCard
-                          key={itemKey(item)}
-                          item={item}
-                          diff={activeDiffMap?.get(itemKey(item))}
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </section>
-            )}
+              {showEmpty && <EmptyState emptyReason={data.empty_reason} />}
 
-            <UnverifiedSection
-              items={unverifiedItems}
-              noConfirmedItems={activeItems.length === 0}
-            />
-          </>
-        )}
-      </main>
+              {activeItems.length > 0 && (
+                <section className="ivi-container results-section" aria-label="Результаты поиска">
+                  <div className="ivi-section-heading">
+                    <h2 className="ivi-section-title">
+                      <span>Лучшие совпадения</span>
+                      <ChevronRightIcon
+                        width={20}
+                        height={20}
+                        className="ivi-section-chevron"
+                      />
+                    </h2>
+                    <span className="ivi-section-count">
+                      {activeItems.length} в выдаче
+                    </span>
+                  </div>
 
-      <ExpertPanel
-        isOpen={isExpertOpen}
-        enrichment={enrichment}
-        data={data}
-        hasActiveQuery={Boolean(search.input)}
-        isComparing={compare.status === 'loading'}
-        onOpen={() => setIsExpertOpen(true)}
-        onClose={() => setIsExpertOpen(false)}
-        onToggleEnrichment={handleToggleEnrichment}
-        onCompare={handleCompare}
-      />
+                  <div className="top3-grid">
+                    {topItems.map((item) => (
+                      <TopCard key={itemKey(item)} item={item} />
+                    ))}
+                  </div>
 
-      <CompareView
-        isOpen={compare.isOpen}
-        status={compare.status}
-        before={compare.before}
-        after={compare.after}
-        error={compare.error}
-        diffMap={compare.diffMap}
-        onClose={compare.closeCompare}
-        onRetry={handleCompare}
+                  {moreItems.length > 0 && (
+                    <>
+                      <div className="ivi-section-heading">
+                        <h2 className="ivi-section-title">
+                          <span>Ещё по запросу</span>
+                          <ChevronRightIcon
+                            width={20}
+                            height={20}
+                            className="ivi-section-chevron"
+                          />
+                        </h2>
+                        <span className="ivi-section-count">{moreItems.length}</span>
+                      </div>
+
+                      <div className="more-grid">
+                        {moreItems.map((item) => (
+                          <PosterCard key={itemKey(item)} item={item} />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </section>
+              )}
+
+              <UnverifiedSection
+                items={unverifiedItems}
+                noConfirmedItems={activeItems.length === 0}
+              />
+            </>
+          )}
+        </main>
+      </div>
+
+      <WatchHistoryModal
+        isOpen={isWatchHistoryOpen}
+        profile={profile.activeProfile}
+        items={profile.watchedItems}
+        onClose={() => setIsWatchHistoryOpen(false)}
+        onAdd={profile.addWatched}
+        onRemove={profile.removeWatched}
       />
     </div>
   );

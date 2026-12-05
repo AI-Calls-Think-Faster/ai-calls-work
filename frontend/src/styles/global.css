@@ -20,7 +20,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  padding-bottom: 108px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 a {
@@ -61,14 +61,14 @@ button {
 }
 
 .ivi-container {
-  max-width: 1760px;
+  max-width: 1520px;
   margin: 0 auto;
-  padding: 0 64px;
+  padding: 0 40px;
 }
 
 @media (max-width: 1280px) {
   .ivi-container {
-    padding: 0 32px;
+    padding: 0 28px;
   }
 }
 
@@ -88,7 +88,7 @@ button {
 
 .ivi-section-title {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
@@ -99,7 +99,7 @@ button {
 
 .ivi-section-chevron {
   color: var(--text-primary);
-  opacity: 0.9;
+  opacity: 0.85;
 }
 
 .ivi-section-count {

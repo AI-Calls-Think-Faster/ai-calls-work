@@ -12,18 +12,26 @@
   color: var(--text-secondary);
 }
 
+.why-fits-summary {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
 .why-fits-list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .why-fits-item {
-  background: var(--bg-surface-secondary);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border-control);
+  border-radius: 0;
+  padding: 10px 0 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -41,9 +49,6 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);
-  background: var(--bg-surface-elevated);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
 }
 
 .why-fits-status {
@@ -69,7 +74,7 @@
 
 .why-fits-text {
   font-size: 13px;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   line-height: 1.4;
 }
 
@@ -98,18 +103,14 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
 }
 
 .why-fits-source-badge--catalog {
-  background: var(--bg-surface-elevated);
   color: var(--text-secondary);
 }
 
 .why-fits-source-badge--enrichment {
-  background: var(--accent-purple-soft);
-  color: var(--accent-purple-start);
+  color: var(--accent-purple-text);
 }
 
 .why-fits-link {
@@ -126,8 +127,8 @@
 }
 
 .why-fits-link:hover {
-  color: var(--accent-crimson-hover);
-  border-color: var(--accent-crimson-hover);
+  color: var(--accent-crimson);
+  border-color: var(--accent-crimson);
 }
 
 .why-fits-link svg {

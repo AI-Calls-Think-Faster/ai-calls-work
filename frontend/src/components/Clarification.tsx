@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { Clarification as ClarificationData, ClarificationOption } from '../api/types';
 import './Clarification.css';
 
@@ -18,10 +18,15 @@ export function Clarification({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [freeText, setFreeText] = useState('');
 
+  useEffect(() => {
+    setSelectedId(null);
+    setFreeText('');
+  }, [clarification.question]);
+
   const handleOption = (option: ClarificationOption) => {
     setSelectedId(option.id);
     const nextQuery =
-      option.refined_query ?? `${originalQuery}. Уточнение: ${option.label}`;
+      option.refined_query ?? `${originalQuery}. ${option.label}`;
     onSelectClarification(nextQuery, option.id);
   };
 
@@ -30,11 +35,11 @@ export function Clarification({
     const trimmed = freeText.trim();
     if (!trimmed) return;
     setSelectedId('free-text');
-    onSelectClarification(`${originalQuery}. Уточнение: ${trimmed}`, 'free-text');
+    onSelectClarification(`${originalQuery} — ${trimmed}`, 'free-text');
   };
 
   return (
-    <section className="ivi-container" aria-label="Уточняющий вопрос агента">
+    <section className="ivi-container" aria-label="Уточняющий вопрос">
       <div className="clarify-card">
         <div className="clarify-question-row">
           <span className="clarify-badge">Уточнение</span>
@@ -62,7 +67,7 @@ export function Clarification({
               className="clarify-free-input"
               value={freeText}
               onChange={(e) => setFreeText(e.target.value)}
-              placeholder="Свой вариант уточнения..."
+              placeholder="Свой вариант ответа..."
               aria-label="Свой ответ для уточнения"
             />
             <button

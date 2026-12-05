@@ -1,69 +1,41 @@
-.app-shell {
+.app-layout {
   min-height: 100vh;
+  display: flex;
   background: var(--bg-primary);
 }
 
-.app-main {
-  padding-bottom: 40px;
-}
-
-.idle-welcome {
-  margin-top: 22px;
-}
-
-.idle-card {
-  background: var(--grad-promo);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-xl);
-  padding: 28px 32px;
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: 24px;
-  align-items: center;
-}
-
-.idle-title {
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  margin-bottom: 10px;
-}
-
-.idle-lead {
-  color: var(--text-secondary);
-  font-size: 15px;
-  line-height: 1.55;
-  max-width: 620px;
-}
-
-.idle-formats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.idle-format-tile {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-lg);
-  padding: 12px 14px;
+.app-content {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  min-height: 100vh;
 }
 
-.idle-format-title {
-  font-size: 13px;
-  font-weight: 700;
+.app-main {
+  flex: 1;
+  padding-bottom: 108px;
+}
+
+.history-warning-banner {
+  background: var(--status-amber-soft);
+  border: 1px solid var(--status-amber);
   color: var(--text-primary);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
-.idle-format-desc {
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1.35;
+.history-warning-banner svg {
+  width: 17px;
+  height: 17px;
+  color: var(--status-amber);
+  flex-shrink: 0;
 }
 
 .results-section {
@@ -83,15 +55,8 @@
   gap: 18px;
 }
 
-@media (max-width: 1020px) {
+@media (max-width: 1120px) {
   .top3-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 900px) {
-  .idle-card {
-    grid-template-columns: 1fr;
-    padding: 22px;
   }
 }

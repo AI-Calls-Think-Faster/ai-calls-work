@@ -1,8 +1,7 @@
 .interp-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-lg);
-  padding: 16px 20px;
+  background: transparent;
+  border: none;
+  padding: 16px 0;
   margin-bottom: 16px;
   animation: ivi-fade-up 0.2s ease;
 }
@@ -46,41 +45,32 @@
 .interp-chips {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
 .interp-chip {
   font-size: 13px;
   font-weight: 600;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
 .interp-chip--filter {
-  background: var(--text-primary);
-  color: var(--search-text);
+  color: var(--text-primary);
 }
 
 .interp-chip--semantic {
-  background: var(--bg-surface-promo);
-  color: var(--text-primary);
-  border: 1px solid var(--accent-purple-start);
+  color: var(--accent-purple-text);
 }
 
 .interp-chip--exclude {
-  background: var(--accent-crimson-soft);
-  color: var(--accent-crimson-hover);
-  border: 1px solid var(--accent-crimson);
+  color: var(--accent-crimson);
 }
 
 .interp-chip--preference {
-  background: var(--bg-surface-secondary);
   color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
 }
 
 .interp-assumptions {
@@ -103,7 +93,7 @@
 .interp-assumption svg {
   width: 16px;
   height: 16px;
-  color: var(--accent-purple-start);
+  color: var(--accent-purple-text);
   flex-shrink: 0;
   margin-top: 2px;
 }

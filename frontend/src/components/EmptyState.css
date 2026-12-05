@@ -39,40 +39,16 @@
 
 .state-reason {
   font-size: 15px;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   line-height: 1.5;
-  background: var(--bg-surface-secondary);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
   width: 100%;
 }
 
 .state-hint {
   font-size: 13px;
   color: var(--text-muted);
-}
-
-.state-chips {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
-.state-chip-btn {
-  background: var(--bg-surface-secondary);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  border-radius: var(--radius-pill);
-  padding: 7px 14px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.state-chip-btn:hover {
-  background: var(--bg-surface-elevated);
-  border-color: var(--accent-crimson);
 }
