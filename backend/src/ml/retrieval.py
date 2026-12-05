@@ -8,6 +8,11 @@
 Плотные векторы необязательны: без модели эмбеддингов отбор идёт только по BM25,
 и трасса это показывает (`dense: off`).
 
+История просмотров (docs/ivi/06-watch-history.md): `excluded_catalog_keys` профиля
+убирается из пула до сортировки и усечения списков, но только для тематической
+рекомендации. Поиск конкретного названия (`filters.title`) и `identify` идут по всему
+допустимому каталогу, чтобы просмотренное можно было найти и пересмотреть.
+
 Метод по умолчанию — BM25. Замер 05.12.2026 (scripts/retrieval_probe.py, 12 запросов)
 не выполнил заранее зафиксированный критерий перехода на RRF; `dense` и `rrf` включаются
 явно через `method`.
@@ -22,7 +27,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from math import log
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Collection, Literal
 
 import numpy as np
 
@@ -32,6 +37,8 @@ from src.web.schemas.search import SearchQuery
 logger = logging.getLogger(__name__)
 
 Method = Literal["bm25", "dense", "rrf"]
+SearchMode = Literal["recommend", "title", "identify"]
+CatalogKey = str | tuple[str, int]  # "movie:123" или ("movie", 123): id без таблицы неоднозначен
 RRF_K = 60  # стандартная константа RRF (Cormack et al., 2009)
 RRF_DEPTH = 200  # сколько позиций каждого списка участвует в слиянии
 
@@ -159,6 +166,23 @@ def semantic_text(q: SearchQuery) -> str:
     return ". ".join(p for p in parts if p)
 
 
+def search_mode(q: SearchQuery) -> SearchMode:
+    """Тематическая рекомендация или поиск конкретного тайтла — от этого зависит история просмотров.
+
+    Название как образец («похожее на „Интерстеллар“») парсер кладёт в preferences, а не
+    в `filters.title`, поэтому `title` здесь означает прямой поиск.
+    """
+    if q.intent == "identify":
+        return "identify"
+    if q.filters.title:
+        return "title"
+    return "recommend"
+
+
+def _key(key: CatalogKey) -> str:
+    return key if isinstance(key, str) else f"{key[0]}:{key[1]}"
+
+
 def _ranking(scores: np.ndarray, depth: int) -> list[int]:
     finite = np.flatnonzero(np.isfinite(scores))
     order = finite[np.argsort(-scores[finite], kind="stable")]
@@ -168,6 +192,7 @@ def _ranking(scores: np.ndarray, depth: int) -> list[int]:
 class Retriever:
     def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None):
         self.items = items
+        self.index_of = {it.key: i for i, it in enumerate(items)}
         self.bm25 = Bm25Index([it.doc_text() for it in items])
         self.embedder = embedder
         self.vectors: np.ndarray | None = None
@@ -176,6 +201,24 @@ class Retriever:
 
     def _pool(self, q: SearchQuery) -> np.ndarray:
         return np.array([matches(it, q.filters) for it in self.items], dtype=bool)
+
+    def _exclude_watched(
+        self, q: SearchQuery, pool: np.ndarray, keys: Collection[CatalogKey] | None, unavailable: bool,
+    ) -> tuple[str, int]:
+        """Статус истории для трассы и число просмотренных позиций, убранных из пула."""
+        if unavailable:
+            return "unavailable", 0
+        if not keys:
+            return "empty", 0
+        if search_mode(q) != "recommend":
+            return "skipped", 0
+        removed = 0
+        for key in keys:
+            i = self.index_of.get(_key(key))
+            if i is not None and pool[i]:
+                pool[i] = False
+                removed += 1
+        return "applied", removed
 
     def _excluded(self, q: SearchQuery, pool: np.ndarray) -> int:
         """Убирает из пула позиции, где встречаются все основы исключённой фразы (жанр «Ужасы» тоже)."""
@@ -190,7 +233,16 @@ class Retriever:
                     removed += 1
         return removed
 
-    def search(self, q: SearchQuery, k: int = 50, method: Method = "bm25") -> Retrieval:
+    def search(
+        self, q: SearchQuery, k: int = 50, method: Method = "bm25", *,
+        excluded_catalog_keys: Collection[CatalogKey] | None = None,
+        watch_history_unavailable: bool = False,
+    ) -> Retrieval:
+        """`excluded_catalog_keys` — просмотренное профилем; None или пусто — истории нет.
+
+        `watch_history_unavailable` — историю авторизованного профиля получить не удалось:
+        выдача базовая, а трасса отличает этот случай от пустой истории.
+        """
         started = time.perf_counter()
         timings: dict[str, int] = {}
         pool = self._pool(q) if has_filters(q.filters) else np.ones(len(self.items), dtype=bool)
@@ -199,6 +251,9 @@ class Retriever:
             "candidates_after_filter": int(pool.sum()), "semantic_calls": 0,
             "dense": "on" if self.vectors is not None else "off",
         }
+        # До сортировки и усечения: просмотренное не занимает места в списках BM25, векторов и RRF.
+        trace["watch_history_status"], trace["excluded_watched"] = self._exclude_watched(
+            q, pool, excluded_catalog_keys, watch_history_unavailable)
         trace["excluded"] = self._excluded(q, pool)
         timings["filter_ms"] = round((time.perf_counter() - started) * 1000)
 
