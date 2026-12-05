@@ -23,6 +23,8 @@ npm run build
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `/api/v1` | Базовый префикс запросов к API |
 | `VITE_API_PROXY_TARGET` | `http://127.0.0.1:8000` | Прокси Vite для `/api/*` в режиме локальной разработки |
+| `VITE_ENABLE_IVI_MEDIA` | `true` | Подтягивание 16:9 баннеров, фолбэков постеров и `share_link` из API Иви |
+| `VITE_IVI_API_BASE_URL` | `https://api.ivi.ru/mobileapi` | Базовый URL мобильного API Иви (в dev можно указать `/ivi-api/mobileapi`) |
 | `VITE_USE_MOCKS` | `true` | `true` — встроенные моки без бэкенда; `false` — реальные HTTP-запросы |
 | `VITE_MOCK_LATENCY_MS` | `900` | Задержка ответа моков в миллисекундах |
 | `VITE_MAX_UPLOAD_MB` | `200` | Лимит размера загружаемого фото, аудио или видео |

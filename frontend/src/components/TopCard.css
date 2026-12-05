@@ -2,10 +2,9 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-xl);
-  padding: 18px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 14px;
   transition: border-color 0.15s ease, transform 0.15s ease;
   animation: ivi-fade-up 0.25s ease;
 }
@@ -14,43 +13,102 @@
   border-color: var(--border-subtle);
 }
 
-.top-card-head {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.top-card-poster-wrap {
-  width: 132px;
+.top-card-banner-wrap {
+  width: 100%;
   flex-shrink: 0;
 }
 
-.top-card-info {
+.top-card-banner-wrap .banner-frame {
+  border: none;
+  border-radius: 0;
+}
+
+.top-card-banner-wrap .banner-cover {
+  padding: 36px 18px;
+}
+
+.top-card-type-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 10px 5px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-on-poster);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.top-card-type-badge--series {
+  background: var(--badge-crimson);
+}
+
+.top-card-type-badge--film {
+  background: var(--badge-green);
+}
+
+.top-card-rank-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  background: var(--bg-pill-dark);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  border-radius: var(--radius-sm);
+  padding: 3px 9px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text-on-poster);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.top-card-banner-scrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 62px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.84) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.top-card-rating-pill {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 2;
+  background: var(--bg-pill-dark);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-on-poster);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.top-card-age-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 11px;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-age);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.top-card-body {
+  padding: 16px 18px 18px;
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.top-card-rank-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.top-card-rank {
-  font-family: var(--font-display);
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
-  background: var(--grad-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  gap: 10px;
 }
 
 .top-card-title {
@@ -67,32 +125,10 @@
   line-height: 1.4;
 }
 
-.top-card-rating-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
-
-.top-card-rating {
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.top-card-age {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
-  border: none;
-  padding: 0;
-  border-radius: 0;
-}
-
 .top-card-synopsis {
   font-size: 13px;
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -121,20 +157,4 @@
 .top-card-watch-btn svg {
   width: 13px;
   height: 13px;
-}
-
-@media (max-width: 1320px) {
-  .top-card-poster-wrap {
-    width: 112px;
-  }
-}
-
-@media (max-width: 520px) {
-  .top-card-head {
-    flex-direction: column;
-  }
-
-  .top-card-poster-wrap {
-    width: 150px;
-  }
 }

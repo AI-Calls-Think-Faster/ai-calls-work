@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ResultItem } from '../api/types';
 import { CONTENT_TYPE_LABELS } from '../config/labels';
+import { useIviMedia } from '../hooks/useIviMedia';
 import { formatRating } from '../utils/format';
 import { formatYears } from '../utils/years';
 import { ChevronDownIcon, ExternalLinkIcon } from './Icons';
@@ -14,29 +15,30 @@ interface PosterCardProps {
 
 export function PosterCard({ item }: PosterCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const { item: enrichedItem, requestPosterFallback } = useIviMedia(item, 'poster');
 
-  const yearsText = formatYears(item.years);
-  const ratingText = formatRating(item.ivi_rating);
+  const yearsText = formatYears(enrichedItem.years);
+  const ratingText = formatRating(enrichedItem.ivi_rating);
   const metaParts = [
-    CONTENT_TYPE_LABELS[item.content_type],
+    CONTENT_TYPE_LABELS[enrichedItem.content_type],
     yearsText,
     ratingText ? `Иви ${ratingText}` : null,
   ].filter(Boolean);
 
   return (
     <article className="poster-card">
-      <Poster item={item} />
+      <Poster item={enrichedItem} onImageError={requestPosterFallback} />
 
       <div className="poster-card-body">
         <div className="poster-card-title-row">
-          <h3 className="poster-card-title">{item.title}</h3>
-          <span className="poster-card-rank">#{item.rank}</span>
+          <h3 className="poster-card-title">{enrichedItem.title}</h3>
+          <span className="poster-card-rank">#{enrichedItem.rank}</span>
         </div>
 
         <p className="poster-card-meta">{metaParts.join(' · ')}</p>
 
         <div className="poster-card-actions">
-          {(item.reason || item.reasons.length > 0) && (
+          {(enrichedItem.reason || enrichedItem.reasons.length > 0) && (
             <button
               type="button"
               className="poster-card-why-btn"
@@ -55,9 +57,9 @@ export function PosterCard({ item }: PosterCardProps) {
             </button>
           )}
 
-          {item.ivi_url && (
+          {enrichedItem.ivi_url && (
             <a
-              href={item.ivi_url}
+              href={enrichedItem.ivi_url}
               target="_blank"
               rel="noopener noreferrer"
               className="poster-card-ext"
@@ -70,7 +72,10 @@ export function PosterCard({ item }: PosterCardProps) {
 
         {expanded && (
           <div className="poster-card-why-drawer">
-            <WhyFits summaryReason={item.reason} reasons={item.reasons} />
+            <WhyFits
+              summaryReason={enrichedItem.reason}
+              reasons={enrichedItem.reasons}
+            />
           </div>
         )}
       </div>

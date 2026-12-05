@@ -8,6 +8,7 @@ import type {
 } from '../api/types';
 import { searchCatalogTitles } from '../api/watchHistory';
 import { CONTENT_TYPE_LABELS } from '../config/labels';
+import { useIviMedia } from '../hooks/useIviMedia';
 import { itemKey } from '../utils/keys';
 import { formatYears } from '../utils/years';
 import { Banner } from './Banner';
@@ -21,6 +22,102 @@ interface WatchHistoryModalProps {
   onClose: () => void;
   onAdd: (item: CatalogItem) => Promise<void>;
   onRemove: (table: CatalogTable, id: number) => Promise<void>;
+}
+
+function WatchHistorySuggestionRow({
+  suggestion,
+  alreadyAdded,
+  onAdd,
+}: {
+  suggestion: CatalogTitleSuggestion;
+  alreadyAdded: boolean;
+  onAdd: (item: CatalogItem) => Promise<void>;
+}) {
+  const baseItem = useMemo<CatalogItem>(
+    () => ({
+      ...suggestion.item,
+      banner_url: suggestion.banner_url ?? suggestion.item.banner_url ?? null,
+      poster: suggestion.poster ?? suggestion.item.poster ?? null,
+    }),
+    [suggestion],
+  );
+  const { item: enrichedItem } = useIviMedia(baseItem, 'banner');
+
+  const meta = [
+    CONTENT_TYPE_LABELS[suggestion.content_type],
+    suggestion.years.length > 0 ? formatYears(suggestion.years) : null,
+    suggestion.origin_country?.join(', '),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <div className="wh-suggestion-row">
+      <div className="wh-suggestion-thumb">
+        <Banner item={enrichedItem} compact />
+      </div>
+      <div className="wh-suggestion-info">
+        <div className="wh-suggestion-title">{suggestion.title}</div>
+        <div className="wh-suggestion-meta">{meta}</div>
+      </div>
+      <button
+        type="button"
+        className={`wh-add-btn ${alreadyAdded ? 'wh-add-btn--added' : ''}`}
+        disabled={alreadyAdded}
+        onClick={() => void onAdd(enrichedItem)}
+      >
+        {alreadyAdded ? (
+          <>
+            <CheckIcon />
+            <span>В истории</span>
+          </>
+        ) : (
+          <>
+            <PlusIcon />
+            <span>Добавить</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
+
+function WatchHistoryCard({
+  entry,
+  onRemove,
+}: {
+  entry: WatchHistoryEntry;
+  onRemove: (table: CatalogTable, id: number) => Promise<void>;
+}) {
+  const { item: enrichedEntry } = useIviMedia(entry, 'banner');
+  const meta = [
+    CONTENT_TYPE_LABELS[enrichedEntry.content_type],
+    enrichedEntry.years.length > 0 ? formatYears(enrichedEntry.years) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <article className="wh-card">
+      <div className="wh-card-poster">
+        <Banner item={enrichedEntry} />
+      </div>
+      <div className="wh-card-body">
+        <h3 className="wh-card-title">{enrichedEntry.title}</h3>
+        <p className="wh-card-meta">{meta}</p>
+      </div>
+      <button
+        type="button"
+        className="wh-remove-btn"
+        aria-label={`Удалить ${enrichedEntry.title} из истории`}
+        title="Удалить из истории"
+        onClick={() => void onRemove(enrichedEntry.table, enrichedEntry.id)}
+      >
+        <TrashIcon />
+        <span>Убрать</span>
+      </button>
+    </article>
+  );
 }
 
 export function WatchHistoryModal({
@@ -153,52 +250,13 @@ export function WatchHistoryModal({
             ) : (
               suggestions.map((sug) => {
                 const keyStr = `${sug.key.table}-${sug.key.id}`;
-                const alreadyAdded = watchedKeySet.has(keyStr);
-                const meta = [
-                  CONTENT_TYPE_LABELS[sug.content_type],
-                  sug.years.length > 0 ? formatYears(sug.years) : null,
-                  sug.origin_country?.join(', '),
-                ]
-                  .filter(Boolean)
-                  .join(' · ');
-
                 return (
-                  <div key={keyStr} className="wh-suggestion-row">
-                    <div className="wh-suggestion-thumb">
-                      <Banner
-                        item={{
-                          id: sug.key.id,
-                          title: sug.title,
-                          banner_url: sug.banner_url ?? sug.item.banner_url ?? null,
-                          poster: sug.poster,
-                          years: sug.years,
-                        }}
-                        compact
-                      />
-                    </div>
-                    <div className="wh-suggestion-info">
-                      <div className="wh-suggestion-title">{sug.title}</div>
-                      <div className="wh-suggestion-meta">{meta}</div>
-                    </div>
-                    <button
-                      type="button"
-                      className={`wh-add-btn ${alreadyAdded ? 'wh-add-btn--added' : ''}`}
-                      disabled={alreadyAdded}
-                      onClick={() => void onAdd(sug.item)}
-                    >
-                      {alreadyAdded ? (
-                        <>
-                          <CheckIcon />
-                          <span>В истории</span>
-                        </>
-                      ) : (
-                        <>
-                          <PlusIcon />
-                          <span>Добавить</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+                  <WatchHistorySuggestionRow
+                    key={keyStr}
+                    suggestion={sug}
+                    alreadyAdded={watchedKeySet.has(keyStr)}
+                    onAdd={onAdd}
+                  />
                 );
               })
             )}
@@ -218,36 +276,13 @@ export function WatchHistoryModal({
             </div>
           ) : (
             <div className="wh-grid">
-              {items.map((entry) => {
-                const meta = [
-                  CONTENT_TYPE_LABELS[entry.content_type],
-                  entry.years.length > 0 ? formatYears(entry.years) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ');
-
-                return (
-                  <article key={itemKey(entry)} className="wh-card">
-                    <div className="wh-card-poster">
-                      <Banner item={entry} />
-                    </div>
-                    <div className="wh-card-body">
-                      <h3 className="wh-card-title">{entry.title}</h3>
-                      <p className="wh-card-meta">{meta}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="wh-remove-btn"
-                      aria-label={`Удалить ${entry.title} из истории`}
-                      title="Удалить из истории"
-                      onClick={() => void onRemove(entry.table, entry.id)}
-                    >
-                      <TrashIcon />
-                      <span>Убрать</span>
-                    </button>
-                  </article>
-                );
-              })}
+              {items.map((entry) => (
+                <WatchHistoryCard
+                  key={itemKey(entry)}
+                  entry={entry}
+                  onRemove={onRemove}
+                />
+              ))}
             </div>
           )}
         </div>

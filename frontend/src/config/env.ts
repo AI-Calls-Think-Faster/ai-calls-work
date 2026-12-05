@@ -11,6 +11,8 @@ function parsePositiveNumber(value: string | undefined, fallback: number): numbe
 
 export const env = {
   apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, ''),
+  enableIviMedia: parseBool(import.meta.env.VITE_ENABLE_IVI_MEDIA, true),
+  iviApiBaseUrl: (import.meta.env.VITE_IVI_API_BASE_URL || 'https://api.ivi.ru/mobileapi').replace(/\/+$/, ''),
   useMocks: parseBool(import.meta.env.VITE_USE_MOCKS, true),
   mockLatencyMs: parsePositiveNumber(import.meta.env.VITE_MOCK_LATENCY_MS, 900),
   maxUploadMb: parsePositiveNumber(import.meta.env.VITE_MAX_UPLOAD_MB, 200),
