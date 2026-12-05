@@ -74,7 +74,8 @@ def test_yes_without_card_quote_is_downgraded_and_missing_condition_is_unknown()
 
 
 @pytest.mark.parametrize("verdicts, expected", [
-    ({"s-1": "yes", "x-1": "unknown"}, "confirmed"),
+    ({"s-1": "yes", "x-1": "unknown"}, "unverified"),
+    ({"s-1": "yes", "x-1": "no"}, "unverified"),
     ({"s-1": "yes", "x-1": "yes"}, "rejected"),
     ({"s-1": "no", "x-1": "no"}, "rejected"),
     ({"s-1": "unknown", "x-1": "no"}, "unverified"),
@@ -112,6 +113,48 @@ def test_exclusion_found_in_card_drops_title():
     llm = FakeLLM({("movie:1", "s-1"): ("yes", PILOT), ("movie:1", "x-1"): ("yes", "военного лётчика")})
     out = run({"required_semantic": ["бои"], "excluded_semantic": ["военные"]}, llm)
     assert all(t.id != 1 for t in [*out.items, *out.unverified_items])
+
+
+@pytest.mark.parametrize("quote", [None, "Страна: Россия", "Сцен насилия нет"])
+def test_exclusion_no_requires_a_quote_from_synopsis(quote):
+    conditions = [CheckCondition("x-1", "exclude", "сцены насилия")]
+    data = {"results": [{"key": "movie:1", "checks": [
+        {"condition_id": "x-1", "verdict": "no", "quote": quote}]}]}
+    verdicts, downgraded = parse_checks(data, conditions, [CATALOG[0]])
+    assert downgraded == 1 and verdicts["movie:1"]["x-1"].verdict == "unknown"
+
+
+@pytest.mark.parametrize("term, present, absent", [
+    ("насилие", "В сюжете есть сцены насилия.", "Сцен насилия нет."),
+    ("гибель животных", "В сюжете показана гибель животных.", "Гибели животных нет."),
+    ("прыжки с высоты", "В сюжете показаны прыжки с высоты.", "Прыжков с высоты нет."),
+    ("автомобильные аварии", "В сюжете показаны автомобильные аварии.", "Автомобильных аварий нет."),
+    ("сцены пожара", "В сюжете показаны сцены пожара.", "Сцен пожара нет."),
+])
+def test_search_strict_semantic_exclusion_handles_presence_absence_and_silence(term, present, absent):
+    theme = "Семья отправляется в поездку."
+    catalog = [item(i, f"История {i}", f"{theme} {text}") for i, text in enumerate((present, absent, ""), 1)]
+    evidence = {(f"movie:{i}", "s-1"): ("yes", theme) for i in range(1, 4)}
+    evidence.update({("movie:1", "x-1"): ("yes", present), ("movie:2", "x-1"): ("no", absent)})
+    llm = FakeLLM(evidence)
+    service = SearchService(FakeParser({"required_semantic": [theme], "excluded_semantic": [term]}),
+                            Retriever(catalog), checker=EvidenceChecker(llm))
+    out = asyncio.run(service.search(InputContext(input_type="text", user_query=f"{theme} Без {term}")))
+
+    assert {key for batch in llm.calls for key in batch} == {"movie:1", "movie:2", "movie:3"}
+    assert [it.id for it in out.items] == [2]
+    confirmed = next(r for r in out.items[0].reasons if r.condition_id == "x-1")
+    assert confirmed.status == "confirmed" and confirmed.evidence[0].quote == absent
+    assert [it.id for it in out.unverified_items] == [3]
+    assert out.unverified_items[0].missing == [f"Не подтверждено отсутствие «{term}» в описании Иви"]
+
+
+def test_disabled_checker_does_not_put_unchecked_exclusions_in_main_results():
+    service = SearchService(FakeParser({"excluded_semantic": ["насилие"]}), Retriever(CATALOG))
+    out = asyncio.run(service.search(InputContext(input_type="text", user_query="Только без насилия")))
+    assert not out.items and out.unverified_items
+    assert out.empty_reason.startswith("Проверка условий по описанию сейчас недоступна")
+    assert any("насилие" in reason for reason in out.unverified_items[0].missing)
 
 
 def test_llm_down_moves_candidates_to_unverified_not_to_top():

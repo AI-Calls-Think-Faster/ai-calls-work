@@ -5,17 +5,17 @@
 карточку каждого кандидата и по каждому условию отвечает `yes` / `no` / `unknown`
 с цитатой. Код не верит модели на слово:
 
-- `yes` засчитывается, только если цитата дословно есть в синопсисе (с точностью до
+- `yes` и `no` по исключению требуют дословную цитату из синопсиса (с точностью до
   регистра, ё/е, пробелов и кавычек); иначе вердикт понижается до `unknown`. Строки
   «Страна», «Жанры» в карточке — контекст, а не доказательство: страна производства
   не подтверждает «действие во Франции»;
 - кандидаты идут пачками по `batch_size` в одном вызове, пачки — параллельно (лимит
   параллельных запросов на ключ держит `LLMClient`);
 - пачка, на которой все модели цепочки отказали, остаётся без вердиктов — сервис поиска
-  показывает её кандидатов как раньше, без проверки, и пишет это в допущениях.
+  показывает её кандидатов отдельно как непроверенные и пишет это в допущениях.
 
-Решение по кандидату (`decide`): все обязательные условия `yes` и ни одно исключение не
-`yes` → подтверждён; есть `no` по обязательному или `yes` по исключению → отброшен;
+Решение по кандидату (`decide`): все обязательные условия `yes` и все исключения `no`
+с цитатой → подтверждён; `no` по обязательному или `yes` по исключению → отброшен;
 иначе (есть `unknown`) → «не проверено», с перечнем того, чего не хватило.
 """
 from __future__ import annotations
@@ -54,6 +54,9 @@ SYSTEM_PROMPT = """Ты проверяешь, выполнены ли услов
 - "unknown" — в карточке нет данных, чтобы решить. quote = null.
 
 Условие вида «исключить: X» проверяй как «в тайтле есть X»: "yes" — X в тайтле есть.
+Для такого условия "no" ставь только при явном указании на отсутствие X, с дословной
+цитатой из строки «Описание». Короткая фраза «Сцен насилия нет» подходит. Если описание
+не упоминает X или допускает несколько трактовок, верни "unknown" с quote = null.
 Про актёров и режиссёров карточка обычно молчит — тогда "unknown", а не догадка.
 Близкая тема — не выполненное условие: «про шахматы» не выполнено описанием «про спорт».
 Строки «Страна», «Жанры», «Годы» — данные о производстве, а не о сюжете: «действие во Франции»
@@ -92,7 +95,7 @@ class Check:
     condition_id: str
     verdict: Verdict
     quote: str | None = None
-    # yes модели, у которого цитаты нет в карточке, — понижен до unknown.
+    # Вердикт понижен до unknown, потому что обязательная цитата не найдена в синопсисе.
     downgraded: bool = False
 
 
@@ -164,14 +167,14 @@ def quote_in_card(quote: str | None, card: str) -> bool:
 def decide(checks: dict[str, Check], conditions: Sequence[CheckCondition]) -> Decision:
     unknown = False
     for c in conditions:
-        verdict = checks.get(c.id, Check(c.id, "unknown")).verdict
-        if c.kind == "exclude":
-            if verdict == "yes":
-                return "rejected"
+        check = checks.get(c.id)
+        if check is None or check.verdict == "unknown":
+            unknown = True
             continue
-        if verdict == "no":
+        expected = "no" if c.kind == "exclude" else "yes"
+        if check.verdict != expected:
             return "rejected"
-        if verdict == "unknown":
+        if c.kind == "exclude" and not check.quote:
             unknown = True
     return "unverified" if unknown else "confirmed"
 
@@ -202,9 +205,9 @@ def _validator(keys: set[str]):
 def parse_checks(
     data: dict, conditions: Sequence[CheckCondition], items: Sequence[CatalogItem],
 ) -> tuple[dict[str, dict[str, Check]], int]:
-    """Ответ модели → вердикты. Пропущенное условие — unknown; yes без цитаты из синопсиса — unknown."""
+    """Ответ модели → вердикты. `yes` и `no` по исключению сверяем с цитатой из синопсиса."""
     by_key = {it.key: it for it in items}
-    ids = {c.id for c in conditions}
+    by_id = {c.id: c for c in conditions}
     out: dict[str, dict[str, Check]] = {}
     downgraded = 0
     for row in data.get("results", []):
@@ -215,12 +218,13 @@ def parse_checks(
         checks: dict[str, Check] = {}
         for ch in row.get("checks", []):
             cid = ch.get("condition_id")
-            if cid not in ids or cid in checks:
+            if cid not in by_id or cid in checks:
                 continue
             verdict, quote = ch.get("verdict"), ch.get("quote") or None
             if verdict not in ("yes", "no", "unknown"):
                 verdict = "unknown"
-            if verdict == "yes" and not quote_in_card(quote, item.synopsis):
+            needs_quote = verdict == "yes" or (verdict == "no" and by_id[cid].kind == "exclude")
+            if needs_quote and not quote_in_card(quote, item.synopsis):
                 checks[cid] = Check(cid, "unknown", quote, downgraded=True)
                 downgraded += 1
                 continue

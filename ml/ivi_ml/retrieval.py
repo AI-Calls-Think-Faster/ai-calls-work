@@ -271,11 +271,15 @@ class Retriever:
         self, q: SearchQuery, k: int = 50, method: Method = "bm25", *,
         excluded_catalog_keys: Collection[CatalogKey] | None = None,
         watch_history_unavailable: bool = False,
+        apply_lexical_exclusions: bool = True,
     ) -> Retrieval:
         """`excluded_catalog_keys` — просмотренное профилем; None или пусто — истории нет.
 
         `watch_history_unavailable` — историю авторизованного профиля получить не удалось:
         выдача базовая, а трасса отличает этот случай от пустой истории.
+
+        `apply_lexical_exclusions` — эвристика для прямых вызовов отбора. Сервис поиска
+        передаёт смысловые исключения проверке по описаниям.
         """
         started = time.perf_counter()
         timings: dict[str, int] = {}
@@ -292,7 +296,7 @@ class Retriever:
         reference_keys, reference_texts = self._resolve_references(q)
         reference_indices = [self.index_of[key] for key in reference_keys]
         pool[reference_indices] = False
-        trace["excluded"] = self._excluded(q, pool)
+        trace["excluded"] = self._excluded(q, pool) if apply_lexical_exclusions else 0
         timings["filter_ms"] = round((time.perf_counter() - started) * 1000)
 
         text = semantic_text(q, reference_texts)
