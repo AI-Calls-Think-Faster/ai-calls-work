@@ -13,8 +13,8 @@ from test_search import item
 def test_season_supplies_its_own_citation_and_unknown_minutes_stay_unknown():
     words = "Сержант Доакс следит за Декстером."
     season = Passage("season", "2", words, "https://www.ivi.ru/watch/dexter/season2")
-    dexter = replace(item(1, "Декстер", "Судмедэксперт"), passages=(season,))
-    short = replace(item(1, "Кино", "Путешествие", table="compilation"),
+    dexter = replace(item(1, "Декстер", "Судмедэксперт", table="compilation"), passages=(season,))
+    short = replace(item(1, "Кино", "Путешествие"),
                     features=TitleFeatures(duration_minutes=80, based_on_true_events=True, original_title="Voyage"))
     retriever = Retriever([short, dexter])
     query = SearchQuery(intent="identify", route="semantic", filters=SearchFilters(), required_semantic=[words])

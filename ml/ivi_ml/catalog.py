@@ -95,7 +95,8 @@ class CatalogItem:
 
     def search_text(self) -> str:
         """Текст для BM25: то же плюс полное описание Иви."""
-        return " ".join((self.doc_text(), self.features.original_title or "", *self.features.actors, self.evidence_text)).strip()
+        extra = self.evidence_text if self.passages else self.description
+        return " ".join((self.doc_text(), self.features.original_title or "", *self.features.actors, extra)).strip()
 
 
 def load_catalog(rows: Iterable[CatalogRow], vocab: dict[str, Any]) -> list[CatalogItem]:
@@ -170,6 +171,8 @@ def matches(item: CatalogItem, f: SearchFilters) -> bool:
         required = getattr(f, name)
         if required is not None and getattr(item.features, name) != required:
             return False
+    if not f.actors:
+        return True
     names = [set(normalize_catalog_text(name).split()) for name in item.features.actors]
     return all(any(set(normalize_catalog_text(actor).split()) <= name for name in names) for actor in f.actors)
 

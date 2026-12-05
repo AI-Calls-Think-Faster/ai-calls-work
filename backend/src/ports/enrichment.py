@@ -1,9 +1,9 @@
 from datetime import date
-from typing import Protocol
+from typing import Literal, Protocol
 
 from ivi_ml.contracts import CatalogTable
 from ivi_ml.enrichment import TitleFeatures
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, JsonValue, PositiveInt, field_validator
 
 
 class RawRecord(BaseModel):
@@ -44,6 +44,7 @@ class DocumentRepository(Protocol):
 class FactRepository(Protocol):
     def save(self, fact: Fact) -> None: ...
 
+
 class TitleRecord(TitleFeatures):
     table: CatalogTable
     id: int
@@ -65,3 +66,12 @@ class FragmentRecord(BaseModel):
     season_number: int | None = None
     episode_number: int | None = None
     checked_at: date | None = None
+
+
+class EpisodeDurationRecord(Fact):
+    feature: Literal["duration_minutes"]
+    scope: Literal["episode"]
+    value: PositiveInt
+    season_number: int = Field(ge=0)
+    episode_number: int = Field(ge=0)
+    tvmaze_episode_id: PositiveInt

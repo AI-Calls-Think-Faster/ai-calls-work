@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ivi_ml.catalog import CatalogItem, load_catalog
+from ivi_ml.enrichment import Passage, TitleFeatures
 from ivi_ml.evidence import EvidenceChecker
 from ivi_ml.llm import LLMClient, Provider
 from ivi_ml.media import ClipEmbedder, MediaAnalyzer, WhisperClient
@@ -78,10 +79,14 @@ def get_query_parser() -> QueryParser:
     return QueryParser(build_llm(s, cache_dir=s.llm_cache_dir), parser_vocab(s))
 
 
-def with_descriptions(items: list[CatalogItem], descriptions: dict[str, str]) -> list[CatalogItem]:
-    """Полное описание Иви (обогащение) — для проверки условий и BM25. Векторы считаются
-    по `doc_text()` без него, поэтому загрузка обогащения их не инвалидирует."""
-    return [replace(it, description=descriptions[it.key]) if it.key in descriptions else it for it in items]
+def with_enrichment(
+    items: list[CatalogItem], passages: dict[str, list[Passage]], features: dict[str, TitleFeatures],
+) -> list[CatalogItem]:
+    return [
+        replace(item, passages=tuple(passages.get(item.key, ())), features=features.get(item.key, item.features))
+        if item.key in passages or item.key in features else item
+        for item in items
+    ]
 
 
 def build_search_service(
@@ -107,8 +112,7 @@ def build_search_service(
             raise CatalogEmpty("Каталог ещё не загружен")
         passages = PostgresDocumentRepository(conn).passages()
         features = PostgresTitleFeaturesRepository(conn).by_card()
-        items = [replace(it, passages=tuple(passages.get(it.key, ())), features=features.get(it.key, it.features))
-                 for it in items]
+        items = with_enrichment(items, passages, features)
         embedder = Embedder(s.embedding_model) if dense else None
         vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
     retriever = Retriever(items, embedder=embedder, vectors=vectors, evidence_passages=s.evidence_passages)
