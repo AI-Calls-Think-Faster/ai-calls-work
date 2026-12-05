@@ -9,7 +9,8 @@ pytest.importorskip("snowballstemmer")
 
 from ivi_ml.catalog import CatalogItem  # noqa: E402
 from ivi_ml.contracts import (  # noqa: E402
-    Condition, Evidence, InputContext, Interpretation, Reason, SearchFilters, SearchQuery, SearchTrace,
+    Condition, Evidence, InputContext, Interpretation, Reason, SearchFilters, SearchModels, SearchQuery,
+    SearchTimings, SearchTrace,
 )
 from ivi_ml.query_parser import ParseResult, normalize  # noqa: E402
 from ivi_ml.retrieval import Retriever  # noqa: E402
@@ -136,7 +137,8 @@ def _ts_fields(interface: str) -> set[str]:
 @pytest.mark.skipif(not FRONT_TYPES.exists(), reason="нет фронтенда рядом")
 @pytest.mark.parametrize("model, interface", [
     (Condition, "Condition"), (Interpretation, "Interpretation"), (Evidence, "Evidence"),
-    (Reason, "Reason"), (SearchTrace, "SearchTrace"),
+    (Reason, "Reason"), (SearchTrace, "SearchTrace"), (SearchTimings, "SearchTraceTimings"),
+    (SearchModels, "SearchTraceModels"),
 ])
 def test_contract_matches_frontend_types(model, interface):
     assert set(model.model_fields) == _ts_fields(interface)
@@ -159,3 +161,26 @@ def test_namesakes_by_title_get_clarification_with_options():
     assert len(out.items) == 2 and out.clarification is not None
     assert [o.label for o in out.clarification.options] == ["Небо (фильм, 2010)", "Небо (сериал, 2016)"]
     assert out.clarification.options[1].refined_query == "Найди именно сериал «Небо» 2016 года"
+
+
+def test_trace_names_parser_cache_and_retrieval_method():
+    by_rating = run({"filters": {"genres": ["Комедии"]}}).trace
+    assert by_rating.retrieval_method == "rating" and by_rating.parser_cached is True
+    assert by_rating.models.parser == "fake" and by_rating.timings_ms.filter_ms is not None
+    dumped = by_rating.model_dump()
+    # Невыполненные этапы не попадают в ответ: фронт отличает «не было» от «0 мс».
+    assert set(dumped["models"]) == {"parser"}
+    assert not {"rank_ms", "link_ms", "whisper_ms", "vision_ms"} & set(dumped["timings_ms"])
+
+    by_text = run({"required_semantic": ["бои на истребителях"]}).trace
+    assert by_text.retrieval_method == "bm25" and by_text.timings_ms.rank_ms is not None
+    assert by_text.models.embedding is None
+
+
+def test_trace_names_embedding_model_when_query_is_encoded(tmp_path):
+    from test_retrieval import FakeEmbedder
+
+    service = SearchService(FakeParser({"required_semantic": ["воздушные бои"]}),
+                            Retriever(CATALOG, embedder=FakeEmbedder(), index_dir=tmp_path))
+    trace = asyncio.run(service.search(InputContext(input_type="text", user_query="q"))).trace
+    assert trace.retrieval_method == "bm25+dense" and trace.models.embedding == "fake/bow"

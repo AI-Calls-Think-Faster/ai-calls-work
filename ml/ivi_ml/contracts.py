@@ -162,11 +162,34 @@ class TraceFilter(ContractModel):
     value: str
 
 
+def _omitted() -> Any:
+    """Необязательное поле трассы: в ответе его нет, если этап не выполнялся."""
+    return Field(default=None, exclude_if=lambda value: value is None)
+
+
 class SearchTimings(ContractModel):
     parse_ms: int | None = None
     retrieval_ms: int | None = None
+    filter_ms: int | None = _omitted()   # фильтры, история, исключения — часть retrieval_ms
     semantic_ms: int | None = None
+    rank_ms: int | None = _omitted()     # слияние списков (RRF) и сортировка — часть retrieval_ms
+    # Разбор медиа до текстового поиска: заполняет бэкенд, ML их не знает.
+    link_ms: int | None = _omitted()
+    whisper_ms: int | None = _omitted()
+    vision_ms: int | None = _omitted()
     total_ms: int
+
+
+class SearchModels(ContractModel):
+    """Какие модели реально отработали на запросе (кэш тоже считается: см. parser_cached)."""
+    parser: str
+    embedding: str | None = _omitted()   # только если запрос кодировался в вектор
+    checker: str | None = _omitted()     # проверка условий по карточкам; несколько — через запятую
+    whisper: str | None = _omitted()     # заполняет бэкенд
+    vision: str | None = _omitted()      # заполняет бэкенд
+
+
+RetrievalMethod = Literal["rating", "bm25", "dense", "bm25+dense", "none"]
 
 
 class SearchTrace(ContractModel):
@@ -177,10 +200,15 @@ class SearchTrace(ContractModel):
     semantic_conditions: list[str] = Field(default_factory=list)
     candidates_total: int
     candidates_after_filter: int
+    # Векторизация запроса + вызовы проверки условий (и из кэша). Какие модели — в `models`.
     semantic_calls: int
     watch_history_status: WatchHistoryStatus
     excluded_watched: int
     timings_ms: SearchTimings
+    models: SearchModels
+    parser_cached: bool               # разбор взят из кэша LLM, провайдер не вызывался
+    # rating — без смыслового текста; bm25 / dense / bm25+dense — какие списки слиты; none — ни одного.
+    retrieval_method: RetrievalMethod
 
 
 class SearchOutcome(ContractModel):
