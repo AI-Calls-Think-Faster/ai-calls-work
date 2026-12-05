@@ -264,25 +264,146 @@ function watchHistoryFact(
 const PARSE_DETAIL =
   'Парсер переводит фразу в структурированные условия и сверяет значения фильтров со словарём каталога.';
 
+const MEDIA_STEP_MODEL: Record<PipelineStep['kind'], string> = {
+  link: 'yt-dlp',
+  whisper: DEFAULT_WHISPER_MODEL,
+  vision: DEFAULT_VISION_MODEL,
+  llm: DEFAULT_PARSER_MODEL,
+};
+
+/** Готовый шаг разбора медиа (из этапов link/media) — как в итоговой трассе. */
+function mediaDisplayStep(step: PipelineStep): PipelineDisplayStep {
+  const fallback = step.status === 'skipped' ? 'Шаг пропущен.' : step.status === 'failed' ? 'Шаг не удался.' : 'Готово.';
+  return {
+    title: step.label,
+    model: step.label === 'Отбор кадров' ? 'CLIP' : MEDIA_STEP_MODEL[step.kind],
+    detail: step.output.trim() || fallback,
+    durationLabel: step.ms !== null ? formatMs(step.ms) : undefined,
+    tone: step.status === 'failed' ? 'warn' : 'default',
+  };
+}
+
 /**
- * Ход текстового поиска, пока ответа нет: шаги заполняются по мере прихода этапов
- * (разбор → отбор → проверка). Заголовки те же, что в итоговой трассе, — после ответа
- * её шаги встают на те же места.
+ * Разбор медиа вживую: ролик скачан (link) → кадры отобраны (frames) → речь и сцена
+ * разобраны (media). Шаг в работе помечен state, время — от предыдущего этапа.
+ */
+function buildLiveMediaSteps(
+  modality: Exclude<Modality, 'text'>,
+  progress: SearchProgress,
+  elapsedMs: number,
+): PipelineDisplayStep[] {
+  if (progress.media) return progress.media.steps.map(mediaDisplayStep);
+
+  const steps: PipelineDisplayStep[] = [];
+  let sinceMs = 0;
+  if (modality === 'link') {
+    if (!progress.link) {
+      return [
+        {
+          title: 'Скачивание ролика',
+          model: 'yt-dlp',
+          detail: 'Скачиваем ролик (до 3 минут): видеоряд уйдёт на кадры, звук — на распознавание речи…',
+          durationLabel: formatMs(elapsedMs),
+          state: 'running',
+        },
+        { title: 'Отбор кадров', model: 'CLIP', detail: 'После скачивания.', state: 'pending' },
+      ];
+    }
+    steps.push(...progress.link.steps.map(mediaDisplayStep));
+    sinceMs = progress.link.at_ms;
+  }
+
+  if (modality === 'link' || modality === 'video') {
+    if (!progress.frames) {
+      steps.push(
+        {
+          title: 'Отбор кадров',
+          model: 'CLIP',
+          detail: 'Кадр в секунду: тёмные, однотонные, смазанные и похожие отсекаются…',
+          durationLabel: formatMs(Math.max(0, elapsedMs - sinceMs)),
+          state: 'running',
+        },
+        { title: 'Речь и описание кадров', detail: 'После отбора кадров.', state: 'pending' },
+      );
+      return steps;
+    }
+    steps.push({
+      title: 'Отбор кадров',
+      model: 'CLIP',
+      detail: progress.frames.frames,
+      durationLabel: formatMs(Math.max(0, progress.frames.at_ms - sinceMs)),
+    });
+    sinceMs = progress.frames.at_ms;
+  }
+
+  steps.push(
+    modality === 'audio'
+      ? { title: 'Распознавание речи', model: DEFAULT_WHISPER_MODEL, detail: 'Переводим запись в текст…' }
+      : modality === 'image'
+        ? { title: 'Описание кадра', model: DEFAULT_VISION_MODEL, detail: 'Описываем место, эпоху, действия и предметы…' }
+        : {
+            title: 'Речь и описание кадров',
+            model: `${DEFAULT_WHISPER_MODEL} + ${DEFAULT_VISION_MODEL}`,
+            detail: 'Распознаём речь и описываем 4 самых разных кадра…',
+          },
+  );
+  steps[steps.length - 1] = {
+    ...steps[steps.length - 1],
+    durationLabel: formatMs(Math.max(0, elapsedMs - sinceMs)),
+    state: 'running',
+  };
+  return steps;
+}
+
+/**
+ * Ход поиска, пока ответа нет: шаги заполняются по мере прихода этапов
+ * (медиа → черновой отбор → разбор → отбор → проверка). Заголовки те же, что в итоговой
+ * трассе, — после ответа её шаги встают на те же места.
  */
 function buildLiveSteps(
+  modality: Modality,
   query: string,
   progress: SearchProgress,
   elapsedMs: number,
 ): PipelineDisplayStep[] {
-  const { parse, retrieval, check } = progress;
+  const { preview, parse, retrieval, check } = progress;
   const steps: PipelineDisplayStep[] = [
     {
       title: 'Вход',
-      detail: MODALITY_INPUT_LABELS.text,
+      detail: MODALITY_INPUT_LABELS[modality],
       facts: query.trim() ? [`Запрос: ${quote(query)}`] : undefined,
     },
-    { title: 'Контекст для парсера', detail: 'В LLM-парсер уходит текст запроса как есть.' },
   ];
+
+  if (modality === 'text') {
+    steps.push({ title: 'Контекст для парсера', detail: 'В LLM-парсер уходит текст запроса как есть.' });
+  } else {
+    const mediaSteps = buildLiveMediaSteps(modality, progress, elapsedMs);
+    steps.push(...mediaSteps);
+    if (mediaSteps.some((step) => step.state)) {
+      steps.push(
+        { title: 'Разбор запроса', model: DEFAULT_PARSER_MODEL, detail: 'После разбора медиа.', state: 'pending' },
+        { title: 'Отбор по каталогу', detail: 'После разбора.', state: 'pending' },
+      );
+      return steps;
+    }
+  }
+  // Медиа разобрано (или его нет) — отсюда считаем время разбора запроса.
+  const parseStartMs = progress.media?.at_ms ?? 0;
+
+  if (preview) {
+    steps.push({
+      title: 'Черновой отбор',
+      model: cleanModelList(preview.parser),
+      detail:
+        'Быстрая модель разбирает запрос вчерне, пока думает основная: её кандидаты крутятся на ленте и в выдачу не попадают.',
+      facts:
+        preview.candidates.length > 0
+          ? [`Кандидаты: ${preview.candidates.map((c) => c.title).join(', ')}.`]
+          : ['Кандидатов не нашлось.'],
+      durationLabel: formatMs(preview.parse_ms),
+    });
+  }
 
   if (!parse) {
     steps.push(
@@ -290,7 +411,7 @@ function buildLiveSteps(
         title: 'Разбор запроса',
         model: DEFAULT_PARSER_MODEL,
         detail: `${PARSE_DETAIL} Ждём ответ модели…`,
-        durationLabel: formatMs(elapsedMs),
+        durationLabel: formatMs(Math.max(0, elapsedMs - parseStartMs)),
         state: 'running',
       },
       { title: 'Выбор маршрута', model: 'правила в коде (без LLM)', detail: 'После разбора.', state: 'pending' },
@@ -641,20 +762,21 @@ export function InputPipeline({
   startedAt = null,
   onClose,
 }: InputPipelineProps) {
-  const live = loadingModality === 'text' && startedAt !== null;
+  // Все модальности идут потоком: ход виден вживую, пока нет ответа.
+  const live = loadingModality !== null && startedAt !== null;
   const now = useNow(live && isOpen);
   if (!loadingModality && !response) {
     return null;
   }
   const elapsedMs = live ? Math.max(0, now - (startedAt ?? now)) : 0;
 
-  const steps = live
-    ? buildLiveSteps(loadingQuery, progress, elapsedMs)
-    : loadingModality
-      ? LOADING_STEPS_BY_MODALITY[loadingModality]
-      : response
-        ? buildSteps(response)
-        : [];
+  const steps = loadingModality
+    ? live
+      ? buildLiveSteps(loadingModality, loadingQuery, progress, elapsedMs)
+      : LOADING_STEPS_BY_MODALITY[loadingModality]
+    : response
+      ? buildSteps(response)
+      : [];
 
   if (steps.length === 0) {
     return null;

@@ -42,10 +42,21 @@ export async function searchCatalog(
   }
 
   if (env.useMocks) {
-    return mockSearch(input, signal);
+    return mockSearch(input, signal, onStage);
   }
 
   const endpoint = MODALITIES[input.modality].endpoint;
+  // С onStage — потоковая ручка (`…/stream`, SSE): этапы приходят по мере работы,
+  // итог — тот же SearchResponse.
+  const path = onStage ? `${endpoint}/stream` : endpoint;
+  const streamOptions = {
+    optionalAuth: true,
+    onEvent: onStage
+      ? (event: { type: string }) => {
+          if (event.type === 'stage') onStage(event as unknown as SearchStage);
+        }
+      : undefined,
+  };
 
   if (input.modality === 'text') {
     if (!trimmed) {
@@ -55,24 +66,16 @@ export async function searchCatalog(
       });
     }
 
-    // С onStage — потоковая ручка: этапы приходят по мере работы, итог тот же SearchResponse.
     return authorizedRequest<SearchResponse>(
       input.profileId,
-      onStage ? `${endpoint}/stream` : endpoint,
+      path,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: trimmed }),
         signal,
       },
-      {
-        optionalAuth: true,
-        onEvent: onStage
-          ? (event) => {
-              if (event.type === 'stage') onStage(event as unknown as SearchStage);
-            }
-          : undefined,
-      },
+      streamOptions,
     );
   }
 
@@ -87,7 +90,7 @@ export async function searchCatalog(
 
     return authorizedRequest<SearchResponse>(
       input.profileId,
-      endpoint,
+      path,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -97,7 +100,7 @@ export async function searchCatalog(
         }),
         signal,
       },
-      { optionalAuth: true },
+      streamOptions,
     );
   }
 
@@ -117,12 +120,12 @@ export async function searchCatalog(
 
   return authorizedRequest<SearchResponse>(
     input.profileId,
-    endpoint,
+    path,
     {
       method: 'POST',
       body: form,
       signal,
     },
-    { optionalAuth: true },
+    streamOptions,
   );
 }

@@ -105,7 +105,13 @@ async function readEventStream<T>(
       if (event.type === 'error') {
         const status = typeof event.status === 'number' ? event.status : 500;
         const detail = typeof event.detail === 'string' ? event.detail : 'Ошибка поискового сервиса';
-        throw new ApiError('server', detail, { status, detail });
+        // Медиа-разбор шлёт свои 413/415/422 (ролик закрыт, нет звука) уже внутри потока.
+        const kind = status === 413 || status === 415 || status === 422 ? 'validation' : 'server';
+        throw new ApiError(kind, detail, {
+          status,
+          detail,
+          ...(status === 413 || status === 415 ? { field: 'file' } : {}),
+        });
       }
       onEvent(event);
     }

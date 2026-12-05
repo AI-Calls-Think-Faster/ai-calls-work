@@ -1,36 +1,84 @@
 .pipeline-toggle-row {
-  margin-top: 12px;
+  margin-top: 14px;
   margin-bottom: 4px;
 }
 
+/* Пилюля в стиле поисковика: тёмная подложка, рамка бренд-градиентом. */
 .pipeline-toggle {
+  --toggle-fill: var(--search-bg);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   max-width: 100%;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-control);
-  background: var(--bg-surface-secondary);
+  padding: 6px 14px 6px 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--toggle-fill), var(--toggle-fill)) padding-box,
+    linear-gradient(90deg, var(--search-border), var(--search-border)) border-box;
   color: var(--text-primary);
+  font-family: var(--font-body);
   font-size: 13px;
   line-height: 1.3;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
 .pipeline-toggle:hover,
-.pipeline-toggle--open {
-  border-color: var(--text-muted);
-  background: var(--bg-surface);
+.pipeline-toggle--open,
+.pipeline-toggle--live {
+  background:
+    linear-gradient(var(--toggle-fill), var(--toggle-fill)) padding-box,
+    var(--grad-brand) border-box;
 }
 
-.pipeline-toggle svg {
+.pipeline-toggle:hover {
+  --toggle-fill: var(--search-bg-hover);
+  box-shadow: 0 6px 22px var(--accent-crimson-soft);
+}
+
+.pipeline-toggle:active {
+  transform: translateY(1px);
+}
+
+.pipeline-toggle:focus-visible {
+  outline: 2px solid var(--accent-crimson);
+  outline-offset: 2px;
+}
+
+/* Пока идёт поиск, по рамке бежит блик. */
+.pipeline-toggle--live {
+  background:
+    linear-gradient(var(--toggle-fill), var(--toggle-fill)) padding-box,
+    linear-gradient(
+        90deg,
+        var(--accent-purple-start),
+        var(--accent-magenta-mid),
+        var(--accent-crimson),
+        var(--accent-magenta-mid),
+        var(--accent-purple-start)
+      )
+      0 0 / 200% 100% border-box;
+  animation: pipeline-border-run 2.4s linear infinite;
+}
+
+.pipeline-toggle--open {
+  --toggle-fill: var(--bg-surface-promo);
+}
+
+.pipeline-toggle-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
-  color: var(--text-secondary);
+  border-radius: 50%;
+  background: var(--grad-brand);
+  color: var(--text-on-accent);
 }
 
 .pipeline-toggle-title {
+  font-family: var(--font-display);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -40,12 +88,24 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.pipeline-toggle-stage {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 12px;
+}
+
+.pipeline-toggle-time {
+  flex-shrink: 0;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .pipeline-toggle-dot {
@@ -53,23 +113,53 @@
   height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--status-amber);
-  animation: pipeline-pulse 1.2s ease-in-out infinite;
+  background: var(--badge-green);
+}
+
+.pipeline-toggle--live .pipeline-toggle-dot {
+  background: var(--accent-crimson);
+  box-shadow: 0 0 0 0 var(--accent-crimson-soft);
+  animation: pipeline-pulse 1.4s ease-out infinite;
 }
 
 .pipeline-toggle-chevron {
-  transition: transform 0.15s ease;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.pipeline-toggle:hover .pipeline-toggle-chevron,
+.pipeline-toggle--open .pipeline-toggle-chevron {
+  color: var(--text-primary);
 }
 
 .pipeline-toggle--open .pipeline-toggle-chevron {
   transform: rotate(180deg);
 }
 
+@media (max-width: 560px) {
+  .pipeline-toggle {
+    gap: 8px;
+    padding-right: 10px;
+  }
+
+  .pipeline-toggle-status {
+    padding-left: 8px;
+  }
+}
+
+@keyframes pipeline-border-run {
+  to { background-position: 0 0, -200% 0; }
+}
+
 @keyframes pipeline-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  0% { box-shadow: 0 0 0 0 rgba(243, 7, 69, 0.55); }
+  100% { box-shadow: 0 0 0 7px rgba(243, 7, 69, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pipeline-toggle-dot { animation: none; }
+  .pipeline-toggle--live,
+  .pipeline-toggle--live .pipeline-toggle-dot {
+    animation: none;
+  }
 }

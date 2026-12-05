@@ -213,3 +213,47 @@ def test_progress_skips_check_stage_without_checker():
     stages = []
     run({"filters": {"genres": ["Комедии"]}}, progress=lambda stage, data: stages.append(stage))
     assert stages == ["parse", "retrieval"]
+
+
+class SlowParser(FakeParser):
+    """Основной парсер, который думает дольше превью (как DeepSeek МАИ против gpt-oss)."""
+    def __init__(self, data: dict, delay: float):
+        super().__init__(data)
+        self.delay = delay
+
+    async def parse(self, ctx: InputContext) -> ParseResult:
+        await asyncio.sleep(self.delay)
+        return await super().parse(ctx)
+
+
+class BrokenParser:
+    async def parse(self, ctx: InputContext) -> ParseResult:
+        raise RuntimeError("429")
+
+
+def run_with_preview(main, preview):
+    stages = []
+    service = SearchService(main, Retriever(CATALOG), preview_parser=preview)
+    out = asyncio.run(service.search(InputContext(input_type="text", user_query="запрос"),
+                                     progress=lambda stage, data: stages.append((stage, data))))
+    return out, stages
+
+
+def test_preview_shows_candidates_before_main_parse():
+    out, stages = run_with_preview(SlowParser({"filters": {"genres": ["Комедии"]}}, 0.2),
+                                   FakeParser({"filters": {"origin_country": ["Франция"]}}))
+    assert [s for s, _ in stages] == ["preview", "parse", "retrieval"]
+    preview = stages[0][1]
+    assert preview["parser"] == "fake" and {c["id"] for c in preview["candidates"]} == {2, 3}
+    assert set(preview["candidates"][0]) == {"table", "id", "title", "years", "poster"}
+    # выдача — по основному разбору, превью в неё не попадает
+    assert {t.id for t in out.items} == {2, 3}
+    assert {c["id"] for c in stages[2][1]["candidates"]} == {2, 3}
+
+
+def test_preview_skipped_when_late_or_broken():
+    _, stages = run_with_preview(FakeParser({"filters": {"genres": ["Комедии"]}}),
+                                 SlowParser({"filters": {"genres": ["Военные"]}}, 0.2))
+    assert [s for s, _ in stages] == ["parse", "retrieval"]
+    out, stages = run_with_preview(SlowParser({"filters": {"genres": ["Комедии"]}}, 0.05), BrokenParser())
+    assert [s for s, _ in stages] == ["parse", "retrieval"] and out.items

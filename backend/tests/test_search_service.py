@@ -44,3 +44,36 @@ def test_enrichment_description_feeds_checks_but_not_vectors():
     assert items[0].evidence_text == "Эксперт по брызгам крови из Майами."
     assert "Майами" in items[0].search_text() and items[0].doc_text() == plain[0].doc_text()
     assert items[1] is plain[1] and items[1].evidence_text == "Коротко."
+
+
+def test_progress_candidates_become_catalog_cards():
+    rows = [CatalogRow("movie", 42, "Фильм", "Описание", [2011], [], [], None, [], 7.0, None)]
+    items = load_catalog(rows, {"genres": {}})
+    parser = create_autospec(QueryParser, instance=True)
+    parser.parse.return_value = ParseResult(query=SearchQuery(filters=SearchFilters()), model="test", cached=False)
+    search = TextSearch(SearchService(parser, Retriever(items)), {("movie", 42): search_card(items[0])})
+    history = create_autospec(HistoryRepository, instance=True, spec_set=True)
+    stages = {}
+    asyncio.run(search.execute("подборка", 1, "guest", perf_counter(), None, history,
+                               lambda stage, data: stages.setdefault(stage, data)))
+    [card] = stages["retrieval"]["candidates"]
+    assert card == {"table": "movie", "id": 42, "title": "Фильм", "content_type": "film", "years": [2011],
+                    "poster": None, "ivi_rating": 7.0, "age_restriction": None}
+
+
+def test_preview_parser_only_when_faster_chain_has_keys():
+    from pydantic import SecretStr
+    from src.core.config import Settings
+    from src.services.ml import build_preview_parser
+
+    def settings(**kw):
+        return Settings.model_construct(**({"groq_api_key": SecretStr(""), "groq_api_keys": SecretStr(""),
+                                            "itmai_api_key": SecretStr("k"), "itmai_api_keys": SecretStr(""),
+                                            "llm_parser_models": "itmai:deepseek-v4.1-flash",
+                                            "llm_preview_models": "openai/gpt-oss-120b"} | kw))
+
+    assert build_preview_parser(settings(), {}) is None  # ключа Groq нет — превью не на чем
+    assert build_preview_parser(settings(groq_api_key=SecretStr("g")), {}) is not None
+    same = settings(groq_api_key=SecretStr("g"), llm_parser_models="openai/gpt-oss-120b")
+    assert build_preview_parser(same, {}) is None  # основной парсер и так быстрый
+    assert build_preview_parser(settings(groq_api_key=SecretStr("g"), llm_preview_models=""), {}) is None

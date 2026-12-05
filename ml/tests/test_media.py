@@ -174,7 +174,10 @@ def test_image_goes_through_vision_to_context():
 
     buf = io.BytesIO()
     Image.fromarray(textured((120, 90, 60), 7)).save(buf, "PNG")
-    result = asyncio.run(MediaAnalyzer(vision=Vision(), whisper=None).analyze_image(buf.getvalue(), query="что за фильм"))
+    stages = []
+    result = asyncio.run(MediaAnalyzer(vision=Vision(), whisper=None).analyze_image(
+        buf.getvalue(), query="что за фильм", progress=lambda stage, data: stages.append((stage, data))))
+    assert stages == [("media", {"steps": result.steps})]
     assert Vision.seen.startswith("data:image/jpeg;base64,")
     assert result.ctx.input_type == "image" and "Ночной город" in result.ctx.media_context
     assert result.models == {"vision": "itmai:qwen3.8-27b"} and result.steps[-1]["status"] == "done"

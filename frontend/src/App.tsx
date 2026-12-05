@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDemoPreset, isValidDemoPresetKey } from './api/mock/mockSearch';
-import type { Modality, SearchInput } from './api/types';
+import type { Modality, SearchInput, SearchResponse } from './api/types';
 import { AuthScreen } from './components/AuthScreen';
 import { Clarification } from './components/Clarification';
 import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
+import { FilmReel } from './components/FilmReel';
 import { Header } from './components/Header';
 import { AlertIcon, ChevronRightIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
@@ -12,7 +13,6 @@ import { PipelineToggle } from './components/PipelineToggle';
 import { PosterCard } from './components/PosterCard';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
-import { Skeletons } from './components/Skeletons';
 import { TopCard } from './components/TopCard';
 import { UnverifiedSection } from './components/UnverifiedSection';
 import { WatchHistoryModal } from './components/WatchHistoryModal';
@@ -20,6 +20,7 @@ import { env } from './config/env';
 import { pickNextGreeting } from './config/greetings';
 import { useDialogHistory, type SearchDialog } from './hooks/useDialogHistory';
 import { useProfile } from './hooks/useProfile';
+import { useReducedMotion } from './hooks/useReducedMotion';
 import { useSearch } from './hooks/useSearch';
 import { useTheme } from './hooks/useTheme';
 import { itemKey } from './utils/keys';
@@ -30,6 +31,9 @@ function getActiveDemoKey(): string | null {
   const demo = new URLSearchParams(window.location.search).get('demo');
   return isValidDemoPresetKey(demo) ? demo : null;
 }
+
+/** Сколько держать финал киноленты перед выдачей. */
+const REEL_FINALE_MS = 1700;
 
 export default function App() {
   const inputRef = useRef<HTMLInputElement>(null!);
@@ -48,6 +52,29 @@ export default function App() {
   const dialogs = useDialogHistory(accountKey);
   const search = useSearch();
   const demoAppliedRef = useRef(false);
+  const reducedMotion = useReducedMotion();
+
+  // Финал киноленты: ответ пришёл, но выдачу показываем через миг — чтобы было видно,
+  // какие кадры совпали, а какие вырезаны. Считаем прямо в рендере: эффект дал бы коммит
+  // без ленты, и она перемонтировалась бы с пустой плёнкой.
+  const [reelFinale, setReelFinale] = useState<SearchResponse | null>(null);
+  const [prevStatus, setPrevStatus] = useState(search.status);
+  if (prevStatus !== search.status) {
+    setPrevStatus(search.status);
+    const hadFrames = Boolean(
+      search.progress.preview?.candidates.length || search.progress.retrieval?.candidates?.length,
+    );
+    setReelFinale(
+      prevStatus === 'loading' && search.status === 'success' && search.data && hadFrames && !reducedMotion
+        ? search.data
+        : null,
+    );
+  }
+  useEffect(() => {
+    if (!reelFinale) return undefined;
+    const timer = window.setTimeout(() => setReelFinale(null), REEL_FINALE_MS);
+    return () => window.clearTimeout(timer);
+  }, [reelFinale]);
 
   useEffect(() => {
     if (demoAppliedRef.current) return;
@@ -279,6 +306,7 @@ export default function App() {
             <PipelineToggle
               isOpen={isPipelineOpen}
               isLoading={isLoading}
+              modality={search.input?.modality ?? null}
               progress={search.progress}
               startedAt={search.startedAt}
               response={isLoading ? null : data}
@@ -286,7 +314,15 @@ export default function App() {
             />
           )}
 
-          {isLoading && <Skeletons />}
+          {(isLoading || reelFinale) && (
+            <FilmReel
+              key={search.startedAt ?? 0}
+              modality={search.input?.modality ?? 'text'}
+              progress={search.progress}
+              startedAt={search.startedAt}
+              result={reelFinale}
+            />
+          )}
 
           {search.status === 'error' &&
             search.error &&
@@ -294,7 +330,7 @@ export default function App() {
               <ErrorState error={search.error} onRetry={search.retry} />
             )}
 
-          {!isLoading && data && (
+          {!isLoading && !reelFinale && data && (
             <>
               {data.trace.watch_history_status === 'unavailable' && (
                 <div className="ivi-container">
