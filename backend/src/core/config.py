@@ -133,6 +133,10 @@ class Settings(BaseSettings):
     llm_parser_models: str = (
         "openai/gpt-oss-120b,openai/gpt-oss-20b,itmai:deepseek-v4.1-flash,itmai:qwen3.8-27b"
     )
+    # Быстрый предварительный разбор для «живых кандидатов» на экране ожидания: пока основной
+    # парсер думает (~20 с у DeepSeek МАИ), gpt-oss за ~1 с даёт черновой отбор. В выдачу он не
+    # попадает. Пусто — превью выключено; без ключей нужного API звено просто пропускается.
+    llm_preview_models: str = "openai/gpt-oss-120b,openai/gpt-oss-20b"
     llm_timeout_s: PositiveFloat = 30
     llm_cache_dir: Path = BACKEND_DIR / "var" / "llm-cache"
 
@@ -189,6 +193,10 @@ class Settings(BaseSettings):
     @property
     def parser_models(self) -> tuple[str, ...]:
         return tuple(m.strip() for m in self.llm_parser_models.split(",") if m.strip())
+
+    @property
+    def preview_models(self) -> tuple[str, ...]:
+        return tuple(m.strip() for m in self.llm_preview_models.split(",") if m.strip())
 
     @property
     def vision_models(self) -> tuple[str, ...]:

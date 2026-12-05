@@ -207,6 +207,22 @@ export interface ParseStage {
   interpretation: Interpretation;
 }
 
+/** Кандидат отбора — карточка без описания: для живой ленты на экране ожидания. */
+export type CandidateCard = Pick<
+  CatalogItem,
+  'table' | 'id' | 'title' | 'years' | 'poster'
+> &
+  Partial<Pick<CatalogItem, 'content_type' | 'ivi_rating' | 'age_restriction'>>;
+
+/** Черновой отбор быстрой моделью (gpt-oss, ~1 с), пока основной разбор ещё думает. В выдачу не идёт. */
+export interface PreviewStage {
+  stage: 'preview';
+  at_ms: number;
+  parser: string;
+  parse_ms: number;
+  candidates: CandidateCard[];
+}
+
 export interface RetrievalStage {
   stage: 'retrieval';
   at_ms: number;
@@ -219,6 +235,8 @@ export interface RetrievalStage {
   excluded_watched: number;
   /** Названия ближайших кандидатов — до проверки условий. */
   top: string[];
+  /** Те же кандидаты карточками (сколько уйдёт на проверку условий). */
+  candidates?: CandidateCard[];
 }
 
 export interface CheckStage {
@@ -228,9 +246,39 @@ export interface CheckStage {
   conditions: number;
 }
 
-export type SearchStage = ParseStage | RetrievalStage | CheckStage;
+/** Этапы разбора медиа: ролик скачан, кадры отобраны, речь и сцена разобраны. */
+export interface LinkStage {
+  stage: 'link';
+  at_ms: number;
+  steps: PipelineStep[];
+}
+
+export interface FramesStage {
+  stage: 'frames';
+  at_ms: number;
+  frames: string;
+}
+
+export interface MediaStage {
+  stage: 'media';
+  at_ms: number;
+  steps: PipelineStep[];
+}
+
+export type SearchStage =
+  | PreviewStage
+  | ParseStage
+  | RetrievalStage
+  | CheckStage
+  | LinkStage
+  | FramesStage
+  | MediaStage;
 
 export interface SearchProgress {
+  link?: LinkStage;
+  frames?: FramesStage;
+  media?: MediaStage;
+  preview?: PreviewStage;
   parse?: ParseStage;
   retrieval?: RetrievalStage;
   check?: CheckStage;

@@ -5,6 +5,7 @@ import { itemKey } from '../../utils/keys';
 import { formatYears } from '../../utils/years';
 import { ApiError } from '../client';
 import type {
+  CandidateCard,
   CatalogItem,
   InputAnalysis,
   Modality,
@@ -12,6 +13,7 @@ import type {
   Route,
   SearchInput,
   SearchResponse,
+  SearchStage,
   UnverifiedItem,
   WatchHistoryStatus,
 } from '../types';
@@ -1678,19 +1680,101 @@ function resolveMockScenario(input: SearchInput, q: string): SearchResponse {
 export async function mockSearch(
   input: SearchInput,
   signal?: AbortSignal,
+  onStage?: (stage: SearchStage) => void,
 ): Promise<SearchResponse> {
   const latency =
     input.modality === 'text' ? env.mockLatencyMs : env.mockLatencyMs + 350;
-  await delayWithAbort(latency, signal);
-
   const q = input.query.trim().toLowerCase();
+  const response = /ошибка сервера|\b500\b/.test(q)
+    ? null
+    : withMockModels(resolveMockScenario(input, q));
 
-  if (/ошибка сервера|\b500\b/.test(q)) {
+  if (onStage && response) {
+    await emitMockStages(response, latency, signal, onStage);
+  } else {
+    await delayWithAbort(latency, signal);
+  }
+
+  if (!response) {
     throw new ApiError('server', 'Сервер вернул ошибку HTTP 500', {
       status: 500,
       detail: 'Simulated upstream inference error',
     });
   }
+  return response;
+}
 
-  return withMockModels(resolveMockScenario(input, q));
+function toCandidate(item: CatalogItem): CandidateCard {
+  const { table, id, title, years, poster, content_type, ivi_rating, age_restriction } = item;
+  return { table, id, title, years, poster, content_type, ivi_rating, age_restriction };
+}
+
+/**
+ * Этапы, как у потоковой ручки: черновые кандидаты (с парой лишних — их потом «вырежет»
+ * отбор), затем кандидаты основного отбора. Доли задержки повторяют живой стенд:
+ * превью через ~1 с, основной разбор ~20 с, проверка ~20 с.
+ */
+async function emitMockStages(
+  response: SearchResponse,
+  latency: number,
+  signal: AbortSignal | undefined,
+  onStage: (stage: SearchStage) => void,
+): Promise<void> {
+  const started = performance.now();
+  const at = () => Math.round(performance.now() - started);
+  const found = [...response.items, ...response.unverified_items];
+  const foundKeys = new Set(found.map(itemKey));
+  const extras = CATALOG_LIST.filter((item) => !foundKeys.has(itemKey(item)));
+  const offset = (response.request_id.length * 7) % Math.max(1, extras.length - 4);
+  const decoys = extras.slice(offset, offset + 4);
+  const trace = response.trace;
+
+  await delayWithAbort(latency * 0.08, signal);
+  onStage({
+    stage: 'preview',
+    at_ms: at(),
+    parser: 'openai/gpt-oss-120b',
+    parse_ms: at(),
+    candidates: [...found.slice(0, 3), decoys[0], ...found.slice(3), decoys[1], decoys[2]]
+      .filter(Boolean)
+      .slice(0, 8)
+      .map(toCandidate),
+  });
+
+  await delayWithAbort(latency * 0.45, signal);
+  onStage({
+    stage: 'parse',
+    at_ms: at(),
+    parse_ms: at(),
+    parser: trace.models?.parser ?? 'itmai:deepseek-v4.1-flash',
+    parser_cached: false,
+    intent: trace.intent,
+    route: trace.route,
+    route_reason: trace.route_reason,
+    search_mode: trace.intent === 'identify' ? 'identify' : 'recommend',
+    interpretation: response.interpretation,
+  });
+  onStage({
+    stage: 'retrieval',
+    at_ms: at(),
+    retrieval_ms: 4,
+    retrieval_method: trace.retrieval_method ?? 'bm25',
+    embedding: trace.models?.embedding ?? null,
+    candidates_total: trace.candidates_total ?? CATALOG_LIST.length,
+    candidates_after_filter: trace.candidates_after_filter,
+    watch_history_status: trace.watch_history_status,
+    excluded_watched: trace.excluded_watched,
+    top: found.map((item) => item.title).slice(0, 5),
+    candidates: [...found, decoys[3]].filter(Boolean).slice(0, 8).map(toCandidate),
+  });
+
+  if (trace.route !== 'filters') {
+    onStage({
+      stage: 'check',
+      at_ms: at(),
+      candidates: Math.min(8, found.length + 1),
+      conditions: trace.semantic_conditions?.length ?? 1,
+    });
+  }
+  await delayWithAbort(latency * 0.47, signal);
 }

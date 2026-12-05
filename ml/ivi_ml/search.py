@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import time
 from collections import Counter
@@ -46,11 +47,15 @@ from ivi_ml.contracts import (
 from ivi_ml.query_parser import ParseResult
 from ivi_ml.retrieval import CatalogKey, Method, Retrieval, Retriever, search_mode, tokenize
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_K = 5
 # Сколько кандидатов отбора проверять: одна пачка — один вызов LLM. У ключа МАИ один
 # параллельный запрос, вторая пачка удваивала бы ожидание (~20 → ~40 с); замер 05.12 на
 # 4 живых запросах: 8 и 16 кандидатов дали ту же выдачу.
 DEFAULT_K_CHECK = 8
+# Превью дольше этого уже не помогает: основной разбор идёт ~20 с, а gpt-oss отвечает за ~1 с.
+PREVIEW_TIMEOUT_S = 8.0
 
 TABLE_LABELS = {"movie": "Фильм", "compilation": "Сериал"}
 
@@ -487,6 +492,11 @@ class SearchService:
     # Без checker положительные условия остаются interpreted, исключения остаются непроверенными.
     checker: EvidenceChecker | None = None
     k_check: int = DEFAULT_K_CHECK
+    # Быстрый предварительный разбор (gpt-oss на Groq, ~1 с против ~20 с у DeepSeek МАИ):
+    # только для хода поиска — его кандидаты показываются, пока думает основной парсер.
+    # В выдачу не идёт; ошибка, 429 или таймаут просто оставляют экран без превью.
+    preview_parser: Parser | None = None
+    preview_timeout_s: float = PREVIEW_TIMEOUT_S
 
     def _method(self) -> Method:
         if self.method is not None:
@@ -502,7 +512,16 @@ class SearchService:
     ) -> SearchOutcome:
         started = time.perf_counter()
         k = k or self.k
-        parsed = await self.parser.parse(ctx)
+        parse_task = asyncio.ensure_future(self.parser.parse(ctx))
+        preview_task = None
+        if progress is not None and self.preview_parser is not None:
+            preview_task = asyncio.ensure_future(self._preview(
+                ctx, parse_task, progress, started, watched_keys, watch_history_unavailable))
+        try:
+            parsed = await parse_task
+        finally:
+            if preview_task is not None:
+                preview_task.cancel()
         parse_ms = round((time.perf_counter() - started) * 1000)
         interp = build_interpretation(parsed.query)
         if progress is not None:
@@ -515,7 +534,7 @@ class SearchService:
             apply_lexical_exclusions=False,
         )
         if progress is not None:
-            progress("retrieval", retrieval_progress(retrieval, len(self.retriever.items)))
+            progress("retrieval", retrieval_progress(retrieval, len(self.retriever.items), self.k_check))
         report = None
         if conditions and retrieval.hits:
             if progress is not None:
@@ -528,11 +547,37 @@ class SearchService:
             report=report, k=k,
         )
 
+    async def _preview(self, ctx: InputContext, main: asyncio.Future, progress: Progress, started: float,
+                       watched_keys: Collection[CatalogKey] | None, watch_history_unavailable: bool) -> None:
+        """Этап «preview»: кандидаты по быстрому разбору — если он успел раньше основного."""
+        try:
+            fast = await asyncio.wait_for(self.preview_parser.parse(ctx), self.preview_timeout_s)
+            retrieval = await asyncio.to_thread(
+                self.retriever.search, fast.query, self.k_check, self._method(),
+                excluded_catalog_keys=watched_keys, watch_history_unavailable=watch_history_unavailable,
+                apply_lexical_exclusions=False,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:  # noqa: BLE001 — превью необязательно, поиск идёт дальше
+            logger.info("preview skipped: %s: %s", type(error).__name__, str(error)[:200])
+            return
+        if main.done():  # основной разбор успел раньше — превью уже не нужно
+            return
+        progress("preview", {"parser": fast.model, "parse_ms": round((time.perf_counter() - started) * 1000),
+                             "candidates": candidate_cards(retrieval, self.k_check)})
+
 
 # Ход поиска по мере выполнения: этап («parse», «retrieval», «check») и то, что о нём уже известно.
 # Поля — те же, что потом придут в трассе ответа, чтобы фронт рисовал шаги одним кодом.
 Progress = Callable[[str, dict[str, Any]], None]
 PROGRESS_TOP = 5
+
+
+def candidate_cards(retrieval: Retrieval, limit: int) -> list[dict[str, Any]]:
+    """Кандидаты для экрана ожидания: ключ, название, годы, постер — по порядку отбора."""
+    return [{"table": h.item.table, "id": h.item.id, "title": h.item.title, "years": list(h.item.years),
+             "poster": h.item.poster} for h in retrieval.hits[:limit]]
 
 
 def route_reason(route: str, interp: Interpretation) -> str:
@@ -548,7 +593,7 @@ def parse_progress(parsed: ParseResult, interp: Interpretation, parse_ms: int) -
     }
 
 
-def retrieval_progress(retrieval: Retrieval, catalog_size: int) -> dict[str, Any]:
+def retrieval_progress(retrieval: Retrieval, catalog_size: int, limit: int = DEFAULT_K_CHECK) -> dict[str, Any]:
     rt = retrieval.trace
     timings = rt.get("timings_ms", {})
     return {
@@ -558,6 +603,7 @@ def retrieval_progress(retrieval: Retrieval, catalog_size: int) -> dict[str, Any
         "watch_history_status": rt.get("watch_history_status", "empty"),
         "excluded_watched": rt.get("excluded_watched", 0),
         "top": [h.item.title for h in retrieval.hits[:PROGRESS_TOP]],
+        "candidates": candidate_cards(retrieval, limit),
     }
 
 

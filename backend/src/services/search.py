@@ -47,7 +47,7 @@ class TextSearch:
                 history_unavailable = True
         outcome = await self.service.search(
             ctx, k=limit, watched_keys=watched, watch_history_unavailable=history_unavailable,
-            progress=progress,
+            progress=self._with_cards(progress),
         )
         items = [ResultItem(**(self.cards[(hit.table, hit.id)].model_dump() | hit.model_dump()))
                  for hit in outcome.items]
@@ -69,3 +69,25 @@ class TextSearch:
             items=items, unverified_items=unverified, clarification=outcome.clarification,
             empty_reason=outcome.empty_reason, trace=trace, input_analysis=analysis,
         )
+
+    def _with_cards(self, progress: Progress | None) -> Progress | None:
+        """Кандидаты отбора (стадии `preview`/`retrieval`) — карточками каталога: постер,
+        тип, рейтинг и возраст нужны экрану ожидания, а в ML-индексе их нет."""
+        if progress is None:
+            return None
+
+        def emit(stage: str, data: dict) -> None:
+            # У `check` поле `candidates` — число кандидатов на проверке, его не трогаем.
+            if isinstance(data.get("candidates"), list):
+                data = data | {"candidates": [self._candidate(c) for c in data["candidates"]]}
+            progress(stage, data)
+        return emit
+
+    def _candidate(self, raw: dict) -> dict:
+        card = self.cards.get((raw["table"], raw["id"]))
+        if card is None:
+            return raw
+        return card.model_dump(include=CANDIDATE_FIELDS)
+
+
+CANDIDATE_FIELDS = {"table", "id", "title", "content_type", "years", "poster", "ivi_rating", "age_restriction"}

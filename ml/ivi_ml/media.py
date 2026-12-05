@@ -703,7 +703,8 @@ class MediaAnalyzer:
             result.timings["link_ms"] = link_ms
             return result
 
-    async def analyze_image(self, data: bytes, *, query: str | None = None) -> MediaAnalysis:
+    async def analyze_image(self, data: bytes, *, query: str | None = None,
+                            progress: Progress | None = None) -> MediaAnalysis:
         from PIL import Image, UnidentifiedImageError
 
         try:
@@ -717,14 +718,19 @@ class MediaAnalyzer:
                                "Кадр очень тёмный или однотонный — описание может быть неточным.", None))
         scene_step, scene = await self._scene([rgb], query)
         steps.append(scene_step)
+        if progress:
+            progress("media", {"steps": steps})
         timings = {"vision_ms": scene.ms} if scene else {}
         return MediaAnalysis(self._context("image", query, None, scene), steps, self._models(None, scene), timings)
 
-    async def analyze_audio(self, path: Path, workdir: Path, *, query: str | None = None) -> MediaAnalysis:
+    async def analyze_audio(self, path: Path, workdir: Path, *, query: str | None = None,
+                            progress: Progress | None = None) -> MediaAnalysis:
         audio = await asyncio.to_thread(extract_audio, path, workdir, max_duration_s=self.max_duration_s)
         if audio is None:
             raise MediaError("Не удалось прочитать звук: файл повреждён или пуст.", status=415)
         step, tr = await self._speech(audio)
+        if progress:
+            progress("media", {"steps": [step]})
         timings = {"whisper_ms": tr.ms} if tr else {}
         return MediaAnalysis(self._context("audio", query, tr, None), [step], self._models(tr, None), timings)
 

@@ -111,4 +111,18 @@ def build_search_service(
     llm = build_llm(s, cache_dir=s.llm_cache_dir)
     check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm
     checker = EvidenceChecker(check_llm) if check else None
-    return SearchService(QueryParser(llm, vocab), retriever, checker=checker)
+    return SearchService(QueryParser(llm, vocab), retriever, checker=checker,
+                         preview_parser=build_preview_parser(s, vocab))
+
+
+def build_preview_parser(s: Settings, vocab: dict[str, Any]) -> QueryParser | None:
+    """Быстрый черновой разбор для экрана ожидания. Не нужен, если основной парсер и так
+    начинает с той же модели, или если ни у одной модели превью нет ключей."""
+    models = tuple(m for m in s.preview_models if _has_keys(s, m))
+    if not models or (s.parser_models and models[0] == s.parser_models[0]):
+        return None
+    return QueryParser(build_llm(s, models=models, cache_dir=s.llm_cache_dir), vocab)
+
+
+def _has_keys(s: Settings, model: str) -> bool:
+    return bool(s.itmai_keys if model.startswith("itmai:") else s.llm_api_keys)
