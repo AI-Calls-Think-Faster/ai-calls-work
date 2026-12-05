@@ -1,6 +1,6 @@
 import type { Reason } from '../api/types';
 import { EVIDENCE_SOURCE_LABELS } from '../config/labels';
-import { ExternalLinkIcon, InfoIcon } from './Icons';
+import { AlertIcon, CheckIcon, ExternalLinkIcon, InfoIcon } from './Icons';
 import './WhyFits.css';
 
 interface WhyFitsProps {
@@ -13,6 +13,34 @@ function isRedundantTypeReason(reason: Reason): boolean {
   const label = reason.condition_label.trim().toLowerCase();
   const id = (reason.condition_id ?? '').trim().toLowerCase();
   return label === 'тип' || id === 'f-type' || id === 'content_type';
+}
+
+/** Причина «почему тайтл показан без подтверждения» (назван или узнан моделью) — от ML. */
+const NAMED_REASON_ID = 'named';
+
+function ReasonStatus({ reason }: { reason: Reason }) {
+  if (reason.condition_id === NAMED_REASON_ID) {
+    return (
+      <span className="why-fits-status why-fits-status--unconfirmed">
+        <AlertIcon />
+        <span>без подтверждения</span>
+      </span>
+    );
+  }
+  if (reason.status === 'confirmed') {
+    return (
+      <span className="why-fits-status why-fits-status--confirmed">
+        <CheckIcon />
+        <span>подтверждено</span>
+      </span>
+    );
+  }
+  return (
+    <span className="why-fits-status why-fits-status--interpreted">
+      <InfoIcon />
+      <span>по смыслу</span>
+    </span>
+  );
 }
 
 export function WhyFits({
@@ -44,35 +72,32 @@ export function WhyFits({
               (ev) => ev.source === 'enrichment',
             );
             const hasQuotes = reason.evidence.some((ev) => Boolean(ev.quote));
+            const named = reason.condition_id === NAMED_REASON_ID;
+            // «Совпадение в описании Иви:» перед цитатой ничего не добавляет; объяснение
+            // узнанного тайтла — главное, его показываем всегда.
+            const showText = Boolean(reason.text) && (named || !hasQuotes);
 
             return (
               <li
                 key={`${reason.condition_id ?? 'reason'}-${idx}`}
-                className="why-fits-item"
+                className={`why-fits-item ${named ? 'why-fits-item--named' : ''}`.trim()}
               >
                 <div className="why-fits-row-top">
                   <span className="why-fits-condition">{reason.condition_label}</span>
-                  {reason.status === 'interpreted' && (
-                    <span className="why-fits-status why-fits-status--interpreted">
-                      <InfoIcon />
-                      <span>подходит по смыслу</span>
-                    </span>
-                  )}
+                  <ReasonStatus reason={reason} />
                 </div>
 
-                {!hasQuotes && reason.text && (
-                  <p className="why-fits-text">{reason.text}</p>
-                )}
+                {showText && <p className="why-fits-text">{reason.text}</p>}
 
                 {catalogQuotes.length > 0 && (
                   <div className="why-fits-evidences">
                     {catalogQuotes.map((ev, evIdx) => (
-                      <p
+                      <blockquote
                         key={`cat-${evIdx}-${ev.quote?.slice(0, 12)}`}
                         className="why-fits-quote"
                       >
                         «{ev.quote}»
-                      </p>
+                      </blockquote>
                     ))}
                   </div>
                 )}
@@ -113,7 +138,7 @@ export function WhyFits({
                           </div>
 
                           {ev.quote && (
-                            <p className="why-fits-quote">«{ev.quote}»</p>
+                            <blockquote className="why-fits-quote">«{ev.quote}»</blockquote>
                           )}
                         </div>
                       );

@@ -252,9 +252,13 @@ def test_named_title_is_kept_when_description_contradicts_conditions():
     llm = FakeLLM({("movie:1", "s-1"): ("no", "Лётчики-истребители ведут воздушные бои над морем")})
     out = run({"filters": {"title": "Небо"}, "required_semantic": ["айтишники"]}, llm)
     assert [t.id for t in out.items] == [1]
-    reason = next(r for r in out.items[0].reasons if r.condition_id == "s-1")
+    reason = out.items[0].reasons[0]
+    assert reason.condition_id == "named" and reason.condition_label == "Найден по названию"
     assert reason.status == "interpreted"
-    assert reason.text == "Описание Иви говорит другое — тайтл найден по названию:"
+    assert reason.text == ("Тайтл назван в запросе. Описание Иви не подтверждает: «айтишники». "
+                           "Вот что в описании сказано:")
+    assert reason.evidence[0].quote == "Лётчики-истребители ведут воздушные бои над морем"
+    assert all(r.condition_id != "s-1" for r in out.items[0].reasons)
 
 
 def test_title_recognized_from_retelling_survives_strict_no():
@@ -264,8 +268,22 @@ def test_title_recognized_from_retelling_survives_strict_no():
                "recognized_titles": ["Небо"]}, llm)
     assert [(t.table, t.id) for t in out.items] == [("movie", 1)] and out.clarification is None
     (reason,) = out.items[0].reasons
-    assert reason.text == "Описание Иви говорит другое — тайтл узнан по пересказу:"
-    assert reason.evidence[0].quote == "Лётчики-истребители ведут воздушные бои над морем"
+    assert reason.condition_id == "named" and reason.condition_label == "Узнан по деталям запроса"
+    assert reason.text == ("Модель узнала тайтл по приметам из запроса. В описании Иви этих деталей нет, "
+                           "поэтому совпадение не подтверждено: «история про подводников».")
+    # Цитата «описание говорит другое» у узнанного по пересказу только сбивает — её нет.
+    assert reason.evidence == []
+
+
+def test_recognized_title_gets_one_reason_for_all_unconfirmed_conditions_and_scene_is_named():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", "Лётчики-истребители ведут воздушные бои над морем")})
+    out = run({"intent": "identify", "required_semantic": ["лётчики", "герой по имени Докс"],
+               "scene": {"objects": ["стакан", "автомобиль"], "actions": ["стоит"]},
+               "recognized_titles": ["Небо"]}, llm)
+    reasons = out.items[0].reasons
+    assert [r.condition_id for r in reasons] == ["named", "s-1"]
+    assert reasons[0].text.endswith("не подтверждено: «герой по имени Докс», сцена из фрагмента.")
+    assert "стакан" not in " ".join(r.text + r.condition_label for r in reasons)
 
 
 def test_unrecognized_identify_title_with_no_is_still_dropped():
