@@ -19,7 +19,7 @@ import asyncio
 import re
 import time
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -498,12 +498,15 @@ class SearchService:
         watched_keys: Collection[CatalogKey] | None = None,
         watch_history_unavailable: bool = False,
         k: int | None = None,
+        progress: Progress | None = None,
     ) -> SearchOutcome:
         started = time.perf_counter()
         k = k or self.k
         parsed = await self.parser.parse(ctx)
         parse_ms = round((time.perf_counter() - started) * 1000)
         interp = build_interpretation(parsed.query)
+        if progress is not None:
+            progress("parse", parse_progress(parsed, interp, parse_ms))
         conditions = check_conditions(interp) if self.checker is not None else []
         # Отбор — счёт на CPU (BM25, кодирование запроса): не держим цикл событий.
         retrieval = await asyncio.to_thread(
@@ -511,8 +514,12 @@ class SearchService:
             excluded_catalog_keys=watched_keys, watch_history_unavailable=watch_history_unavailable,
             apply_lexical_exclusions=False,
         )
+        if progress is not None:
+            progress("retrieval", retrieval_progress(retrieval, len(self.retriever.items)))
         report = None
         if conditions and retrieval.hits:
+            if progress is not None:
+                progress("check", {"candidates": len(retrieval.hits), "conditions": len(conditions)})
             report = await self.checker.check(conditions, [h.item for h in retrieval.hits])
         return build_outcome(
             ctx, parsed, retrieval,
@@ -520,6 +527,38 @@ class SearchService:
             total_ms=round((time.perf_counter() - started) * 1000),
             report=report, k=k,
         )
+
+
+# Ход поиска по мере выполнения: этап («parse», «retrieval», «check») и то, что о нём уже известно.
+# Поля — те же, что потом придут в трассе ответа, чтобы фронт рисовал шаги одним кодом.
+Progress = Callable[[str, dict[str, Any]], None]
+PROGRESS_TOP = 5
+
+
+def route_reason(route: str, interp: Interpretation) -> str:
+    return ROUTE_REASONS[route] if has_conditions(interp) else NO_CONDITIONS_REASON
+
+
+def parse_progress(parsed: ParseResult, interp: Interpretation, parse_ms: int) -> dict[str, Any]:
+    q = parsed.query
+    return {
+        "parse_ms": parse_ms, "parser": parsed.model, "parser_cached": parsed.cached,
+        "intent": q.intent, "route": q.route, "route_reason": route_reason(q.route, interp),
+        "search_mode": search_mode(q), "interpretation": interp.model_dump(mode="json"),
+    }
+
+
+def retrieval_progress(retrieval: Retrieval, catalog_size: int) -> dict[str, Any]:
+    rt = retrieval.trace
+    timings = rt.get("timings_ms", {})
+    return {
+        "retrieval_ms": timings.get("total_ms", timings.get("filter_ms")),
+        "retrieval_method": rt.get("method", "none"), "embedding": rt.get("embedding_model"),
+        "candidates_total": catalog_size, "candidates_after_filter": rt.get("candidates_after_filter", 0),
+        "watch_history_status": rt.get("watch_history_status", "empty"),
+        "excluded_watched": rt.get("excluded_watched", 0),
+        "top": [h.item.title for h in retrieval.hits[:PROGRESS_TOP]],
+    }
 
 
 def query_text(ctx: InputContext) -> str:
@@ -624,7 +663,7 @@ def build_outcome(
     trace = SearchTrace(
         intent=q.intent,
         route=q.route,
-        route_reason=ROUTE_REASONS[q.route] if has_conditions(interp) else NO_CONDITIONS_REASON,
+        route_reason=route_reason(q.route, interp),
         filters_applied=[TraceFilter(field=c.field, label=c.label, value=c.value) for c in interp.hard_filters],
         semantic_conditions=[c.value for c in interp.semantic_conditions],
         candidates_total=catalog_size,

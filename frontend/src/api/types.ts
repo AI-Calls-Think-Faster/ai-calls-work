@@ -189,3 +189,49 @@ export interface SearchInput {
   profileId?: string | null;
   dialogContext?: string | null;
 }
+
+/**
+ * Этапы потокового поиска (`POST /api/v1/search/text/stream`, SSE): приходят по мере работы,
+ * до итогового SearchResponse. `at_ms` — от начала запроса на бэкенде.
+ */
+export interface ParseStage {
+  stage: 'parse';
+  at_ms: number;
+  parse_ms: number;
+  parser: string;
+  parser_cached: boolean;
+  intent: Intent;
+  route: Route;
+  route_reason: string;
+  search_mode: 'identify' | 'title' | 'recommend';
+  interpretation: Interpretation;
+}
+
+export interface RetrievalStage {
+  stage: 'retrieval';
+  at_ms: number;
+  retrieval_ms?: number | null;
+  retrieval_method: RetrievalMethod;
+  embedding?: string | null;
+  candidates_total: number;
+  candidates_after_filter: number;
+  watch_history_status: WatchHistoryStatus;
+  excluded_watched: number;
+  /** Названия ближайших кандидатов — до проверки условий. */
+  top: string[];
+}
+
+export interface CheckStage {
+  stage: 'check';
+  at_ms: number;
+  candidates: number;
+  conditions: number;
+}
+
+export type SearchStage = ParseStage | RetrievalStage | CheckStage;
+
+export interface SearchProgress {
+  parse?: ParseStage;
+  retrieval?: RetrievalStage;
+  check?: CheckStage;
+}

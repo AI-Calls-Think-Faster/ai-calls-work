@@ -69,7 +69,56 @@ function extractValidationInfo(detail: unknown): { message: string; field?: stri
   return { message: 'Ошибка валидации входных данных (422)' };
 }
 
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+/** Событие потокового ответа (SSE): `result` несёт итог, `error` — сбой после начала потока. */
+export type StreamEvent = { type: string } & Record<string, unknown>;
+
+/**
+ * Читает ответ `text/event-stream`: каждое событие отдаёт в `onEvent`, возвращает `data`
+ * события `result`. Ошибку, пришедшую уже внутри потока (HTTP 200), превращает в ApiError.
+ */
+async function readEventStream<T>(
+  response: Response,
+  onEvent: (event: StreamEvent) => void,
+): Promise<T> {
+  const reader = response.body?.getReader();
+  if (!reader) {
+    throw new ApiError('server', 'Браузер не поддерживает потоковый ответ.');
+  }
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    const blocks = buffer.split('\n\n');
+    buffer = done ? '' : (blocks.pop() ?? '');
+    for (const block of blocks) {
+      const data = block
+        .split('\n')
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.slice(5).trimStart())
+        .join('\n');
+      if (!data) continue;
+      const event = JSON.parse(data) as StreamEvent;
+      if (event.type === 'result') {
+        return event.data as T;
+      }
+      if (event.type === 'error') {
+        const status = typeof event.status === 'number' ? event.status : 500;
+        const detail = typeof event.detail === 'string' ? event.detail : 'Ошибка поискового сервиса';
+        throw new ApiError('server', detail, { status, detail });
+      }
+      onEvent(event);
+    }
+    if (done) break;
+  }
+  throw new ApiError('server', 'Поток поиска оборвался до результата.');
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestInit = {},
+  onEvent?: (event: StreamEvent) => void,
+): Promise<T> {
   const url = `${env.apiBaseUrl}${path}`;
 
   let response: Response;
@@ -87,6 +136,14 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   if (response.status === 204) return null as T;
+
+  if (
+    onEvent &&
+    response.ok &&
+    (response.headers.get('content-type') || '').includes('text/event-stream')
+  ) {
+    return readEventStream<T>(response, onEvent);
+  }
 
   let body: unknown = null;
   const contentType = response.headers.get('content-type') || '';

@@ -7,6 +7,7 @@ import { ErrorState } from './components/ErrorState';
 import { Header } from './components/Header';
 import { AlertIcon, ChevronRightIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
+import { PipelineToggle } from './components/PipelineToggle';
 import { PosterCard } from './components/PosterCard';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
@@ -29,9 +30,8 @@ export default function App() {
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string>(() => pickNextGreeting());
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isPipelineOpen, setIsPipelineOpen] = useState(
-    () => typeof window === 'undefined' || window.innerWidth > 1120,
-  );
+  // Ход поиска сам не открывается — только кнопкой под поисковиком.
+  const [isPipelineOpen, setIsPipelineOpen] = useState(false);
   const [isWatchHistoryOpen, setIsWatchHistoryOpen] = useState(false);
 
   const { theme, toggleTheme } = useTheme();
@@ -221,15 +221,12 @@ export default function App() {
       <div className="app-content">
         <Header
           isSidebarOpen={isSidebarOpen}
-          hasPipeline={hasPipeline}
-          isPipelineOpen={isPipelineOpen}
           theme={theme}
           activeProfile={profile.activeProfile}
           watchedCount={profile.watchedItems.length}
           notifications={profile.notifications}
           unreadCount={profile.unreadCount}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-          onTogglePipeline={() => setIsPipelineOpen((prev) => !prev)}
           onToggleTheme={toggleTheme}
           onMarkNotificationsRead={profile.markAllRead}
           onOpenWatchHistory={() => setIsWatchHistoryOpen(true)}
@@ -251,6 +248,17 @@ export default function App() {
             onLinkChange={setLinkUrl}
             onSubmit={handleSubmit}
           />
+
+          {hasPipeline && (
+            <PipelineToggle
+              isOpen={isPipelineOpen}
+              isLoading={isLoading}
+              progress={search.progress}
+              startedAt={search.startedAt}
+              response={isLoading ? null : data}
+              onToggle={() => setIsPipelineOpen((prev) => !prev)}
+            />
+          )}
 
           {isLoading && <Skeletons />}
 
@@ -343,6 +351,9 @@ export default function App() {
         isOpen={isPipelineOpen}
         response={isLoading ? null : data}
         loadingModality={loadingModality}
+        loadingQuery={search.input?.query ?? ''}
+        progress={search.progress}
+        startedAt={search.startedAt}
         onClose={() => setIsPipelineOpen(false)}
       />
 

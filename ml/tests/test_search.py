@@ -207,3 +207,9 @@ def test_recognized_titles_are_kept_only_for_identify():
     assert q.recognized_titles == ["Декстер"]
     q, notes = normalize({"recognized_titles": ["Декстер"], "required_semantic": ["маньяк"]}, load_vocab())
     assert q.recognized_titles == [] and "recognized_titles без identify → убрано" in notes
+
+
+def test_progress_skips_check_stage_without_checker():
+    stages = []
+    run({"filters": {"genres": ["Комедии"]}}, progress=lambda stage, data: stages.append(stage))
+    assert stages == ["parse", "retrieval"]

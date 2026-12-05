@@ -272,3 +272,16 @@ def test_unrecognized_identify_title_with_no_is_still_dropped():
     llm = FakeLLM({("movie:1", "s-1"): ("no", None)})
     out = run({"intent": "identify", "required_semantic": ["история"]}, llm)
     assert all(t.id != 1 for t in [*out.items, *out.unverified_items])
+
+
+def test_progress_reports_stages_in_order_before_result():
+    stages = []
+    out = run({"required_semantic": ["история про лётчиков"]},
+              FakeLLM({("movie:1", "s-1"): ("yes", "Лётчики")}),
+              progress=lambda stage, data: stages.append((stage, data)))
+    assert [s for s, _ in stages] == ["parse", "retrieval", "check"]
+    parse, retrieval, check = (d for _, d in stages)
+    assert parse["interpretation"]["semantic_conditions"][0]["value"] == "история про лётчиков"
+    assert parse["route_reason"] == out.trace.route_reason and parse["parser"] == out.trace.models.parser
+    assert retrieval["candidates_after_filter"] == out.trace.candidates_after_filter
+    assert retrieval["top"] and check == {"candidates": len(retrieval["top"]), "conditions": 1}

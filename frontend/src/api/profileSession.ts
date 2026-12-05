@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from './client';
+import { ApiError, apiRequest, type StreamEvent } from './client';
 
 interface AccessToken {
   access_token: string;
@@ -151,10 +151,11 @@ export async function authorizedRequest<T>(
   profileId: string | null | undefined,
   path: string,
   options: RequestInit = {},
-  authOptions?: { optionalAuth?: boolean },
+  authOptions?: { optionalAuth?: boolean; onEvent?: (event: StreamEvent) => void },
 ): Promise<T> {
+  const onEvent = authOptions?.onEvent;
   if (!profileId) {
-    return apiRequest<T>(path, options);
+    return apiRequest<T>(path, options, onEvent);
   }
 
   let authHeaders: Record<string, string>;
@@ -164,7 +165,7 @@ export async function authorizedRequest<T>(
     if (isAuthStatus(err)) {
       emitSessionExpired(profileId, err.status);
       if (authOptions?.optionalAuth) {
-        return apiRequest<T>(path, options);
+        return apiRequest<T>(path, options, onEvent);
       }
     }
     throw err;
@@ -174,7 +175,7 @@ export async function authorizedRequest<T>(
     return await apiRequest<T>(path, {
       ...options,
       headers: mergeHeaders(options.headers, authHeaders),
-    });
+    }, onEvent);
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 401)) {
       throw err;
@@ -186,12 +187,12 @@ export async function authorizedRequest<T>(
       return await apiRequest<T>(path, {
         ...options,
         headers: mergeHeaders(options.headers, freshAuth),
-      });
+      }, onEvent);
     } catch (retryErr) {
       if (isAuthStatus(retryErr)) {
         emitSessionExpired(profileId, retryErr.status);
         if (authOptions?.optionalAuth) {
-          return apiRequest<T>(path, options);
+          return apiRequest<T>(path, options, onEvent);
         }
       }
       throw retryErr;

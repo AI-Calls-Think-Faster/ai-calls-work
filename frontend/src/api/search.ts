@@ -4,7 +4,7 @@ import type { HealthResponse } from '../types/ivi';
 import { ApiError, apiRequest } from './client';
 import { authorizedRequest } from './profileSession';
 import { mockSearch } from './mock/mockSearch';
-import type { SearchInput, SearchResponse } from './types';
+import type { SearchInput, SearchResponse, SearchStage } from './types';
 
 export const MAX_QUERY_LENGTH = env.maxQueryLength;
 
@@ -30,6 +30,7 @@ export async function checkReady(signal?: AbortSignal): Promise<HealthResponse> 
 export async function searchCatalog(
   input: SearchInput,
   signal?: AbortSignal,
+  onStage?: (stage: SearchStage) => void,
 ): Promise<SearchResponse> {
   const trimmed = input.query.trim();
   if (trimmed.length > MAX_QUERY_LENGTH) {
@@ -54,16 +55,24 @@ export async function searchCatalog(
       });
     }
 
+    // С onStage — потоковая ручка: этапы приходят по мере работы, итог тот же SearchResponse.
     return authorizedRequest<SearchResponse>(
       input.profileId,
-      endpoint,
+      onStage ? `${endpoint}/stream` : endpoint,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: trimmed }),
         signal,
       },
-      { optionalAuth: true },
+      {
+        optionalAuth: true,
+        onEvent: onStage
+          ? (event) => {
+              if (event.type === 'stage') onStage(event as unknown as SearchStage);
+            }
+          : undefined,
+      },
     );
   }
 

@@ -99,3 +99,49 @@ def test_media_contract_and_upload_limit(settings):
             assert client.post(path, data={"query": "тест"}).status_code == 422
         assert client.post("/api/v1/search/link", json={"url": "https://example.org/video"}).status_code == 501
         assert client.post("/api/v1/search/link", json={"url": "file:///tmp/test"}).status_code == 422
+
+
+class StagedSearch:
+    """Поиск-заглушка: отдаёт этапы через progress и падает на «сбой»."""
+
+    class Response:
+        def model_dump(self, mode):
+            return {"query": "подборка"}
+
+    async def execute(self, query, limit, request_id, started, profile_id, history, progress=None):
+        progress("parse", {"parse_ms": 5})
+        if query == "сбой":
+            raise LLMUnavailable({})
+        progress("retrieval", {"top": ["А"]})
+        return self.Response()
+
+
+def stream_events(client, query):
+    import json
+    with client.stream("POST", "/api/v1/search/text/stream", json={"query": query}) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        assert response.headers["x-accel-buffering"] == "no" and response.headers["X-Request-ID"]
+        return [json.loads(line[len("data: "):]) for line in response.iter_lines() if line.startswith("data: ")]
+
+
+def test_text_stream_sends_stages_then_result_or_error():
+    from pydantic import SecretStr
+    from src.core.config import AuthSettings, Settings, SMTPSettings
+    from src.web.dependencies import get_history_repository, optional_user
+    settings = Settings(_env_file=None, smtp=SMTPSettings(_env_file=None, host="", from_email=None),
+                        auth=AuthSettings(jwt_secret=SecretStr("j" * 48), reset_code_secret=SecretStr("r" * 48)))
+    app = create_app(settings, (search_router,))
+    app.state.search = StagedSearch()
+    app.dependency_overrides[optional_user] = lambda: None
+    app.dependency_overrides[get_history_repository] = lambda: None
+    with TestClient(app) as client:
+        events = stream_events(client, "подборка")
+        assert [(e["type"], e.get("stage")) for e in events] == [
+            ("stage", "parse"), ("stage", "retrieval"), ("result", None)]
+        assert events[0]["parse_ms"] == 5 and events[0]["at_ms"] >= 0
+        assert events[1]["top"] == ["А"] and events[2]["data"] == {"query": "подборка"}
+        failed = stream_events(client, "сбой")
+        assert [e["type"] for e in failed] == ["stage", "error"] and failed[1]["status"] == 503
+        app.state.search = None
+        assert client.post("/api/v1/search/text/stream", json={"query": "я"}).status_code == 503

@@ -6,6 +6,7 @@ from typing import Protocol
 from uuid import UUID
 
 from ivi_ml.contracts import InputContext, SearchOutcome
+from ivi_ml.search import Progress
 from src.ports.errors import StorageUnavailable
 from src.ports.history import HistoryRepository
 from src.web.schemas.catalog import CatalogCard
@@ -14,7 +15,7 @@ from src.web.schemas.search import ResponseTrace, ResultItem, SearchResponse, Un
 
 class SearchEngine(Protocol):
     async def search(self, ctx: InputContext, *, k: int, watched_keys: set[tuple[str, int]] | None,
-                     watch_history_unavailable: bool) -> SearchOutcome: ...
+                     watch_history_unavailable: bool, progress: Progress | None = None) -> SearchOutcome: ...
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,8 @@ class TextSearch:
     cards: Mapping[tuple[str, int], CatalogCard]
 
     async def execute(self, query: str, limit: int, request_id: str, started: float,
-                      profile_id: UUID | None, history: HistoryRepository) -> SearchResponse:
+                      profile_id: UUID | None, history: HistoryRepository,
+                      progress: Progress | None = None) -> SearchResponse:
         watched = None
         history_unavailable = False
         if profile_id is not None:
@@ -33,7 +35,7 @@ class TextSearch:
                 history_unavailable = True
         outcome = await self.service.search(
             InputContext(input_type="text", user_query=query), k=limit,
-            watched_keys=watched, watch_history_unavailable=history_unavailable,
+            watched_keys=watched, watch_history_unavailable=history_unavailable, progress=progress,
         )
         items = [ResultItem(**(self.cards[(hit.table, hit.id)].model_dump() | hit.model_dump()))
                  for hit in outcome.items]

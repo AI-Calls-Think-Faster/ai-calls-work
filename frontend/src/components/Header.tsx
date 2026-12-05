@@ -8,7 +8,6 @@ import {
   LogOutIcon,
   MoonIcon,
   PanelLeftIcon,
-  PanelRightIcon,
   SunIcon,
   UserIcon,
 } from './Icons';
@@ -16,15 +15,12 @@ import './Header.css';
 
 interface HeaderProps {
   isSidebarOpen: boolean;
-  hasPipeline: boolean;
-  isPipelineOpen: boolean;
   theme: ThemeMode;
   activeProfile: DemoProfile | null;
   watchedCount: number;
   notifications: NotificationItem[];
   unreadCount: number;
   onToggleSidebar: () => void;
-  onTogglePipeline: () => void;
   onToggleTheme: () => void;
   onMarkNotificationsRead: () => void;
   onOpenWatchHistory: () => void;
@@ -34,15 +30,12 @@ interface HeaderProps {
 
 export function Header({
   isSidebarOpen,
-  hasPipeline,
-  isPipelineOpen,
   theme,
   activeProfile,
   watchedCount,
   notifications,
   unreadCount,
   onToggleSidebar,
-  onTogglePipeline,
   onToggleTheme,
   onMarkNotificationsRead,
   onOpenWatchHistory,
@@ -249,19 +242,6 @@ export function Header({
             >
               <UserIcon />
               <span>Войти</span>
-            </button>
-          )}
-
-          {hasPipeline && (
-            <button
-              type="button"
-              className={`ivi-icon-btn ${isPipelineOpen ? 'ivi-icon-btn--active' : ''}`}
-              onClick={onTogglePipeline}
-              aria-label={isPipelineOpen ? 'Свернуть ход поиска' : 'Открыть ход поиска'}
-              aria-expanded={isPipelineOpen}
-              title={isPipelineOpen ? 'Свернуть ход поиска' : 'Открыть ход поиска'}
-            >
-              <PanelRightIcon />
             </button>
           )}
         </div>
