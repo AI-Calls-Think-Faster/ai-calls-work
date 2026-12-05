@@ -4,6 +4,8 @@ from typing import Protocol
 from ivi_ml.contracts import CatalogTable
 from pydantic import BaseModel, ConfigDict, HttpUrl, JsonValue
 
+MOOD_VALENCE_FEATURE = "mood_valence"
+
 
 class RawRecord(BaseModel):
     content_type: CatalogTable

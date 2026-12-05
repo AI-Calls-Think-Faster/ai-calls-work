@@ -79,6 +79,29 @@ def test_hybrid_searches_only_inside_filtered_pool():
     assert all("Комедии" in h.item.genres for h in r.hits)
 
 
+def test_positive_mood_recommends_only_from_the_allowed_pool():
+    retriever = Retriever(CATALOG, mood_valence={"movie:1": 0.9, "movie:2": 0.7, "movie:6": 0.8})
+    q = query("hybrid", preferences=["позитивное настроение"], filters={"genres": ["Комедии"]})
+    result = retriever.search(q, excluded_catalog_keys={"movie:6"})
+    assert [hit.item.key for hit in result.hits] == ["movie:2"]
+
+
+def test_positive_mood_reranks_semantic_hits_without_replacing_the_topic():
+    first = CATALOG[1]
+    second = item(7, "Сайт", first.synopsis, genres=first.genres, country=first.country, years=first.years)
+    same_catalog = [first, second, CATALOG[0]]
+    q = query("semantic", required_semantic=["стартап"], preferences=["что-нибудь позитивное"])
+    baseline = Retriever(same_catalog).search(q)
+    retriever = Retriever(same_catalog, mood_valence={"movie:1": 0.95, "movie:7": 0.8})
+    result = retriever.search(q)
+    assert [hit.item.key for hit in baseline.hits] == ["movie:2", "movie:7"]
+    assert [hit.item.key for hit in result.hits] == ["movie:7", "movie:2"]
+    assert result.hits[1].score == baseline.hits[0].score
+
+    negated = q.model_copy(update={"preferences": ["не позитивное настроение"]})
+    assert retriever.search(negated).hits == Retriever(same_catalog).search(negated).hits
+
+
 def test_scene_goes_into_semantic_text():
     q = query("semantic", intent="identify",
               scene=SceneDescription(setting=["пустыня"], actions=["прыгает с поезда"]))
