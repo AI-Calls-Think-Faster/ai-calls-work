@@ -9,6 +9,7 @@ interface BannerProps {
     'id' | 'title' | 'banner_url' | 'poster' | 'years'
   >;
   compact?: boolean;
+  hideFallbackLabel?: boolean;
   children?: ReactNode;
 }
 
@@ -20,7 +21,12 @@ const BANNER_TONES = [
   'banner-cover--indigo',
 ] as const;
 
-export function Banner({ item, compact = false, children }: BannerProps) {
+export function Banner({
+  item,
+  compact = false,
+  hideFallbackLabel = false,
+  children,
+}: BannerProps) {
   const [bannerFailed, setBannerFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
 
@@ -61,9 +67,13 @@ export function Banner({ item, compact = false, children }: BannerProps) {
           className={`banner-cover ${toneClass}`}
           aria-label={`Обложка: ${item.title}`}
         >
-          <span className="banner-cover-title">{item.title}</span>
-          {!compact && yearsText && (
-            <span className="banner-cover-year">{yearsText}</span>
+          {!hideFallbackLabel && (
+            <>
+              <span className="banner-cover-title">{item.title}</span>
+              {!compact && yearsText && (
+                <span className="banner-cover-year">{yearsText}</span>
+              )}
+            </>
           )}
         </div>
       )}

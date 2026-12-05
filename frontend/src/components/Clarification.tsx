@@ -42,7 +42,6 @@ export function Clarification({
     <section className="ivi-container" aria-label="Уточняющий вопрос">
       <div className="clarify-card">
         <div className="clarify-question-row">
-          <span className="clarify-badge">Уточнение</span>
           <h3 className="clarify-question">{clarification.question}</h3>
         </div>
 

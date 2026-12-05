@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isValidDemoPresetKey } from '../api/mock/mockSearch';
 import { ApiError } from '../api/client';
 import {
   confirmPasswordReset,
@@ -87,6 +88,12 @@ function saveCustomProfile(profile: DemoProfile): void {
 function readInitialAuth(customProfile: DemoProfile | null): { mode: AuthMode; profileId: string } {
   if (typeof window === 'undefined') {
     return { mode: 'auth_screen', profileId: DEMO_PROFILES[0].id };
+  }
+  if (env.useMocks) {
+    const demo = new URLSearchParams(window.location.search).get('demo');
+    if (isValidDemoPresetKey(demo)) {
+      return { mode: 'guest', profileId: DEMO_PROFILES[0].id };
+    }
   }
   const available = customProfile ? [...DEMO_PROFILES, customProfile] : DEMO_PROFILES;
   try {

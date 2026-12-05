@@ -50,6 +50,16 @@
   margin-bottom: 34px;
 }
 
+.top3-grid--count-1 {
+  grid-template-columns: minmax(0, 620px);
+  justify-content: center;
+}
+
+.top3-grid--count-2 {
+  grid-template-columns: repeat(2, minmax(0, 520px));
+  justify-content: center;
+}
+
 .more-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -57,7 +67,9 @@
 }
 
 @media (max-width: 1120px) {
-  .top3-grid {
+  .top3-grid,
+  .top3-grid--count-1,
+  .top3-grid--count-2 {
     grid-template-columns: 1fr;
   }
 }
