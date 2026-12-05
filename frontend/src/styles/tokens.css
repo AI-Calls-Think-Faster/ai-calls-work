@@ -52,6 +52,10 @@
   --grad-brand: linear-gradient(90deg, #c546fb 0%, #d8239b 50%, #e80447 100%);
   --grad-promo: linear-gradient(135deg, #1d1426 0%, #141414 100%);
   --grad-poster-fallback: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 100%);
+  --bg-ambient:
+    radial-gradient(ellipse 46% 52% at 0% 0%, rgba(168, 12, 58, 0.34) 0%, rgba(120, 8, 42, 0.14) 36%, transparent 72%),
+    radial-gradient(ellipse 48% 54% at 100% 100%, rgba(152, 10, 52, 0.30) 0%, rgba(104, 6, 36, 0.12) 38%, transparent 72%),
+    #000000;
 
   /* Typography */
   --font-display: 'Manrope', 'Onest', system-ui, -apple-system, sans-serif;
@@ -127,6 +131,10 @@
   --grad-brand: linear-gradient(90deg, #b832ef 0%, #d8239b 50%, #f30745 100%);
   --grad-promo: linear-gradient(135deg, #fff5f8 0%, #ffffff 100%);
   --grad-poster-fallback: linear-gradient(160deg, #edf0f5 0%, #dfe4ec 100%);
+  --bg-ambient:
+    radial-gradient(ellipse 46% 52% at 0% 0%, rgba(243, 7, 69, 0.07) 0%, transparent 68%),
+    radial-gradient(ellipse 48% 54% at 100% 100%, rgba(184, 50, 239, 0.06) 0%, transparent 68%),
+    #f5f6f8;
 
   /* Shadows & Skeleton */
   --shadow-fab: 0 10px 26px rgba(243, 7, 69, 0.25);

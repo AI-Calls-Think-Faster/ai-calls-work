@@ -29,6 +29,9 @@ export default function App() {
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string>(() => pickNextGreeting());
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isPipelineOpen, setIsPipelineOpen] = useState(
+    () => typeof window === 'undefined' || window.innerWidth > 1120,
+  );
   const [isWatchHistoryOpen, setIsWatchHistoryOpen] = useState(false);
 
   const { theme, toggleTheme } = useTheme();
@@ -176,6 +179,7 @@ export default function App() {
   const isLoading = search.status === 'loading';
   const loadingModality: Modality | null =
     isLoading && search.input ? search.input.modality : null;
+  const hasPipeline = Boolean(loadingModality || data);
 
   const activeItems = data?.items ?? [];
   const topItems = activeItems.slice(0, 3);
@@ -208,6 +212,8 @@ export default function App() {
       <div className="app-content">
         <Header
           isSidebarOpen={isSidebarOpen}
+          hasPipeline={hasPipeline}
+          isPipelineOpen={isPipelineOpen}
           theme={theme}
           activeProfile={profile.activeProfile}
           profiles={profile.profiles}
@@ -216,6 +222,7 @@ export default function App() {
           notifications={profile.notifications}
           unreadCount={profile.unreadCount}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+          onTogglePipeline={() => setIsPipelineOpen((prev) => !prev)}
           onToggleTheme={toggleTheme}
           onMarkNotificationsRead={profile.markAllRead}
           onSwitchProfile={profile.switchProfile}
@@ -239,12 +246,7 @@ export default function App() {
             onSubmit={handleSubmit}
           />
 
-          {isLoading && (
-            <>
-              <InputPipeline response={null} loadingModality={loadingModality} />
-              <Skeletons />
-            </>
-          )}
+          {isLoading && <Skeletons />}
 
           {search.status === 'error' &&
             search.error &&
@@ -264,11 +266,6 @@ export default function App() {
                   </div>
                 </div>
               )}
-
-              <InputPipeline
-                response={data}
-                loadingModality={null}
-              />
 
               {data.clarification && (
                 <Clarification
@@ -335,6 +332,13 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <InputPipeline
+        isOpen={isPipelineOpen}
+        response={isLoading ? null : data}
+        loadingModality={loadingModality}
+        onClose={() => setIsPipelineOpen(false)}
+      />
 
       <WatchHistoryModal
         isOpen={isWatchHistoryOpen}

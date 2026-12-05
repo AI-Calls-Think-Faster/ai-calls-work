@@ -1,6 +1,7 @@
 .auth-screen {
   min-height: 100vh;
-  background: var(--bg-primary);
+  background: var(--bg-ambient);
+  background-attachment: fixed;
   display: flex;
   flex-direction: column;
   align-items: center;
