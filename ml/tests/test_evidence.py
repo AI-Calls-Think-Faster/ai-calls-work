@@ -113,11 +113,15 @@ def test_exclusion_found_in_card_drops_title():
     assert all(t.id != 1 for t in [*out.items, *out.unverified_items])
 
 
-def test_llm_down_falls_back_to_interpreted():
+def test_llm_down_moves_candidates_to_unverified_not_to_top():
     out = run({"required_semantic": ["история про лётчиков"]}, FakeLLM(fail=True))
-    assert out.items and out.items[0].id == 1 and out.items[0].reasons[0].status == "interpreted"
+    assert out.items == []
+    assert out.unverified_items and out.unverified_items[0].id == 1
+    assert out.unverified_items[0].reasons[0].status == "interpreted"
+    assert out.unverified_items[0].missing == ["«история про лётчиков» — проверка по описанию сейчас недоступна"]
     assert CHECK_FAILED_ASSUMPTION in out.interpretation.assumptions
-    assert out.debug["evidence"]["failed_batches"] == 2
+    assert out.empty_reason.startswith("Проверка условий по описанию сейчас недоступна")
+    assert out.debug["evidence"]["failed_batches"] == 2 and out.debug["evidence"]["unchecked"] == 3
 
 
 def test_filters_only_query_is_not_checked():

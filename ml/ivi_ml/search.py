@@ -43,8 +43,10 @@ from ivi_ml.query_parser import ParseResult
 from ivi_ml.retrieval import CatalogKey, Method, Retrieval, Retriever, tokenize
 
 DEFAULT_K = 5
-# Сколько кандидатов отбора проверять: две пачки по 8 — один-два вызова LLM на запрос.
-DEFAULT_K_CHECK = 16
+# Сколько кандидатов отбора проверять: одна пачка — один вызов LLM. У ключа МАИ один
+# параллельный запрос, вторая пачка удваивала бы ожидание (~20 → ~40 с); замер 05.12 на
+# 4 живых запросах: 8 и 16 кандидатов дали ту же выдачу.
+DEFAULT_K_CHECK = 8
 
 TABLE_LABELS = {"movie": "Фильм", "compilation": "Сериал"}
 
@@ -64,7 +66,7 @@ CHECKED_ASSUMPTION = (
 )
 PREFERENCES_ASSUMPTION = "Пожелания учтены в порядке выдачи по близости текста и по фактам не проверялись."
 CHECK_FAILED_ASSUMPTION = (
-    "Проверка условий по описанию сейчас недоступна: часть тайтлов показана по близости текста, без проверки."
+    "Проверка условий по описанию сейчас недоступна: непроверенные тайтлы показаны отдельно, без подтверждения."
 )
 
 
@@ -375,10 +377,17 @@ def build_outcome(
         for hit in retrieval.hits:
             it = hit.item
             if report is None or not report.checked(it.key):
-                unchecked += 1
                 summary, reasons = build_reasons(it, interp)
-                items.append(RankedTitle(table=it.table, id=it.id, rank=len(items) + 1,
-                                         reason=summary, reasons=reasons))
+                if report is None:  # проверки нет вовсе (checker не подключён или нечего проверять)
+                    items.append(RankedTitle(table=it.table, id=it.id, rank=len(items) + 1,
+                                             reason=summary, reasons=reasons))
+                    continue
+                # Пачка не проверена (все модели отказали): обязательное условие не подтверждено —
+                # тайтлу не место в основной выдаче.
+                unchecked += 1
+                unverified.append(UnverifiedTitle(
+                    table=it.table, id=it.id, reasons=reasons,
+                    missing=[f"«{c.text}» — проверка по описанию сейчас недоступна" for c in conditions]))
                 continue
             checks = report.verdicts[it.key]
             decision = decide(checks, conditions)
@@ -450,6 +459,8 @@ def _empty(
 ) -> str | None:
     if items or not show_items:
         return None
+    if report is not None and not report.verdicts and unverified:
+        return "Проверка условий по описанию сейчас недоступна. Ниже — тайтлы, близкие по описанию, без проверки."
     if report is not None and (rejected or unverified):
         return checked_empty_reason(interp, len(report.verdicts), len(unverified))
     return empty_reason(interp, rt)

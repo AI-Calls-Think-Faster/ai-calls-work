@@ -16,6 +16,11 @@ from src.core.config import Settings, get_settings
 from src.db import connect
 from src.web.repositories.catalog import fetch_catalog
 
+# Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
+# против 0,45 у gpt-oss-120b при точности 0,96 / 0,87), но ~20 с на пачку; gpt-oss — запасной,
+# если МАИ не ответит. На защите ключа Groq нет — его звено просто пропускается.
+CHECK_MODELS = ("itmai:deepseek-v4.1-flash", "openai/gpt-oss-120b")
+
 
 def build_llm(s: Settings, *, models: tuple[str, ...] | None = None, cache_dir: Path | None = None) -> LLMClient:
     """LLM-клиент по настройкам: основной API (Groq) и API МАИ под префиксом `itmai:`."""
@@ -47,15 +52,15 @@ def get_query_parser() -> QueryParser:
 
 def build_search_service(
     s: Settings | None = None, *, dense: bool = False, check: bool = True,
-    check_models: tuple[str, ...] | None = None,
+    check_models: tuple[str, ...] | None = CHECK_MODELS,
 ) -> SearchService:
     """Сервис поиска по каталогу из PostgreSQL. Вызывать один раз при старте (lifespan).
 
     `dense=True` — гибрид BM25 + векторы bge-m3 (нужен extra `ml`; первый запуск считает
     векторы каталога ~минуты на CPU и кладёт их в `INDEX_DIR`). Без него — только BM25.
     `check=True` — смысловые условия проверяются LLM по карточкам кандидатов (`ivi_ml/evidence.py`);
-    `check_models` — своя цепочка для проверки (по умолчанию та же, что у парсера). Замер 05.12:
-    DeepSeek МАИ точнее (полнота 0,97 против 0,38 у gpt-oss-120b), но ~20 с на пачку против ~2 с.
+    `check_models` — цепочка для проверки (по умолчанию `CHECK_MODELS`, DeepSeek МАИ первым);
+    `None` — та же цепочка, что у парсера.
     """
     s = s or get_settings()
     vocab = load_vocab()
