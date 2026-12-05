@@ -1,0 +1,30 @@
+name: Deploy dev frontend
+run-name: Deploy frontend ${{ inputs.version }} to dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact Git tag (for example v0.1.0)
+        type: string
+        required: true
+
+      connection:
+        description: Connect to dev with the installed runner or over SSH
+        type: choice
+        required: true
+        default: runner
+        options:
+          - runner
+          - ssh
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-frontend:
+    uses: ./.github/workflows/deploy-dev-container.yml
+    with:
+      container: frontend
+      version: ${{ inputs.version }}
+      connection: ${{ inputs.connection }}

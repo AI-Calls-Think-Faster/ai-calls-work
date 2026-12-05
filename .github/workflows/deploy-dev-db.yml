@@ -1,0 +1,30 @@
+name: Deploy dev db
+run-name: Deploy db ${{ inputs.version }} to dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact Git tag (for example v0.1.0)
+        type: string
+        required: true
+
+      connection:
+        description: Connect to dev with the installed runner or over SSH
+        type: choice
+        required: true
+        default: runner
+        options:
+          - runner
+          - ssh
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-db:
+    uses: ./.github/workflows/deploy-dev-container.yml
+    with:
+      container: db
+      version: ${{ inputs.version }}
+      connection: ${{ inputs.connection }}
