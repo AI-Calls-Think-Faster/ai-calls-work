@@ -1,26 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDemoPreset, isValidDemoPresetKey } from './api/mock/mockSearch';
-import type { Modality, SearchInput, SearchResponse } from './api/types';
+import type { Modality, SearchInput } from './api/types';
 import { AuthScreen } from './components/AuthScreen';
 import { Clarification } from './components/Clarification';
 import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
 import { FilmReel } from './components/FilmReel';
 import { Header } from './components/Header';
-import { AlertIcon, ChevronRightIcon } from './components/Icons';
+import { AlertIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
 import { PipelineToggle } from './components/PipelineToggle';
-import { PosterCard } from './components/PosterCard';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
 import { TopCard } from './components/TopCard';
-import { UnverifiedSection } from './components/UnverifiedSection';
+import { NoConfirmedNotice, UnverifiedCard } from './components/UnverifiedSection';
 import { WatchHistoryModal } from './components/WatchHistoryModal';
 import { env } from './config/env';
 import { pickNextGreeting } from './config/greetings';
 import { useDialogHistory, type SearchDialog } from './hooks/useDialogHistory';
 import { useProfile } from './hooks/useProfile';
-import { useReducedMotion } from './hooks/useReducedMotion';
 import { useSearch } from './hooks/useSearch';
 import { useTheme } from './hooks/useTheme';
 import { itemKey } from './utils/keys';
@@ -31,9 +29,6 @@ function getActiveDemoKey(): string | null {
   const demo = new URLSearchParams(window.location.search).get('demo');
   return isValidDemoPresetKey(demo) ? demo : null;
 }
-
-/** Сколько держать финал киноленты перед выдачей. */
-const REEL_FINALE_MS = 1700;
 
 export default function App() {
   const inputRef = useRef<HTMLInputElement>(null!);
@@ -52,29 +47,19 @@ export default function App() {
   const dialogs = useDialogHistory(accountKey);
   const search = useSearch();
   const demoAppliedRef = useRef(false);
-  const reducedMotion = useReducedMotion();
 
-  // Финал киноленты: ответ пришёл, но выдачу показываем через миг — чтобы было видно,
-  // какие кадры совпали, а какие вырезаны. Считаем прямо в рендере: эффект дал бы коммит
-  // без ленты, и она перемонтировалась бы с пустой плёнкой.
-  const [reelFinale, setReelFinale] = useState<SearchResponse | null>(null);
-  const [prevStatus, setPrevStatus] = useState(search.status);
-  if (prevStatus !== search.status) {
-    setPrevStatus(search.status);
-    const hadFrames = Boolean(
-      search.progress.preview?.candidates.length || search.progress.retrieval?.candidates?.length,
-    );
-    setReelFinale(
-      prevStatus === 'loading' && search.status === 'success' && search.data && hadFrames && !reducedMotion
-        ? search.data
-        : null,
-    );
-  }
-  useEffect(() => {
-    if (!reelFinale) return undefined;
-    const timer = window.setTimeout(() => setReelFinale(null), REEL_FINALE_MS);
-    return () => window.clearTimeout(timer);
-  }, [reelFinale]);
+  // Лента — и экран ожидания, и выдача. Живой поиск — своя лента (отыграет финал и встанет);
+  // ответ из истории — лента, которая уже стоит.
+  const reelKey =
+    search.startedAt !== null
+      ? `s${search.startedAt}`
+      : search.data
+        ? `r${search.data.request_id}`
+        : 'none';
+  const [settledReel, setSettledReel] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ reel: string; key: string } | null>(null);
+  const handleReelSettled = useCallback(() => setSettledReel(reelKey), [reelKey]);
+  const handlePick = useCallback((key: string) => setPicked({ reel: reelKey, key }), [reelKey]);
 
   useEffect(() => {
     if (demoAppliedRef.current) return;
@@ -246,15 +231,27 @@ export default function App() {
     isLoading && search.input ? search.input.modality : null;
   const hasPipeline = Boolean(loadingModality || data);
 
-  const activeItems = data?.items ?? [];
-  const topItems = activeItems.slice(0, 3);
-  const moreItems = activeItems.slice(3);
-  const unverifiedItems = data?.unverified_items ?? [];
-  const showEmpty =
-    search.status === 'success' &&
-    data !== null &&
-    activeItems.length === 0 &&
-    unverifiedItems.length === 0;
+  // Выдача — только у завершённого поиска: во время нового поиска data ещё прежняя.
+  const result = search.status === 'success' ? data : null;
+  const activeItems = result?.items ?? [];
+  const unverifiedItems = result?.unverified_items ?? [];
+  const hasResults = activeItems.length + unverifiedItems.length > 0;
+  const settled = result !== null && settledReel === reelKey;
+  const showReel = isLoading || (result !== null && (!settled || hasResults));
+  const showEmpty = settled && !hasResults;
+
+  const pickedKey = picked?.reel === reelKey ? picked.key : null;
+  const selectedVerified =
+    activeItems.find((item) => itemKey(item) === pickedKey) ??
+    (pickedKey ? undefined : activeItems[0]);
+  const selectedPartial = selectedVerified
+    ? undefined
+    : (unverifiedItems.find((item) => itemKey(item) === pickedKey) ?? unverifiedItems[0]);
+  const selectedKey = selectedVerified
+    ? itemKey(selectedVerified)
+    : selectedPartial
+      ? itemKey(selectedPartial)
+      : null;
 
   const validationError =
     search.status === 'error' && search.error?.kind === 'validation'
@@ -314,13 +311,16 @@ export default function App() {
             />
           )}
 
-          {(isLoading || reelFinale) && (
+          {showReel && (
             <FilmReel
-              key={search.startedAt ?? 0}
+              key={reelKey}
               modality={search.input?.modality ?? 'text'}
               progress={search.progress}
               startedAt={search.startedAt}
-              result={reelFinale}
+              result={result}
+              selectedKey={selectedKey}
+              onSelect={handlePick}
+              onSettled={handleReelSettled}
             />
           )}
 
@@ -330,9 +330,9 @@ export default function App() {
               <ErrorState error={search.error} onRetry={search.retry} />
             )}
 
-          {!isLoading && !reelFinale && data && (
+          {settled && result && (
             <>
-              {data.trace.watch_history_status === 'unavailable' && (
+              {result.trace.watch_history_status === 'unavailable' && (
                 <div className="ivi-container">
                   <div className="history-warning-banner" role="status">
                     <AlertIcon />
@@ -343,71 +343,28 @@ export default function App() {
                 </div>
               )}
 
-              {data.clarification && (
+              {result.clarification && (
                 <Clarification
-                  clarification={data.clarification}
-                  originalQuery={data.query}
+                  clarification={result.clarification}
+                  originalQuery={result.query}
                   isLoading={isLoading}
                   onSelectClarification={handleClarification}
                 />
               )}
 
-              {showEmpty && <EmptyState emptyReason={data.empty_reason} />}
+              {showEmpty && <EmptyState emptyReason={result.empty_reason} />}
 
-              {activeItems.length > 0 && (
-                <section className="ivi-container results-section" aria-label="Результаты поиска">
-                  <div className="ivi-section-heading">
-                    <h2 className="ivi-section-title">
-                      <span>Лучшие совпадения</span>
-                      <ChevronRightIcon
-                        width={20}
-                        height={20}
-                        className="ivi-section-chevron"
-                      />
-                    </h2>
-                  </div>
-
-                  <div
-                    className={`top3-grid ${
-                      topItems.length === 1
-                        ? 'top3-grid--count-1'
-                        : topItems.length === 2
-                          ? 'top3-grid--count-2'
-                          : ''
-                    }`.trim()}
-                  >
-                    {topItems.map((item) => (
-                      <TopCard key={itemKey(item)} item={item} />
-                    ))}
-                  </div>
-
-                  {moreItems.length > 0 && (
-                    <>
-                      <div className="ivi-section-heading">
-                        <h2 className="ivi-section-title">
-                          <span>Ещё по запросу</span>
-                          <ChevronRightIcon
-                            width={20}
-                            height={20}
-                            className="ivi-section-chevron"
-                          />
-                        </h2>
-                      </div>
-
-                      <div className="more-grid">
-                        {moreItems.map((item) => (
-                          <PosterCard key={itemKey(item)} item={item} />
-                        ))}
-                      </div>
-                    </>
+              {hasResults && (
+                <section className="ivi-container reel-detail" aria-label="Почему подходит">
+                  {activeItems.length === 0 && <NoConfirmedNotice />}
+                  {selectedVerified && (
+                    <TopCard key={itemKey(selectedVerified)} item={selectedVerified} />
+                  )}
+                  {selectedPartial && (
+                    <UnverifiedCard key={itemKey(selectedPartial)} item={selectedPartial} />
                   )}
                 </section>
               )}
-
-              <UnverifiedSection
-                items={unverifiedItems}
-                noConfirmedItems={activeItems.length === 0}
-              />
             </>
           )}
         </main>

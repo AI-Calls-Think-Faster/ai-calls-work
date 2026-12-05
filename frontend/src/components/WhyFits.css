@@ -5,7 +5,7 @@
 }
 
 .why-fits-heading {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -13,7 +13,7 @@
 }
 
 .why-fits-summary {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
   line-height: 1.45;
@@ -23,16 +23,24 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
+/* Пункты разделены линией: по одному условию на пункт, границы видны сразу. */
 .why-fits-item {
   background: transparent;
   border: none;
-  padding: 0;
+  padding: 11px 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
+}
+
+.why-fits-item + .why-fits-item {
+  border-top: 1px solid var(--border-control);
+}
+
+.why-fits-item:last-child {
+  padding-bottom: 0;
 }
 
 .why-fits-row-top {
@@ -44,14 +52,16 @@
 }
 
 .why-fits-condition {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
+  line-height: 1.35;
   color: var(--text-primary);
 }
 
 .why-fits-status {
-  font-size: 11px;
-  font-weight: 600;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -65,15 +75,19 @@
   color: var(--text-secondary);
 }
 
+.why-fits-status--unconfirmed {
+  color: var(--status-amber);
+}
+
 .why-fits-status svg {
   width: 13px;
   height: 13px;
 }
 
 .why-fits-text {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--text-secondary);
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .why-fits-evidences {
@@ -139,8 +153,12 @@
   color: var(--text-secondary);
 }
 
+/* Цитата из описания Иви — с полосой, чтобы было видно, где слова каталога. */
 .why-fits-quote {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.42;
+  margin: 0;
+  border-left: 2px solid var(--accent-crimson);
+  padding: 1px 0 1px 10px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
 }

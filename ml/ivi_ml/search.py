@@ -313,22 +313,45 @@ def _condition_phrase(c: CheckCondition) -> str:
     return f"отсутствие {quoted}" if c.kind == "exclude" else quoted
 
 
+def shown_condition(c: Condition) -> str:
+    """Как условие показать человеку. Сцена из фрагмента — перечень предметов и действий для
+    проверки моделью, а человеку он ничего не объясняет: её называем сценой."""
+    return c.label if c.field == "scene" else c.value
+
+
 def missing_text(c: Condition) -> str:
+    if c.field == "scene":
+        return "Сцену из фрагмента описание Иви не подтверждает"
     return f"«{c.value}» — в описании Иви об этом ничего нет"
 
 
-NAMED_BY_TITLE = "тайтл найден по названию"
-NAMED_BY_RETELLING = "тайтл узнан по пересказу"
+NAMED_BY_TITLE = "title"
+NAMED_BY_RETELLING = "retelling"
+# condition_id причины «почему тайтл показан без подтверждения» — фронт рисует её отдельно.
+NAMED_REASON_ID = "named"
 
 
-def _named_reason(item: CatalogItem, c: Condition, check: Check | None, named: str) -> Reason:
-    """Тайтл назван или узнан, а условие из запроса описание не подтвердило — так и пишем."""
-    if check is not None and check.verdict == "no" and check.quote and not check.downgraded:
-        return Reason(condition_id=c.id, condition_label=c.value, status="interpreted",
-                      text=f"Описание Иви говорит другое — {named}:",
-                      evidence=[_catalog_evidence(item, check.quote)])
-    return Reason(condition_id=c.id, condition_label=c.value, status="interpreted",
-                  text=f"В описании Иви этого нет — {named}.")
+def _named_reason(item: CatalogItem, unconfirmed: list[tuple[Condition, Check | None]], named: str) -> Reason:
+    """Одна причина вместо пометки под каждым условием: откуда тайтл и чего описание не подтвердило.
+
+    Противоречие из описания показываем, только когда тайтл назван по имени: тогда расхождение
+    с запросом — полезная новость. Узнанный по пересказу тайтл ставит модель, а пересказ часто
+    неточен («Докс» при «Декстере Моргане» в описании) — цитата «описание говорит другое» там
+    только сбивает.
+    """
+    details = ", ".join(
+        "сцена из фрагмента" if c.field == "scene" else f"«{c.value}»" for c, _ in unconfirmed)
+    if named == NAMED_BY_TITLE:
+        contra = [ch.quote for _, ch in unconfirmed
+                  if ch is not None and ch.verdict == "no" and ch.quote and not ch.downgraded]
+        text = f"Тайтл назван в запросе. Описание Иви не подтверждает: {details}."
+        if contra:
+            text += " Вот что в описании сказано:"
+        return Reason(condition_id=NAMED_REASON_ID, condition_label="Найден по названию", status="interpreted",
+                      text=text, evidence=[_catalog_evidence(item, q) for q in dict.fromkeys(contra)])
+    return Reason(condition_id=NAMED_REASON_ID, condition_label="Узнан по деталям запроса", status="interpreted",
+                  text=("Модель узнала тайтл по приметам из запроса. В описании Иви этих деталей нет, "
+                        f"поэтому совпадение не подтверждено: {details}."))
 
 
 def build_checked_reasons(
@@ -348,20 +371,23 @@ def build_checked_reasons(
     pref_reasons = [r for r in reasons[len(interp.hard_filters):] if r.evidence]
     reasons = reasons[:len(interp.hard_filters)]
 
-    summary, missing = None, []
+    summary, missing, unconfirmed = None, [], []
     for c in interp.semantic_conditions:
         check = checks.get(c.id)
         if check is not None and check.verdict == "yes":
             summary = summary or check.quote
             reasons.append(Reason(
-                condition_id=c.id, condition_label=c.value, status="confirmed",
+                condition_id=c.id, condition_label=shown_condition(c), status="confirmed",
                 text="Совпадение в описании Иви:",
                 evidence=[_catalog_evidence(item, check.quote)],
             ))
         elif named:
-            reasons.append(_named_reason(item, c, check, named))
+            unconfirmed.append((c, check))
         else:
             missing.append(missing_text(c))
+    if unconfirmed:
+        # Главное объяснение, почему тайтл в выдаче, — первым.
+        reasons.insert(0, _named_reason(item, unconfirmed, named))
     for c in interp.excluded:
         check = checks.get(c.id)
         if check is not None and check.verdict == "no" and check.quote:
@@ -457,7 +483,7 @@ def checked_empty_reason(interp: Interpretation, checked: int, unverified: int) 
     if unverified:
         return ("Ни у одного тайтла описание Иви не подтверждает все условия. "
                 "Ниже — тайтлы, где описание не позволяет это проверить.")
-    required = ", ".join(f"«{c.value}»" for c in interp.semantic_conditions)
+    required = ", ".join(f"«{shown_condition(c)}»" for c in interp.semantic_conditions)
     excluded = ", ".join(f"«{c.value}»" for c in interp.excluded)
     if required and excluded:
         why = f"ни у одного не подтверждает {required} без упоминания исключённого {excluded}"
