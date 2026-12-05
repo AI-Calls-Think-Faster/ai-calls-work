@@ -2,7 +2,7 @@ import { env } from '../config/env';
 import { authorizedRequest } from './profileSession';
 import { itemKey } from '../utils/keys';
 import { apiRequest } from './client';
-import { CATALOG_LIST, CATALOG_POOL } from './mock/fixtures';
+import { CATALOG_LIST } from './mock/fixtures';
 import type {
   CatalogItem,
   CatalogTable,
@@ -28,19 +28,7 @@ function readMockHistoryStore(): StoredHistoryMap {
     // Ignore storage read errors
   }
 
-  const seeded: StoredHistoryMap = {
-    'profile-a': [
-      {
-        ...CATALOG_POOL.brother1997,
-        added_at: '2026-12-05T09:10:00.000Z',
-      },
-      {
-        ...CATALOG_POOL.intouchables2011,
-        added_at: '2026-12-04T19:30:00.000Z',
-      },
-    ],
-    'profile-b': [],
-  };
+  const seeded: StoredHistoryMap = {};
 
   try {
     window.localStorage.setItem(WATCH_HISTORY_STORAGE_KEY, JSON.stringify(seeded));

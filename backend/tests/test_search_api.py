@@ -93,9 +93,119 @@ def test_media_contract_and_upload_limit(settings):
         for modality, mime in (("image", "image/png"), ("audio", "audio/webm"),
                                ("audio", "audio/mp4"), ("video", "video/mp4")):
             path = "/api/v1/search/" + modality
-            assert client.post(path, files={"file": ("sample", b"sample", mime)}).status_code == 501
+            # без каталога (lifespan не запущен) разбор не начинается
+            assert client.post(path, files={"file": ("sample", b"sample", mime)}).status_code == 503
             assert client.post(path, files={"file": ("sample", b"x" * 17, mime)}).status_code == 413
             assert client.post(path, files={"file": ("sample", b"x" * 70000, mime)}).status_code == 413
             assert client.post(path, data={"query": "тест"}).status_code == 422
-        assert client.post("/api/v1/search/link", json={"url": "https://example.org/video"}).status_code == 501
+        assert client.post("/api/v1/search/link", json={"url": "https://example.org/video"}).status_code == 503
         assert client.post("/api/v1/search/link", json={"url": "file:///tmp/test"}).status_code == 422
+
+
+class StagedSearch:
+    """Поиск-заглушка: отдаёт этапы через progress и падает на «сбой»."""
+
+    class Response:
+        def model_dump(self, mode):
+            return {"query": "подборка"}
+
+    async def execute(self, query, limit, request_id, started, profile_id, history, progress=None):
+        progress("parse", {"parse_ms": 5})
+        if query == "сбой":
+            raise LLMUnavailable({})
+        progress("retrieval", {"top": ["А"]})
+        return self.Response()
+
+
+def stream_events(client, query):
+    import json
+    with client.stream("POST", "/api/v1/search/text/stream", json={"query": query}) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        assert response.headers["x-accel-buffering"] == "no" and response.headers["X-Request-ID"]
+        return [json.loads(line[len("data: "):]) for line in response.iter_lines() if line.startswith("data: ")]
+
+
+def test_text_stream_sends_stages_then_result_or_error():
+    from pydantic import SecretStr
+    from src.core.config import AuthSettings, Settings, SMTPSettings
+    from src.web.dependencies import get_history_repository, optional_user
+    settings = Settings(_env_file=None, smtp=SMTPSettings(_env_file=None, host="", from_email=None),
+                        auth=AuthSettings(jwt_secret=SecretStr("j" * 48), reset_code_secret=SecretStr("r" * 48)))
+    app = create_app(settings, (search_router,))
+    app.state.search = StagedSearch()
+    app.dependency_overrides[optional_user] = lambda: None
+    app.dependency_overrides[get_history_repository] = lambda: None
+    with TestClient(app) as client:
+        events = stream_events(client, "подборка")
+        assert [(e["type"], e.get("stage")) for e in events] == [
+            ("stage", "parse"), ("stage", "retrieval"), ("result", None)]
+        assert events[0]["parse_ms"] == 5 and events[0]["at_ms"] >= 0
+        assert events[1]["top"] == ["А"] and events[2]["data"] == {"query": "подборка"}
+        failed = stream_events(client, "сбой")
+        assert [e["type"] for e in failed] == ["stage", "error"] and failed[1]["status"] == 503
+        app.state.search = None
+        assert client.post("/api/v1/search/text/stream", json={"query": "я"}).status_code == 503
+
+
+class MediaSearch:
+    """Поиск-заглушка для медиа: запоминает контекст, отдаёт минимальный ответ."""
+    ctx = None
+
+    async def execute_context(self, ctx, limit, request_id, started, profile_id, history, progress=None, *,
+                              media=None, shown_query=None):
+        from fastapi.responses import JSONResponse  # готовый Response FastAPI не валидирует
+        MediaSearch.ctx = ctx
+        return JSONResponse({"query": shown_query, "input_analysis": {"modality": ctx.input_type, "steps": media.steps}})
+
+
+class FakeMedia:
+    def __init__(self):
+        from ivi_ml.contracts import InputContext
+        from ivi_ml.media import MediaAnalysis, MediaError
+        self.make = lambda kind, **kw: MediaAnalysis(
+            InputContext(input_type=kind, **kw), [{"kind": "vision", "label": "x", "status": "done",
+                                                   "output": "o", "ms": 1}], {}, {})
+        self.error = MediaError
+
+    async def analyze_link(self, url, *, query=None, progress=None):
+        if "closed" in url:
+            raise self.error("Ролик закрыт или требует входа.")
+        return self.make("link", media_context="Описание кадров: лаборатория", user_query=query)
+
+    async def analyze_image(self, data, *, query=None):
+        return self.make("image", media_context="кадр " + str(len(data)))
+
+    async def analyze_video(self, path, workdir, *, query=None):
+        assert path.read_bytes() == b"video-bytes"
+        return self.make("video", extracted_text="Меня зовут Декстер")
+
+    async def analyze_audio(self, path, workdir, *, query=None):
+        return self.make("audio", extracted_text="голос")
+
+
+def test_media_endpoints_build_context_and_report_errors():
+    from pydantic import SecretStr
+    from src.core.config import AuthSettings, Settings, SMTPSettings
+    from src.web.dependencies import get_history_repository, optional_user
+    settings = Settings(_env_file=None, smtp=SMTPSettings(_env_file=None, host="", from_email=None),
+                        auth=AuthSettings(jwt_secret=SecretStr("j" * 48), reset_code_secret=SecretStr("r" * 48)))
+    app = create_app(settings, (search_router,))
+    app.state.search = MediaSearch()
+    app.state.media = FakeMedia()
+    app.dependency_overrides[optional_user] = lambda: None
+    app.dependency_overrides[get_history_repository] = lambda: None
+    with TestClient(app) as client:
+        link = client.post("/api/v1/search/link", json={"url": "https://vk.com/clip-1_2"})
+        assert link.status_code == 200, link.text
+        assert link.json()["query"] == "https://vk.com/clip-1_2"
+        assert MediaSearch.ctx.input_type == "link" and "лаборатория" in MediaSearch.ctx.media_context
+        closed = client.post("/api/v1/search/link", json={"url": "https://vk.com/closed"})
+        assert closed.status_code == 422 and "закрыт" in closed.json()["detail"]
+        video = client.post("/api/v1/search/video", files={"file": ("v.mp4", b"video-bytes", "video/mp4")},
+                            data={"query": "что за сериал"})
+        assert video.status_code == 200 and video.json()["query"] == "что за сериал"
+        assert MediaSearch.ctx.extracted_text == "Меня зовут Декстер"
+        image = client.post("/api/v1/search/image", files={"file": ("i.png", b"png", "image/png")})
+        assert image.status_code == 200 and MediaSearch.ctx.media_context == "кадр 3"
+        assert client.post("/api/v1/search/image", files={"file": ("i.txt", b"t", "text/plain")}).status_code == 415

@@ -246,3 +246,32 @@
     width: 100%;
   }
 }
+
+.pipeline-step--pending {
+  opacity: 0.45;
+}
+
+.pipeline-step--running .pipeline-step-title::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--status-amber);
+  vertical-align: middle;
+  animation: pipeline-pulse 1.2s ease-in-out infinite;
+}
+
+.pipeline-step--running .pipeline-step-time {
+  color: var(--status-amber);
+}
+
+@keyframes pipeline-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-step--running .pipeline-step-title::after { animation: none; }
+}

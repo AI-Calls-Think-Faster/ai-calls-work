@@ -184,3 +184,32 @@ def test_trace_names_embedding_model_when_query_is_encoded(tmp_path):
                             Retriever(CATALOG, embedder=FakeEmbedder(), index_dir=tmp_path))
     trace = asyncio.run(service.search(InputContext(input_type="text", user_query="q"))).trace
     assert trace.retrieval_method == "bm25+dense" and trace.models.embedding == "fake/bow"
+
+
+def test_named_title_of_other_type_is_found_and_mismatch_is_shown():
+    # «Фильм „Сеул“», а в каталоге сериал: тайтл тот же, расхождение видно, а не скрыто.
+    out = run({"filters": {"title": "Сеул", "content_type": "movie"}}, "фильм Сеул")
+    assert [(t.table, t.id) for t in out.items] == [("compilation", 4)]
+    by_field = {r.condition_id: r for r in out.items[0].reasons}
+    assert by_field["f-content_type"].status == "interpreted"
+    assert by_field["f-content_type"].text == "В запросе: фильм, в каталоге: сериал."
+    assert by_field["f-title"].status == "confirmed"
+
+
+def test_recognized_title_is_first_candidate_even_against_filters():
+    out = run({"intent": "identify", "filters": {"content_type": "compilation"},
+               "required_semantic": ["лётчики"], "recognized_titles": ["«Небо»"]})
+    assert (out.items[0].table, out.items[0].id) == ("movie", 1)
+
+
+def test_recognized_titles_are_kept_only_for_identify():
+    q, _ = normalize({"intent": "identify", "recognized_titles": ["«Декстер»", "Декстер", " "]}, load_vocab())
+    assert q.recognized_titles == ["Декстер"]
+    q, notes = normalize({"recognized_titles": ["Декстер"], "required_semantic": ["маньяк"]}, load_vocab())
+    assert q.recognized_titles == [] and "recognized_titles без identify → убрано" in notes
+
+
+def test_progress_skips_check_stage_without_checker():
+    stages = []
+    run({"filters": {"genres": ["Комедии"]}}, progress=lambda stage, data: stages.append(stage))
+    assert stages == ["parse", "retrieval"]

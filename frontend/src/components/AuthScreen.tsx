@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import type { DemoProfile } from '../api/types';
 import { env } from '../config/env';
 import type { ThemeMode } from '../hooks/useTheme';
-import { ChevronRightIcon, MoonIcon, SunIcon, UserIcon } from './Icons';
+import { MoonIcon, SunIcon, UserIcon } from './Icons';
 import { TeamBadge } from './TeamBadge';
 import './AuthScreen.css';
 
@@ -10,13 +9,10 @@ type AuthTab = 'login' | 'register' | 'forgot';
 type ForgotStep = 'email' | 'code' | 'password';
 
 interface AuthScreenProps {
-  profiles: DemoProfile[];
-  profileCounts: Record<string, number>;
   authNotice: string | null;
   theme: ThemeMode;
   onToggleTheme: () => void;
   onClearNotice: () => void;
-  onSelectProfile: (profileId: string) => Promise<{ ok: boolean; error?: string }>;
   onLoginWithCredentials: (
     login: string,
     password: string,
@@ -40,13 +36,10 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({
-  profiles,
-  profileCounts,
   authNotice,
   theme,
   onToggleTheme,
   onClearNotice,
-  onSelectProfile,
   onLoginWithCredentials,
   onRegisterWithCredentials,
   onRequestResetCode,
@@ -187,19 +180,6 @@ export function AuthScreen({
     }
   };
 
-  const handleSelectDemo = async (profileId: string) => {
-    resetMessages();
-    setSubmitting(true);
-    try {
-      const res = await onSelectProfile(profileId);
-      if (!res.ok) {
-        setError(res.error ?? 'Не удалось войти в профиль.');
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const headingTitle =
     tab === 'register'
       ? 'Регистрация'
@@ -284,7 +264,7 @@ export function AuthScreen({
           <form className="auth-form" onSubmit={handleLoginSubmit} noValidate>
             <div className="auth-field">
               <label htmlFor="auth-login-input" className="auth-field-label">
-                {env.useMocks ? 'Email или демо-логин' : 'Email'}
+                {env.useMocks ? 'Email или логин' : 'Email'}
               </label>
               <input
                 id="auth-login-input"
@@ -293,7 +273,7 @@ export function AuthScreen({
                 value={login}
                 autoComplete="username"
                 placeholder={
-                  env.useMocks ? 'Например, anna или viewer@example.com' : 'viewer@example.com'
+                  'viewer@example.com'
                 }
                 onChange={(e) => {
                   resetMessages();
@@ -541,45 +521,6 @@ export function AuthScreen({
           </form>
         )}
 
-        {profiles.length > 0 && (
-          <>
-            <div className="auth-divider">
-              <span>или быстрый вход</span>
-            </div>
-
-            <div className="auth-profiles-grid">
-              {profiles.map((profile) => {
-                const count = profileCounts[profile.id] ?? 0;
-                return (
-                  <button
-                    key={profile.id}
-                    type="button"
-                    className="auth-profile-card"
-                    disabled={submitting}
-                    onClick={() => void handleSelectDemo(profile.id)}
-                  >
-                    <span
-                      className="auth-profile-avatar"
-                      style={{ background: profile.accent }}
-                      aria-hidden="true"
-                    >
-                      {profile.initial}
-                    </span>
-
-                    <span className="auth-profile-meta">
-                      <span className="auth-profile-name">{profile.name}</span>
-                      <span className="auth-profile-sub">
-                        В истории просмотров: {count}
-                      </span>
-                    </span>
-
-                    <ChevronRightIcon className="auth-profile-arrow" />
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
 
         <button
           type="button"

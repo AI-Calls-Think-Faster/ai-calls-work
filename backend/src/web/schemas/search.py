@@ -48,6 +48,9 @@ class PipelineStep(BaseSchemaModel):
 class InputAnalysis(BaseSchemaModel):
     modality: Literal["text", "image", "audio", "video", "link"]
     steps: list[PipelineStep]
+    # Что ушло в парсер: речь из Whisper и описание кадров моделью зрения.
+    extracted_text: str | None = None
+    media_context: str | None = None
 
 
 class ResponseTimings(SearchTimings):

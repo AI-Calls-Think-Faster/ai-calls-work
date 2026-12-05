@@ -3,13 +3,15 @@
 ML не читает `Settings` сам: ключи, адреса и пути передаются отсюда явно.
 """
 import json
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from ivi_ml.catalog import load_catalog
+from ivi_ml.catalog import CatalogItem, load_catalog
 from ivi_ml.evidence import EvidenceChecker
 from ivi_ml.llm import LLMClient, Provider
+from ivi_ml.media import ClipEmbedder, MediaAnalyzer, WhisperClient
 from ivi_ml.query_parser import QueryParser
 from ivi_ml.retrieval import Embedder, Retriever
 from ivi_ml.search import SearchService
@@ -18,6 +20,7 @@ from src.core.config import Settings, get_settings
 from src.db import connect
 from src.services.embeddings import catalog_vectors
 from src.web.repositories.catalog import PostgresCatalogRepository
+from src.web.repositories.documents import PostgresDocumentRepository
 from src.web.repositories.embeddings import PostgresEmbeddingRepository
 
 # Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
@@ -48,6 +51,16 @@ def build_llm(s: Settings, *, models: tuple[str, ...] | None = None, cache_dir: 
     )
 
 
+def build_media_analyzer(s: Settings) -> MediaAnalyzer:
+    """Разбор медиа: модель зрения — та же ротация ключей, что у парсера; Whisper — основной API;
+    CLIP — локально на CPU. Без кэша: ответ на картинку не повторяется дословно."""
+    vision = build_llm(s, models=s.vision_models) if s.vision_models else None
+    whisper = WhisperClient(base_url=s.llm_base_url, api_keys=s.llm_api_keys, model=s.media_whisper_model)
+    embedder = ClipEmbedder(s.media_clip_path) if s.media_clip_enabled else None
+    return MediaAnalyzer(vision=vision, whisper=whisper, embedder=embedder,
+                         max_duration_s=s.media_max_duration_s, cookies=s.media_ytdlp_cookies)
+
+
 class CatalogEmpty(RuntimeError):
     pass
 
@@ -62,6 +75,12 @@ def parser_vocab(settings: Settings) -> dict[str, Any]:
 def get_query_parser() -> QueryParser:
     s = get_settings()
     return QueryParser(build_llm(s, cache_dir=s.llm_cache_dir), parser_vocab(s))
+
+
+def with_descriptions(items: list[CatalogItem], descriptions: dict[str, str]) -> list[CatalogItem]:
+    """Полное описание Иви (обогащение) — для проверки условий и BM25. Векторы считаются
+    по `doc_text()` без него, поэтому загрузка обогащения их не инвалидирует."""
+    return [replace(it, description=descriptions[it.key]) if it.key in descriptions else it for it in items]
 
 
 def build_search_service(
@@ -85,6 +104,7 @@ def build_search_service(
         items = load_catalog(PostgresCatalogRepository(conn).fetch_all(), vocab)
         if not items:
             raise CatalogEmpty("Каталог ещё не загружен")
+        items = with_descriptions(items, PostgresDocumentRepository(conn).descriptions())
         embedder = Embedder(s.embedding_model) if dense else None
         vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
     retriever = Retriever(items, embedder=embedder, vectors=vectors)

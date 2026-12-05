@@ -9,7 +9,12 @@ dependencies = [
     "email-validator",
     "fastapi",
     "httpx",
+    # ffmpeg статической сборкой из колеса: кадры и звук без apt в образе.
+    "imageio-ffmpeg",
     "ivi-ml",
+    # CLIP-векторы кадров на CPU.
+    "onnxruntime",
+    "pillow",
     "psycopg[binary]>=3.2",
     "pwdlib[argon2]",
     "pyjwt>=2.10,<3",
@@ -18,6 +23,8 @@ dependencies = [
     "python-multipart",
     "pyyaml",
     "uvicorn",
+    # Ролики TikTok / YouTube / VK по ссылке. Площадки меняются — обновлять перед демо.
+    "yt-dlp[default,deno]",
 ]
 
 [project.optional-dependencies]

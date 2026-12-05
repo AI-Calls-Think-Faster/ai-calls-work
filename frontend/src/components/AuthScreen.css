@@ -217,98 +217,17 @@
   cursor: wait;
 }
 
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-muted);
-  font-size: 12px;
-  margin: 2px 0;
-}
 
-.auth-divider::before,
-.auth-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border-subtle);
-}
 
-.auth-profiles-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
-.auth-profile-card {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 11px 6px;
-  border-radius: 0;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--border-control);
-  color: var(--text-primary);
-  text-align: left;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
 
-.auth-profile-card:last-child {
-  border-bottom: none;
-}
 
-.auth-profile-card:hover .auth-profile-name {
-  color: var(--accent-crimson);
-}
 
-.auth-profile-card:hover .auth-profile-arrow {
-  color: var(--accent-crimson);
-}
 
-.auth-profile-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
-  color: var(--text-on-accent);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
 
-.auth-profile-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
-.auth-profile-name {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-  transition: color 0.15s ease;
-}
 
-.auth-profile-sub {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
 
-.auth-profile-arrow {
-  width: 18px;
-  height: 18px;
-  color: var(--text-muted);
-  flex-shrink: 0;
-  transition: color 0.15s ease;
-}
 
 .auth-guest-btn {
   width: 100%;

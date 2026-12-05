@@ -1,5 +1,15 @@
-import type { Condition, Modality, PipelineStep, RetrievalMethod, SearchResponse } from '../api/types';
+import type {
+  Condition,
+  Interpretation,
+  Modality,
+  PipelineStep,
+  RetrievalMethod,
+  SearchProgress,
+  SearchResponse,
+  WatchHistoryStatus,
+} from '../api/types';
 import { INTENT_LABELS, ROUTE_LABELS } from '../config/labels';
+import { useNow } from '../hooks/useNow';
 import { formatCount, formatMs, getMediaSummary } from '../utils/format';
 import { CloseIcon } from './Icons';
 import './InputPipeline.css';
@@ -8,6 +18,11 @@ interface InputPipelineProps {
   isOpen: boolean;
   response: SearchResponse | null;
   loadingModality: Modality | null;
+  /** Текст запроса в работе — для шага «Вход» до прихода ответа. */
+  loadingQuery?: string;
+  /** Этапы, уже пришедшие из потокового поиска. */
+  progress?: SearchProgress;
+  startedAt?: number | null;
   onClose: () => void;
 }
 
@@ -21,6 +36,8 @@ interface PipelineDisplayStep {
   facts?: string[];
   durationLabel?: string;
   tone?: 'default' | 'green' | 'warn';
+  /** Для хода поиска в процессе: шаг идёт сейчас или ещё не начат. */
+  state?: 'running' | 'pending';
 }
 
 const DEFAULT_PARSER_MODEL = 'deepseek-v4.1-flash';
@@ -32,13 +49,13 @@ const LOADING_STEPS_BY_MODALITY: Record<Modality, PipelineDisplayStep[]> = {
   link: [
     { title: 'Загрузка ролика', model: 'yt-dlp', detail: 'Скачиваем ролик и делим на кадры и звук…' },
     { title: 'Разбор транскрибации', model: DEFAULT_WHISPER_MODEL, detail: 'Распознаём речь из звуковой дорожки…' },
-    { title: 'Разбор вижн-модели', model: `SigLIP + ${DEFAULT_VISION_MODEL}`, detail: 'Описываем самые разные кадры…' },
+    { title: 'Разбор вижн-модели', model: `CLIP + ${DEFAULT_VISION_MODEL}`, detail: 'Описываем самые разные кадры…' },
     { title: 'Разбор запроса', model: DEFAULT_PARSER_MODEL, detail: 'Переводим контекст в условия поиска…' },
     { title: 'Отбор и смысловой поиск', model: `BM25 + ${DEFAULT_EMBEDDING_MODEL}`, detail: 'Ищем совпадения в каталоге…' },
   ],
   video: [
     { title: 'Разбор транскрибации', model: DEFAULT_WHISPER_MODEL, detail: 'Распознаём речь из аудиодорожки…' },
-    { title: 'Разбор вижн-модели', model: `SigLIP + ${DEFAULT_VISION_MODEL}`, detail: 'Описываем ключевые кадры…' },
+    { title: 'Разбор вижн-модели', model: `CLIP + ${DEFAULT_VISION_MODEL}`, detail: 'Описываем ключевые кадры…' },
     { title: 'Разбор запроса', model: DEFAULT_PARSER_MODEL, detail: 'Переводим контекст в условия поиска…' },
     { title: 'Отбор и смысловой поиск', model: `BM25 + ${DEFAULT_EMBEDDING_MODEL}`, detail: 'Ищем совпадения в каталоге…' },
   ],
@@ -201,6 +218,158 @@ function buildHeaderModelsSummary(
   return chain.join(' → ');
 }
 
+function interpretationFacts(interpretation: Interpretation): string[] {
+  const facts: string[] = [
+    ...interpretation.hard_filters.map((c) => conditionFact(c, ' (поле каталога)')),
+    ...interpretation.semantic_conditions.map((c) => conditionFact(c, ' (смысловое условие)')),
+    ...interpretation.excluded.map((c) => {
+      const phrase = c.source_phrase?.trim();
+      const body = `исключить: ${c.value}`;
+      return phrase ? `«${phrase}» → ${body}` : body;
+    }),
+    ...interpretation.preferences.map((c) => conditionFact(c, ' (мягкое пожелание)')),
+  ];
+  return facts.length > 0 ? facts : ['Условий в запросе нет.'];
+}
+
+function poolSummary(after: number, total: number | undefined, hasFilters: boolean): string {
+  const afterLabel = formatCount(after);
+  const hasTotal = total !== undefined && total > 0;
+  return hasFilters
+    ? hasTotal
+      ? `Фильтры каталога оставили ${afterLabel} из ${formatCount(total)} позиций.`
+      : `Фильтры каталога оставили ${afterLabel} позиций.`
+    : `Фильтров нет — поиск идёт по всему каталогу (${afterLabel} позиций).`;
+}
+
+function watchHistoryFact(
+  status: WatchHistoryStatus,
+  excluded: number,
+): { fact?: string; warn: boolean } {
+  if (status === 'applied' && excluded > 0) {
+    return {
+      fact: `Скрыто ${formatCount(excluded)} просмотренных — до сортировки, чтобы не занимали места в выдаче.`,
+      warn: false,
+    };
+  }
+  if (status === 'skipped') {
+    return { fact: 'История просмотров не применяется: ищем конкретный тайтл.', warn: false };
+  }
+  if (status === 'unavailable') {
+    return { fact: 'Историю просмотров учесть не удалось — выдача базовая.', warn: true };
+  }
+  return { warn: false };
+}
+
+const PARSE_DETAIL =
+  'Парсер переводит фразу в структурированные условия и сверяет значения фильтров со словарём каталога.';
+
+/**
+ * Ход текстового поиска, пока ответа нет: шаги заполняются по мере прихода этапов
+ * (разбор → отбор → проверка). Заголовки те же, что в итоговой трассе, — после ответа
+ * её шаги встают на те же места.
+ */
+function buildLiveSteps(
+  query: string,
+  progress: SearchProgress,
+  elapsedMs: number,
+): PipelineDisplayStep[] {
+  const { parse, retrieval, check } = progress;
+  const steps: PipelineDisplayStep[] = [
+    {
+      title: 'Вход',
+      detail: MODALITY_INPUT_LABELS.text,
+      facts: query.trim() ? [`Запрос: ${quote(query)}`] : undefined,
+    },
+    { title: 'Контекст для парсера', detail: 'В LLM-парсер уходит текст запроса как есть.' },
+  ];
+
+  if (!parse) {
+    steps.push(
+      {
+        title: 'Разбор запроса',
+        model: DEFAULT_PARSER_MODEL,
+        detail: `${PARSE_DETAIL} Ждём ответ модели…`,
+        durationLabel: formatMs(elapsedMs),
+        state: 'running',
+      },
+      { title: 'Выбор маршрута', model: 'правила в коде (без LLM)', detail: 'После разбора.', state: 'pending' },
+      { title: 'Отбор по каталогу', detail: 'После разбора.', state: 'pending' },
+      { title: 'Смысловой поиск и проверка условий', detail: 'После отбора.', state: 'pending' },
+    );
+  } else {
+    const parserModel = cleanModelList(parse.parser) || DEFAULT_PARSER_MODEL;
+    const task = INTENT_LABELS[parse.intent].title.toLowerCase();
+    steps.push(
+      {
+        title: 'Разбор запроса',
+        model: parse.parser_cached ? `${parserModel} · из кэша` : parserModel,
+        detail: parse.parser_cached
+          ? `Разбор взят из кэша без вызова провайдера. Задача: ${task}.`
+          : `${PARSE_DETAIL} Задача: ${task}.`,
+        facts: interpretationFacts(parse.interpretation),
+        durationLabel: formatMs(parse.parse_ms),
+      },
+      {
+        title: 'Выбор маршрута',
+        model: 'правила в коде (без LLM)',
+        detail: `${ROUTE_LABELS[parse.route].title}. Маршрут выбирает код по заполненным полям, а не модель.`,
+        facts: parse.route_reason?.trim() ? [parse.route_reason.trim()] : undefined,
+      },
+    );
+
+    if (!retrieval) {
+      steps.push(
+        {
+          title: 'Отбор по каталогу',
+          detail: 'Ищем кандидатов в каталоге…',
+          durationLabel: formatMs(Math.max(0, elapsedMs - parse.at_ms)),
+          state: 'running',
+        },
+        { title: 'Смысловой поиск и проверка условий', detail: 'После отбора.', state: 'pending' },
+      );
+    } else {
+      const embeddingModel = cleanModelList(retrieval.embedding ?? undefined);
+      const hasFilters = parse.interpretation.hard_filters.length > 0;
+      const history = watchHistoryFact(retrieval.watch_history_status, retrieval.excluded_watched);
+      const facts: string[] = [];
+      if (history.fact) facts.push(history.fact);
+      if (retrieval.top.length > 0) facts.push(`Ближайшие кандидаты: ${retrieval.top.join(', ')}.`);
+      steps.push({
+        title: 'Отбор по каталогу',
+        model: headerRetrievalLabel(retrieval.retrieval_method, embeddingModel),
+        detail: `${poolSummary(retrieval.candidates_after_filter, retrieval.candidates_total, hasFilters)} Способ отбора: ${describeRetrievalMethod(retrieval.retrieval_method, embeddingModel)}.`,
+        facts: facts.length > 0 ? facts : undefined,
+        durationLabel: formatMs(retrieval.retrieval_ms ?? Math.max(0, retrieval.at_ms - parse.at_ms)),
+        tone: history.warn ? 'warn' : 'default',
+      });
+      steps.push(
+        check
+          ? {
+              title: 'Смысловой поиск и проверка условий',
+              model: `проверка: ${DEFAULT_PARSER_MODEL}`,
+              detail: `Проверяем ${formatCount(check.candidates)} кандидатов по ${formatCount(check.conditions)} условиям: модель ищет подтверждение в описаниях Иви и цитирует его.`,
+              durationLabel: formatMs(Math.max(0, elapsedMs - check.at_ms)),
+              state: 'running',
+            }
+          : {
+              title: 'Смысловой поиск и проверка условий',
+              detail: 'Собираем выдачу…',
+              state: 'running',
+            },
+      );
+    }
+  }
+
+  steps.push({
+    title: 'Итоговое время',
+    detail: 'Суммарное время выполнения поискового конвейера.',
+    durationLabel: formatMs(elapsedMs),
+    state: 'pending',
+  });
+  return steps;
+}
+
 function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   const steps: PipelineDisplayStep[] = [];
   const { trace, interpretation } = response;
@@ -261,11 +430,17 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
     });
   }
 
+  // Отбор кадров: сколько отсеяно тёмных, смазанных и похожих (по цвету и CLIP-векторам).
+  const framesStep = analysis?.steps?.find((step) => step.kind === 'vision' && step.label === 'Отбор кадров');
+  const framesByClip = framesStep?.output.includes('CLIP-векторы') ?? false;
+
   if (mediaContext) {
     const resolvedVisionModel = visionModel
       ? modality === 'image'
         ? visionModel
-        : `SigLIP + ${visionModel}`
+        : framesByClip
+          ? `CLIP + ${visionModel}`
+          : visionModel
       : undefined;
     steps.push({
       title: 'Разбор вижн-модели',
@@ -273,8 +448,8 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
       detail:
         modality === 'image'
           ? 'Вижн-модель описывает кадр: место, эпоха, кто в кадре, действия и предметы — без распознавания лиц.'
-          : 'Из ролика берутся 1–2 кадра в секунду, похожие и смазанные отсекаются, 3–4 самых разных кадра описывает вижн-модель.',
-      facts: [mediaContext],
+          : 'Из ролика берётся кадр в секунду, тёмные, однотонные и смазанные отсекаются, похожие убираются по цвету и CLIP-векторам, 4 самых разных кадра описывает вижн-модель.',
+      facts: framesStep ? [`Кадры: ${framesStep.output}`, mediaContext] : [mediaContext],
       durationLabel: formatOptionalMs(visionMs),
     });
   }
@@ -316,21 +491,11 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   const parseDetail = trace.parser_cached
     ? `Разбор взят из кэша без вызова провайдера. Задача: ${INTENT_LABELS[trace.intent].title.toLowerCase()}.`
     : `Парсер переводит фразу в структурированные условия и сверяет значения фильтров со словарём каталога. Задача: ${INTENT_LABELS[trace.intent].title.toLowerCase()}.`;
-  const conditionFacts: string[] = [
-    ...interpretation.hard_filters.map((c) => conditionFact(c, ' (поле каталога)')),
-    ...interpretation.semantic_conditions.map((c) => conditionFact(c, ' (смысловое условие)')),
-    ...interpretation.excluded.map((c) => {
-      const phrase = c.source_phrase?.trim();
-      const body = `исключить: ${c.value}`;
-      return phrase ? `«${phrase}» → ${body}` : body;
-    }),
-    ...interpretation.preferences.map((c) => conditionFact(c, ' (мягкое пожелание)')),
-  ];
   steps.push({
     title: 'Разбор запроса',
     model: trace.parser_cached ? `${parserModel} · из кэша` : parserModel,
     detail: parseDetail,
-    facts: conditionFacts.length > 0 ? conditionFacts : ['Условий в запросе нет.'],
+    facts: interpretationFacts(interpretation),
     durationLabel: formatOptionalMs(parseMs),
   });
 
@@ -343,31 +508,16 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   });
 
   // 8. Отбор по каталогу
-  const after = formatCount(trace.candidates_after_filter);
-  const hasTotal = trace.candidates_total !== undefined && trace.candidates_total > 0;
   const hasFilters =
     (trace.filters_applied?.length ?? 0) > 0 || interpretation.hard_filters.length > 0;
-
-  const poolSummary = hasFilters
-    ? hasTotal
-      ? `Фильтры каталога оставили ${after} из ${formatCount(trace.candidates_total)} позиций.`
-      : `Фильтры каталога оставили ${after} позиций.`
-    : `Фильтров нет — поиск идёт по всему каталогу (${after} позиций).`;
+  const pool = poolSummary(trace.candidates_after_filter, trace.candidates_total, hasFilters);
 
   const methodSummary = `Способ отбора: ${describeRetrievalMethod(retrievalMethod, embeddingModel)}.`;
 
   const poolFacts: string[] = [];
-  let poolTone: PipelineDisplayStep['tone'] = 'default';
-  if (trace.watch_history_status === 'applied' && trace.excluded_watched > 0) {
-    poolFacts.push(
-      `Скрыто ${formatCount(trace.excluded_watched)} просмотренных — до сортировки, чтобы не занимали места в выдаче.`,
-    );
-  } else if (trace.watch_history_status === 'skipped') {
-    poolFacts.push('История просмотров не применяется: ищем конкретный тайтл.');
-  } else if (trace.watch_history_status === 'unavailable') {
-    poolFacts.push('Историю просмотров учесть не удалось — выдача базовая.');
-    poolTone = 'warn';
-  }
+  const history = watchHistoryFact(trace.watch_history_status, trace.excluded_watched);
+  if (history.fact) poolFacts.push(history.fact);
+  const poolTone: PipelineDisplayStep['tone'] = history.warn ? 'warn' : 'default';
   if (interpretation.excluded.length > 0) {
     poolFacts.push('Из пула убраны позиции с исключёнными темами.');
   }
@@ -384,7 +534,7 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   steps.push({
     title: 'Отбор по каталогу',
     model: headerRetrievalLabel(retrievalMethod, embeddingModel),
-    detail: `${poolSummary} ${methodSummary}`,
+    detail: `${pool} ${methodSummary}`,
     facts: poolFacts.length > 0 ? poolFacts : undefined,
     durationLabel: formatOptionalMs(trace.timings_ms.retrieval_ms),
     tone: poolTone,
@@ -486,17 +636,25 @@ export function InputPipeline({
   isOpen,
   response,
   loadingModality,
+  loadingQuery = '',
+  progress = {},
+  startedAt = null,
   onClose,
 }: InputPipelineProps) {
+  const live = loadingModality === 'text' && startedAt !== null;
+  const now = useNow(live && isOpen);
   if (!loadingModality && !response) {
     return null;
   }
+  const elapsedMs = live ? Math.max(0, now - (startedAt ?? now)) : 0;
 
-  const steps = loadingModality
-    ? LOADING_STEPS_BY_MODALITY[loadingModality]
-    : response
-      ? buildSteps(response)
-      : [];
+  const steps = live
+    ? buildLiveSteps(loadingQuery, progress, elapsedMs)
+    : loadingModality
+      ? LOADING_STEPS_BY_MODALITY[loadingModality]
+      : response
+        ? buildSteps(response)
+        : [];
 
   if (steps.length === 0) {
     return null;
@@ -524,7 +682,9 @@ export function InputPipeline({
               <div className="pipeline-sidebar-title-row">
                 <span className="pipeline-sidebar-title">Ход поиска</span>
                 {loadingModality && (
-                  <span className="pipeline-sidebar-status">выполняется…</span>
+                  <span className="pipeline-sidebar-status">
+                    выполняется…{live ? ` ${Math.floor(elapsedMs / 1000)} с` : ''}
+                  </span>
                 )}
               </div>
               {headerModels && (
@@ -552,16 +712,21 @@ export function InputPipeline({
                     : step.tone === 'warn'
                       ? 'pipeline-step--warn'
                       : '';
+                const stateClass = step.state ? `pipeline-step--${step.state}` : '';
 
                 return (
-                  <li key={`${index}-${step.title}`} className={`pipeline-step ${toneClass}`}>
+                  <li
+                    key={`${index}-${step.title}`}
+                    className={`pipeline-step ${toneClass} ${stateClass}`}
+                    aria-busy={step.state === 'running' || undefined}
+                  >
                     <div className="pipeline-step-title">
                       <span className="pipeline-step-num">{index + 1} ·</span> {step.title}
                       {step.model && <span className="pipeline-step-model"> — {step.model}</span>}
                     </div>
                     <p
                       className={`pipeline-step-detail ${
-                        loadingModality ? 'pipeline-step-detail--muted' : ''
+                        loadingModality && !live ? 'pipeline-step-detail--muted' : ''
                       }`}
                     >
                       {step.detail}
@@ -574,7 +739,9 @@ export function InputPipeline({
                       </ul>
                     )}
                     {step.durationLabel && (
-                      <div className="pipeline-step-time">Затрачено: {step.durationLabel}</div>
+                      <div className="pipeline-step-time">
+                        {step.state ? 'Идёт' : 'Затрачено'}: {step.durationLabel}
+                      </div>
                     )}
                   </li>
                 );

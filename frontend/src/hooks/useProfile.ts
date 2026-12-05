@@ -3,7 +3,6 @@ import { isValidDemoPresetKey } from '../api/mock/mockSearch';
 import { ApiError } from '../api/client';
 import {
   confirmPasswordReset,
-  ensureProfileSession,
   loginAccount,
   logoutAccount,
   onSessionExpired,
@@ -25,23 +24,6 @@ import {
 import { env } from '../config/env';
 import { itemKey } from '../utils/keys';
 
-export const DEMO_PROFILES: DemoProfile[] = [
-  {
-    id: 'profile-a',
-    name: 'Анна',
-    initial: 'А',
-    accent: '#00bf4c',
-    handle: 'Профиль 1 · «Брат» и «1+1» в истории',
-  },
-  {
-    id: 'profile-b',
-    name: 'Максим',
-    initial: 'М',
-    accent: '#f30745',
-    handle: 'Профиль 2 · чистый список',
-  },
-];
-
 export type AuthMode = 'authenticated' | 'guest' | 'auth_screen';
 
 export interface NotificationItem {
@@ -58,7 +40,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface PersistedAuth {
   mode: 'authenticated' | 'guest';
-  profileId: string;
+  profileId: string | null;
 }
 
 function readCustomProfile(): DemoProfile | null {
@@ -85,35 +67,26 @@ function saveCustomProfile(profile: DemoProfile): void {
   }
 }
 
-function readInitialAuth(customProfile: DemoProfile | null): { mode: AuthMode; profileId: string } {
-  if (typeof window === 'undefined') {
-    return { mode: 'auth_screen', profileId: DEMO_PROFILES[0].id };
-  }
+// Профиль — это аккаунт: вход по email, сессия держится refresh-cookie на сервере.
+function readInitialAuth(customProfile: DemoProfile | null): AuthMode {
+  if (typeof window === 'undefined') return 'auth_screen';
   if (env.useMocks) {
     const demo = new URLSearchParams(window.location.search).get('demo');
-    if (isValidDemoPresetKey(demo)) {
-      return { mode: 'guest', profileId: DEMO_PROFILES[0].id };
-    }
+    if (isValidDemoPresetKey(demo)) return 'guest';
   }
-  const available = customProfile ? [...DEMO_PROFILES, customProfile] : DEMO_PROFILES;
   try {
     const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as PersistedAuth;
-      if (parsed.mode === 'guest') {
-        return { mode: 'guest', profileId: DEMO_PROFILES[0].id };
-      }
-      if (
-        parsed.mode === 'authenticated' &&
-        available.some((p) => p.id === parsed.profileId)
-      ) {
-        return { mode: 'authenticated', profileId: parsed.profileId };
+      if (parsed.mode === 'guest') return 'guest';
+      if (parsed.mode === 'authenticated' && customProfile?.id === parsed.profileId) {
+        return 'authenticated';
       }
     }
   } catch {
     // Ignore storage read errors
   }
-  return { mode: 'auth_screen', profileId: DEMO_PROFILES[0].id };
+  return 'auth_screen';
 }
 
 function validateNewPassword(password: string): string | null {
@@ -130,63 +103,25 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
 
 export function useProfile() {
   const [customProfile, setCustomProfile] = useState<DemoProfile | null>(() => readCustomProfile());
-  const initial = useMemo(() => readInitialAuth(customProfile), [customProfile]);
-  const [authMode, setAuthMode] = useState<AuthMode>(initial.mode);
-  const [activeProfileId, setActiveProfileId] = useState<string>(initial.profileId);
-  const [demoAvailable, setDemoAvailable] = useState(true);
+  const [authMode, setAuthMode] = useState<AuthMode>(() => readInitialAuth(customProfile));
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [watchedItems, setWatchedItems] = useState<WatchHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>(
     INITIAL_NOTIFICATIONS,
   );
-  const [profileCounts, setProfileCounts] = useState<Record<string, number>>({});
 
-  const profiles = useMemo<DemoProfile[]>(() => {
-    const base = env.useMocks || demoAvailable ? DEMO_PROFILES : [];
-    return customProfile ? [...base, customProfile] : base;
-  }, [customProfile, demoAvailable]);
-
-  const activeProfile = useMemo<DemoProfile | null>(() => {
-    if (authMode !== 'authenticated') return null;
-    return profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
-  }, [authMode, activeProfileId, profiles]);
+  const activeProfile = useMemo<DemoProfile | null>(
+    () => (authMode === 'authenticated' ? customProfile : null),
+    [authMode, customProfile],
+  );
 
   const clearAuthNotice = useCallback(() => {
     setAuthNotice(null);
   }, []);
 
-  const refreshProfileCounts = useCallback(async () => {
-    if (!env.useMocks && !demoAvailable) {
-      return;
-    }
-    const targetProfiles = env.useMocks ? profiles : DEMO_PROFILES;
-    const entries = await Promise.all(
-      targetProfiles.map(async (profile) => {
-        try {
-          const list = await getWatchHistory(profile.id);
-          return [profile.id, list.length] as const;
-        } catch (err) {
-          if (err instanceof ApiError && err.status === 404) {
-            setDemoAvailable(false);
-          }
-          return [profile.id, 0] as const;
-        }
-      }),
-    );
-    setProfileCounts((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
-  }, [demoAvailable, profiles]);
-
   useEffect(() => {
-    void refreshProfileCounts();
-  }, [refreshProfileCounts]);
-
-  useEffect(() => {
-    return onSessionExpired((expiredId, status) => {
-      if ((expiredId === 'profile-a' || expiredId === 'profile-b') && status === 404) {
-        setDemoAvailable(false);
-      }
-
+    return onSessionExpired((expiredId) => {
       if (authMode === 'authenticated' && activeProfile?.id === expiredId) {
         try {
           window.localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -197,11 +132,7 @@ export function useProfile() {
         } catch {
           // Ignore storage remove errors
         }
-        setAuthNotice(
-          status === 404
-            ? 'Демо-профили отключены на сервере. Войдите по email или продолжите без входа.'
-            : 'Сессия истекла. Войдите снова или продолжите без входа.',
-        );
+        setAuthNotice('Сессия истекла. Войдите снова или продолжите без входа.');
         setAuthMode('auth_screen');
       }
     });
@@ -219,10 +150,6 @@ export function useProfile() {
       .then((list) => {
         if (!controller.signal.aborted) {
           setWatchedItems(list);
-          setProfileCounts((prev) => ({
-            ...prev,
-            [activeProfile.id]: list.length,
-          }));
         }
       })
       .catch(() => {
@@ -240,7 +167,7 @@ export function useProfile() {
   }, [authMode, activeProfile]);
 
   const persistAuth = useCallback(
-    (mode: 'authenticated' | 'guest', profileId: string) => {
+    (mode: 'authenticated' | 'guest', profileId: string | null) => {
       try {
         window.localStorage.setItem(
           AUTH_STORAGE_KEY,
@@ -251,61 +178,6 @@ export function useProfile() {
       }
     },
     [],
-  );
-
-  const activateProfile = useCallback(
-    async (profileId: string): Promise<{ ok: boolean; error?: string }> => {
-      const target = profiles.find((p) => p.id === profileId);
-      if (!target) {
-        return { ok: false, error: 'Выбранный профиль недоступен.' };
-      }
-
-      if (!env.useMocks) {
-        try {
-          await ensureProfileSession(target.id);
-        } catch (err) {
-          if (err instanceof ApiError && err.status === 404) {
-            setDemoAvailable(false);
-            return {
-              ok: false,
-              error: 'Демо-профили отключены на сервере. Войдите по email или продолжите без входа.',
-            };
-          }
-          return {
-            ok: false,
-            error:
-              err instanceof ApiError
-                ? err.message
-                : 'Не удалось активировать профиль на сервере.',
-          };
-        }
-      }
-
-      setAuthNotice(null);
-      setActiveProfileId(target.id);
-      setAuthMode('authenticated');
-      persistAuth('authenticated', target.id);
-      return { ok: true };
-    },
-    [persistAuth, profiles],
-  );
-
-  const switchProfile = useCallback(
-    async (profileId: string) => {
-      await activateProfile(profileId);
-    },
-    [activateProfile],
-  );
-
-  const loginAs = useCallback(
-    async (profileId: string): Promise<{ ok: boolean; error?: string }> => {
-      const res = await activateProfile(profileId);
-      if (res.ok) {
-        void refreshProfileCounts();
-      }
-      return res;
-    },
-    [activateProfile, refreshProfileCounts],
   );
 
   const loginWithCredentials = useCallback(
@@ -331,7 +203,6 @@ export function useProfile() {
           saveCustomProfile(created);
           setCustomProfile(created);
           setAuthNotice(null);
-          setActiveProfileId(id);
           setAuthMode('authenticated');
           persistAuth('authenticated', id);
           return { ok: true };
@@ -354,13 +225,6 @@ export function useProfile() {
       }
 
       const normalized = trimmedLogin.toLowerCase();
-      if (normalized === 'анна' || normalized === 'anna') {
-        return loginAs('profile-a');
-      }
-      if (normalized === 'максим' || normalized === 'maxim') {
-        return loginAs('profile-b');
-      }
-
       const slug = normalized.replace(/[^a-zа-яё0-9]+/gi, '-').replace(/^-|-$/g, '') || 'user';
       const created: DemoProfile = {
         id: `custom-${slug}`,
@@ -372,12 +236,11 @@ export function useProfile() {
       saveCustomProfile(created);
       setCustomProfile(created);
       setAuthNotice(null);
-      setActiveProfileId(created.id);
       setAuthMode('authenticated');
       persistAuth('authenticated', created.id);
       return { ok: true };
     },
-    [loginAs, persistAuth],
+    [persistAuth],
   );
 
   const registerWithCredentials = useCallback(
@@ -404,7 +267,6 @@ export function useProfile() {
           saveCustomProfile(created);
           setCustomProfile(created);
           setAuthNotice(null);
-          setActiveProfileId(id);
           setAuthMode('authenticated');
           persistAuth('authenticated', id);
           return { ok: true };
@@ -429,7 +291,6 @@ export function useProfile() {
       saveCustomProfile(created);
       setCustomProfile(created);
       setAuthNotice(null);
-      setActiveProfileId(created.id);
       setAuthMode('authenticated');
       persistAuth('authenticated', created.id);
       return { ok: true };
@@ -549,18 +410,14 @@ export function useProfile() {
   const continueAsGuest = useCallback(() => {
     setAuthNotice(null);
     setAuthMode('guest');
-    persistAuth('guest', activeProfileId);
-  }, [activeProfileId, persistAuth]);
+    persistAuth('guest', null);
+  }, [persistAuth]);
 
   const addWatched = useCallback(
     async (item: CatalogItem) => {
       if (!activeProfile) return;
       const updated = await addToWatchHistory(activeProfile.id, item);
       setWatchedItems(updated);
-      setProfileCounts((prev) => ({
-        ...prev,
-        [activeProfile.id]: updated.length,
-      }));
     },
     [activeProfile],
   );
@@ -570,10 +427,6 @@ export function useProfile() {
       if (!activeProfile) return;
       const updated = await removeFromWatchHistory(activeProfile.id, table, id);
       setWatchedItems(updated);
-      setProfileCounts((prev) => ({
-        ...prev,
-        [activeProfile.id]: updated.length,
-      }));
     },
     [activeProfile],
   );
@@ -599,8 +452,6 @@ export function useProfile() {
   return {
     authMode,
     activeProfile,
-    profiles,
-    profileCounts,
     watchedItems,
     watchedKeys,
     historyLoading,
@@ -608,8 +459,6 @@ export function useProfile() {
     clearAuthNotice,
     notifications,
     unreadCount,
-    switchProfile,
-    loginAs,
     loginWithCredentials,
     registerWithCredentials,
     requestResetCode,

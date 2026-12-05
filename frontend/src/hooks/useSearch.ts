@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { searchCatalog } from '../api/search';
-import type { SearchInput, SearchResponse } from '../api/types';
+import type { SearchInput, SearchProgress, SearchResponse } from '../api/types';
 
 export type SearchStatus = 'idle' | 'loading' | 'success' | 'error';
 
@@ -10,6 +10,10 @@ export interface UseSearchState {
   input: SearchInput | null;
   data: SearchResponse | null;
   error: ApiError | null;
+  /** Этапы, уже пришедшие по текущему запросу (потоковый поиск). */
+  progress: SearchProgress;
+  /** Момент отправки запроса (performance.now) — для живого таймера этапов. */
+  startedAt: number | null;
 }
 
 export function useSearch() {
@@ -18,6 +22,8 @@ export function useSearch() {
     input: null,
     data: null,
     error: null,
+    progress: {},
+    startedAt: null,
   });
 
   const controllerRef = useRef<AbortController | null>(null);
@@ -32,17 +38,24 @@ export function useSearch() {
       input,
       data: prev.data,
       error: null,
+      progress: {},
+      startedAt: performance.now(),
     }));
 
     try {
-      const data = await searchCatalog(input, controller.signal);
+      const data = await searchCatalog(input, controller.signal, (stage) => {
+        if (controller.signal.aborted) return;
+        setState((prev) => ({ ...prev, progress: { ...prev.progress, [stage.stage]: stage } }));
+      });
       if (controller.signal.aborted) return null;
-      setState({
+      setState((prev) => ({
         status: 'success',
         input,
         data,
         error: null,
-      });
+        progress: prev.progress,
+        startedAt: prev.startedAt,
+      }));
       return data;
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -58,12 +71,14 @@ export function useSearch() {
               err instanceof Error ? err.message : 'Неизвестная ошибка поиска',
             );
 
-      setState({
+      setState((prev) => ({
         status: 'error',
         input,
         data: null,
         error: apiError,
-      });
+        progress: prev.progress,
+        startedAt: prev.startedAt,
+      }));
       return null;
     }
   }, []);
@@ -75,6 +90,8 @@ export function useSearch() {
       input,
       data,
       error: null,
+      progress: {},
+      startedAt: null,
     });
   }, []);
 
@@ -91,6 +108,8 @@ export function useSearch() {
       input: null,
       data: null,
       error: null,
+      progress: {},
+      startedAt: null,
     });
   }, []);
 

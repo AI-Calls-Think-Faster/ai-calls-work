@@ -206,3 +206,82 @@ def test_card_text_has_meta_and_synopsis():
     text = card_text(item(5, "Тест", "Сюжет.", table="compilation", years=(2016, 2018)))
     assert text.splitlines() == ["Название: Тест", "Тип: сериал", "Годы: 2016–2018", "Жанры: Драмы",
                                  "Страна: Россия", "Описание: Сюжет."]
+
+
+def test_unconfirmed_condition_is_only_in_missing_not_repeated_in_reasons():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", "ведут воздушные бои над морем")})
+    out = run({"required_semantic": ["история про лётчиков"]}, llm)
+    (reason,) = out.items[0].reasons
+    assert reason.text == "Совпадение в описании Иви:" and reason.evidence[0].quote == "ведут воздушные бои над морем"
+    assert out.unverified_items
+    for u in out.unverified_items:
+        assert u.missing == ["«история про лётчиков» — в описании Иви об этом ничего нет"]
+        assert all(r.condition_id != "s-1" for r in u.reasons)
+
+
+IDENTIFY = {"intent": "identify", "required_semantic": ["история"]}
+
+
+def test_identify_single_confirmed_title_is_the_answer():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", "История военного лётчика")})
+    out = run(IDENTIFY, llm)
+    assert [t.id for t in out.items] == [1] and out.clarification is None
+
+
+def test_identify_several_confirmed_titles_asks_which_one():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", "История военного лётчика"),
+                   ("movie:2", "s-1"): ("yes", "попадают в нелепые истории")})
+    out = run(IDENTIFY, llm)
+    assert out.clarification.question == "Под описание подходят несколько тайтлов. Какой из них вы ищете?"
+    assert {o.label for o in out.clarification.options} == {"Небо (фильм, 2010)", "Код (фильм, 1995)"}
+    assert {o.refined_query for o in out.clarification.options} == {
+        "Найди именно фильм «Небо» 2010 года", "Найди именно фильм «Код» 1995 года"}
+
+
+def test_identify_nothing_confirmed_asks_guiding_question_instead_of_list():
+    out = run(IDENTIFY, FakeLLM())
+    assert out.items == []
+    clar = out.clarification
+    # Страна у трёх кандидатов разная — вопрос по ней отсекает больше, чем «фильм или сериал».
+    assert clar.question == "Откуда он?"
+    assert {o.label for o in clar.options} == {"Россия", "Франция", "Южная Корея"}
+    assert "q, страна — Франция" in {o.refined_query for o in clar.options}
+
+
+def test_named_title_is_kept_when_description_contradicts_conditions():
+    llm = FakeLLM({("movie:1", "s-1"): ("no", "Лётчики-истребители ведут воздушные бои над морем")})
+    out = run({"filters": {"title": "Небо"}, "required_semantic": ["айтишники"]}, llm)
+    assert [t.id for t in out.items] == [1]
+    reason = next(r for r in out.items[0].reasons if r.condition_id == "s-1")
+    assert reason.status == "interpreted"
+    assert reason.text == "Описание Иви говорит другое — тайтл найден по названию:"
+
+
+def test_title_recognized_from_retelling_survives_strict_no():
+    # «Эксперт по крови в полиции», а в описании «судмедэксперт»: проверка говорит «нет», тайтл тот.
+    llm = FakeLLM({("movie:1", "s-1"): ("no", "Лётчики-истребители ведут воздушные бои над морем")})
+    out = run({"intent": "identify", "required_semantic": ["история про подводников"],
+               "recognized_titles": ["Небо"]}, llm)
+    assert [(t.table, t.id) for t in out.items] == [("movie", 1)] and out.clarification is None
+    (reason,) = out.items[0].reasons
+    assert reason.text == "Описание Иви говорит другое — тайтл узнан по пересказу:"
+    assert reason.evidence[0].quote == "Лётчики-истребители ведут воздушные бои над морем"
+
+
+def test_unrecognized_identify_title_with_no_is_still_dropped():
+    llm = FakeLLM({("movie:1", "s-1"): ("no", None)})
+    out = run({"intent": "identify", "required_semantic": ["история"]}, llm)
+    assert all(t.id != 1 for t in [*out.items, *out.unverified_items])
+
+
+def test_progress_reports_stages_in_order_before_result():
+    stages = []
+    out = run({"required_semantic": ["история про лётчиков"]},
+              FakeLLM({("movie:1", "s-1"): ("yes", "Лётчики")}),
+              progress=lambda stage, data: stages.append((stage, data)))
+    assert [s for s, _ in stages] == ["parse", "retrieval", "check"]
+    parse, retrieval, check = (d for _, d in stages)
+    assert parse["interpretation"]["semantic_conditions"][0]["value"] == "история про лётчиков"
+    assert parse["route_reason"] == out.trace.route_reason and parse["parser"] == out.trace.models.parser
+    assert retrieval["candidates_after_filter"] == out.trace.candidates_after_filter
+    assert retrieval["top"] and check == {"candidates": len(retrieval["top"]), "conditions": 1}

@@ -1,0 +1,75 @@
+.pipeline-toggle-row {
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+.pipeline-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface-secondary);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pipeline-toggle:hover,
+.pipeline-toggle--open {
+  border-color: var(--text-muted);
+  background: var(--bg-surface);
+}
+
+.pipeline-toggle svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.pipeline-toggle-title {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pipeline-toggle-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.pipeline-toggle-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--status-amber);
+  animation: pipeline-pulse 1.2s ease-in-out infinite;
+}
+
+.pipeline-toggle-chevron {
+  transition: transform 0.15s ease;
+}
+
+.pipeline-toggle--open .pipeline-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+@keyframes pipeline-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-toggle-dot { animation: none; }
+}

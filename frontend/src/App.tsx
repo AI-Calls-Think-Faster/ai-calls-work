@@ -8,6 +8,7 @@ import { ErrorState } from './components/ErrorState';
 import { Header } from './components/Header';
 import { AlertIcon, ChevronRightIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
+import { PipelineToggle } from './components/PipelineToggle';
 import { PosterCard } from './components/PosterCard';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
@@ -37,14 +38,14 @@ export default function App() {
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string>(() => pickNextGreeting());
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => !getActiveDemoKey());
-  const [isPipelineOpen, setIsPipelineOpen] = useState(
-    () => !getActiveDemoKey() && (typeof window === 'undefined' || window.innerWidth > 1120),
-  );
+  // Ход поиска сам не открывается — только кнопкой под поисковиком.
+  const [isPipelineOpen, setIsPipelineOpen] = useState(false);
   const [isWatchHistoryOpen, setIsWatchHistoryOpen] = useState(false);
 
   const { theme, toggleTheme } = useTheme();
   const profile = useProfile();
-  const dialogs = useDialogHistory();
+  const accountKey = profile.activeProfile?.id ?? 'guest';
+  const dialogs = useDialogHistory(accountKey);
   const search = useSearch();
   const demoAppliedRef = useRef(false);
 
@@ -163,16 +164,27 @@ export default function App() {
     [executeSearch, search.input],
   );
 
-  // Re-run active search when profile or watch history changes so thematic filtering updates immediately
+  // Другой аккаунт — чистый экран: запрос и выдача прежнего входа ему не принадлежат.
+  const prevAccountRef = useRef(accountKey);
+  useEffect(() => {
+    if (prevAccountRef.current === accountKey) return;
+    prevAccountRef.current = accountKey;
+    setQuery('');
+    setFile(null);
+    setLinkUrl(null);
+    search.reset();
+  }, [accountKey, search]);
+
+  // В том же аккаунте изменилась история просмотров — пересчитать выдачу с её учётом.
   const prevWatchedSignatureRef = useRef<string>('');
-  const watchedSignature = `${profile.activeProfile?.id ?? 'guest'}:${profile.watchedKeys.join(',')}`;
+  const watchedSignature = `${accountKey}:${profile.watchedKeys.join(',')}`;
 
   useEffect(() => {
     if (profile.historyLoading) return;
     if (prevWatchedSignatureRef.current === watchedSignature) return;
-    const isInitial = prevWatchedSignatureRef.current === '';
+    const previous = prevWatchedSignatureRef.current;
     prevWatchedSignatureRef.current = watchedSignature;
-    if (isInitial) return;
+    if (previous === '' || !previous.startsWith(`${accountKey}:`)) return;
 
     if (search.status === 'success' && search.input) {
       void search.run({
@@ -187,13 +199,10 @@ export default function App() {
   if (profile.authMode === 'auth_screen') {
     return (
       <AuthScreen
-        profiles={profile.profiles}
-        profileCounts={profile.profileCounts}
         authNotice={profile.authNotice}
         theme={theme}
         onToggleTheme={toggleTheme}
         onClearNotice={profile.clearAuthNotice}
-        onSelectProfile={profile.loginAs}
         onLoginWithCredentials={profile.loginWithCredentials}
         onRegisterWithCredentials={profile.registerWithCredentials}
         onRequestResetCode={profile.requestResetCode}
@@ -241,17 +250,11 @@ export default function App() {
       <div className="app-content">
         <Header
           isSidebarOpen={isSidebarOpen}
-          hasPipeline={hasPipeline}
-          isPipelineOpen={isPipelineOpen}
           theme={theme}
           activeProfile={profile.activeProfile}
-          profiles={profile.profiles}
-          profileCounts={profile.profileCounts}
           watchedCount={profile.watchedItems.length}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-          onTogglePipeline={() => setIsPipelineOpen((prev) => !prev)}
           onToggleTheme={toggleTheme}
-          onSwitchProfile={profile.switchProfile}
           onOpenWatchHistory={() => setIsWatchHistoryOpen(true)}
           onLogout={profile.logout}
           onOpenAuth={profile.openAuthScreen}
@@ -271,6 +274,17 @@ export default function App() {
             onLinkChange={setLinkUrl}
             onSubmit={handleSubmit}
           />
+
+          {hasPipeline && (
+            <PipelineToggle
+              isOpen={isPipelineOpen}
+              isLoading={isLoading}
+              progress={search.progress}
+              startedAt={search.startedAt}
+              response={isLoading ? null : data}
+              onToggle={() => setIsPipelineOpen((prev) => !prev)}
+            />
+          )}
 
           {isLoading && <Skeletons />}
 
@@ -367,6 +381,9 @@ export default function App() {
         isOpen={isPipelineOpen}
         response={isLoading ? null : data}
         loadingModality={loadingModality}
+        loadingQuery={search.input?.query ?? ''}
+        progress={search.progress}
+        startedAt={search.startedAt}
         onClose={() => setIsPipelineOpen(false)}
       />
 
