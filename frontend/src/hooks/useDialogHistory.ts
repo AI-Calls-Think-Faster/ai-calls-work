@@ -23,15 +23,20 @@ const DIALOGS_STORAGE_KEY = env.useMocks ? LEGACY_DIALOGS_KEY : 'ivi-ai-dialogs-
 const API_REQUEST_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const MAX_DIALOGS = 30;
 
-function readInitialDialogs(): SearchDialog[] {
+function storageKey(owner: string): string {
+  return `${DIALOGS_STORAGE_KEY}:${owner}`;
+}
+
+function readDialogs(owner: string): SearchDialog[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(DIALOGS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey(owner));
     if (raw !== null) {
       const parsed = JSON.parse(raw) as SearchDialog[];
       return Array.isArray(parsed) ? parsed : [];
     }
-    if (env.useMocks) return [];
+    // Общий список прежних версий не принадлежит ни одному аккаунту — переносим только гостю.
+    if (env.useMocks || owner !== 'guest') return [];
     // Прежние версии писали ответы API и моков под один ключ; у ответов API request_id — UUID.
     const legacy = JSON.parse(window.localStorage.getItem(LEGACY_DIALOGS_KEY) ?? '[]') as SearchDialog[];
     if (!Array.isArray(legacy)) return [];
@@ -46,17 +51,28 @@ function readInitialDialogs(): SearchDialog[] {
   }
 }
 
-export function useDialogHistory() {
-  const [dialogs, setDialogs] = useState<SearchDialog[]>(readInitialDialogs);
+/** `owner` — id аккаунта или `guest`: чужие запросы не видны после смены входа. */
+export function useDialogHistory(owner: string) {
+  const [state, setState] = useState(() => ({ owner, dialogs: readDialogs(owner) }));
   const [activeDialogId, setActiveDialogId] = useState<string | null>(null);
+
+  if (state.owner !== owner) {
+    setState({ owner, dialogs: readDialogs(owner) });
+    setActiveDialogId(null);
+  }
+  const dialogs = state.dialogs;
+  const setDialogs = useCallback((update: (prev: SearchDialog[]) => SearchDialog[]) => {
+    setState((prev) => ({ ...prev, dialogs: update(prev.dialogs) }));
+  }, []);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(DIALOGS_STORAGE_KEY, JSON.stringify(dialogs));
+      window.localStorage.setItem(storageKey(state.owner), JSON.stringify(state.dialogs));
+      window.localStorage.removeItem(DIALOGS_STORAGE_KEY);
     } catch {
       // Ignore storage quota errors
     }
-  }, [dialogs]);
+  }, [state]);
 
   const recordSearchTurn = useCallback(
     (
@@ -118,7 +134,7 @@ export function useDialogHistory() {
       setActiveDialogId(newId);
       return newId;
     },
-    [activeDialogId],
+    [activeDialogId, setDialogs],
   );
 
   const selectDialog = useCallback((dialogId: string) => {
@@ -134,13 +150,13 @@ export function useDialogHistory() {
       setDialogs((prev) => prev.filter((d) => d.id !== dialogId));
       setActiveDialogId((prev) => (prev === dialogId ? null : prev));
     },
-    [],
+    [setDialogs],
   );
 
   const clearAllDialogs = useCallback(() => {
-    setDialogs([]);
+    setDialogs(() => []);
     setActiveDialogId(null);
-  }, []);
+  }, [setDialogs]);
 
   const activeDialog =
     dialogs.find((d) => d.id === activeDialogId) ?? null;

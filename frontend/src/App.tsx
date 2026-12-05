@@ -33,7 +33,8 @@ export default function App() {
 
   const { theme, toggleTheme } = useTheme();
   const profile = useProfile();
-  const dialogs = useDialogHistory();
+  const accountKey = profile.activeProfile?.id ?? 'guest';
+  const dialogs = useDialogHistory(accountKey);
   const search = useSearch();
 
   const focusSearch = useCallback(() => {
@@ -131,16 +132,27 @@ export default function App() {
     [executeSearch, search.input],
   );
 
-  // Re-run active search when profile or watch history changes so thematic filtering updates immediately
+  // Другой аккаунт — чистый экран: запрос и выдача прежнего входа ему не принадлежат.
+  const prevAccountRef = useRef(accountKey);
+  useEffect(() => {
+    if (prevAccountRef.current === accountKey) return;
+    prevAccountRef.current = accountKey;
+    setQuery('');
+    setFile(null);
+    setLinkUrl(null);
+    search.reset();
+  }, [accountKey, search]);
+
+  // В том же аккаунте изменилась история просмотров — пересчитать выдачу с её учётом.
   const prevWatchedSignatureRef = useRef<string>('');
-  const watchedSignature = `${profile.activeProfile?.id ?? 'guest'}:${profile.watchedKeys.join(',')}`;
+  const watchedSignature = `${accountKey}:${profile.watchedKeys.join(',')}`;
 
   useEffect(() => {
     if (profile.historyLoading) return;
     if (prevWatchedSignatureRef.current === watchedSignature) return;
-    const isInitial = prevWatchedSignatureRef.current === '';
+    const previous = prevWatchedSignatureRef.current;
     prevWatchedSignatureRef.current = watchedSignature;
-    if (isInitial) return;
+    if (previous === '' || !previous.startsWith(`${accountKey}:`)) return;
 
     if (search.status === 'success' && search.input) {
       void search.run({
@@ -155,13 +167,10 @@ export default function App() {
   if (profile.authMode === 'auth_screen') {
     return (
       <AuthScreen
-        profiles={profile.profiles}
-        profileCounts={profile.profileCounts}
         authNotice={profile.authNotice}
         theme={theme}
         onToggleTheme={toggleTheme}
         onClearNotice={profile.clearAuthNotice}
-        onSelectProfile={profile.loginAs}
         onLoginWithCredentials={profile.loginWithCredentials}
         onRegisterWithCredentials={profile.registerWithCredentials}
         onRequestResetCode={profile.requestResetCode}
@@ -210,15 +219,12 @@ export default function App() {
           isSidebarOpen={isSidebarOpen}
           theme={theme}
           activeProfile={profile.activeProfile}
-          profiles={profile.profiles}
-          profileCounts={profile.profileCounts}
           watchedCount={profile.watchedItems.length}
           notifications={profile.notifications}
           unreadCount={profile.unreadCount}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           onToggleTheme={toggleTheme}
           onMarkNotificationsRead={profile.markAllRead}
-          onSwitchProfile={profile.switchProfile}
           onOpenWatchHistory={() => setIsWatchHistoryOpen(true)}
           onLogout={profile.logout}
           onOpenAuth={profile.openAuthScreen}
