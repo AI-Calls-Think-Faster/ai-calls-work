@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { CatalogItem } from '../api/types';
 import { CONTENT_TYPE_BADGE } from '../config/labels';
 import { formatAge, formatRating } from '../utils/format';
@@ -8,7 +8,7 @@ import './Poster.css';
 interface PosterProps {
   item: Pick<
     CatalogItem,
-    'id' | 'title' | 'poster' | 'content_type' | 'ivi_rating' | 'age_restriction' | 'years'
+    'id' | 'title' | 'poster' | 'shots' | 'banner_url' | 'content_type' | 'ivi_rating' | 'age_restriction' | 'years'
   >;
   compact?: boolean;
   onImageError?: () => void;
@@ -23,13 +23,9 @@ const COVER_TONES = [
 ] as const;
 
 export function Poster({ item, compact = false, onImageError }: PosterProps) {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [item.poster]);
-
-  const showFallback = !item.poster || imgFailed;
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const sources = [item.poster, item.banner_url, ...(item.shots ?? [])];
+  const activeSrc = sources.find((url) => url && !failedUrls.includes(url));
   const ratingText = formatRating(item.ivi_rating);
   const ageText = formatAge(item.age_restriction);
   const badgeText = CONTENT_TYPE_BADGE[item.content_type];
@@ -38,14 +34,15 @@ export function Poster({ item, compact = false, onImageError }: PosterProps) {
 
   return (
     <div className={`poster-frame ${compact ? 'poster-frame--compact' : ''}`}>
-      {!showFallback && item.poster ? (
+      {activeSrc ? (
         <img
-          src={item.poster}
+          key={activeSrc}
+          src={activeSrc}
           alt={item.title}
           className="poster-img"
           loading="lazy"
           onError={() => {
-            setImgFailed(true);
+            setFailedUrls((previous) => [...previous, activeSrc]);
             onImageError?.();
           }}
         />

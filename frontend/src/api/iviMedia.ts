@@ -1,5 +1,5 @@
 import { env } from '../config/env';
-import type { CatalogItem, CatalogTable } from './types';
+import type { CatalogItem, CatalogTable, SearchResponse } from './types';
 
 export interface IviMediaEnrichment {
   banner_url: string | null;
@@ -524,4 +524,25 @@ export function mergeIviMedia<T extends IviMediaTarget>(
     ivi_rating: nextRating,
     synopsis: nextSynopsis,
   };
+}
+
+// Warm artwork for subsequent result pages while the current cards are visible.
+export function preloadResultArtwork({ items, unverified_items }: SearchResponse): () => void {
+  let cancelled = false;
+  async function preload(item: CatalogItem, mode: IviEnrichmentMode) {
+    const media = needsIviEnrichment(item, mode) ? await fetchIviMedia(item.table, item.id) : null;
+    if (cancelled) return;
+    const card = mergeIviMedia(item, media);
+    const url = mode === 'banner'
+      ? card.banner_url || card.shots?.[0] || card.poster
+      : card.poster || card.banner_url || card.shots?.[0];
+    if (url) {
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.src = url;
+    }
+  }
+  items.forEach((item, index) => void preload(item, index === 0 ? 'banner' : 'poster'));
+  unverified_items.forEach((item) => void preload(item, 'poster'));
+  return () => { cancelled = true; };
 }

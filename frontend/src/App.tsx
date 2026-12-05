@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { preloadResultArtwork } from './api/iviMedia';
 import type { Modality, SearchInput } from './api/types';
 import { AuthScreen } from './components/AuthScreen';
 import { Clarification } from './components/Clarification';
@@ -31,6 +32,11 @@ export default function App() {
   const profile = useProfile();
   const dialogs = useDialogHistory();
   const search = useSearch();
+
+  useEffect(() => {
+    if (!search.data) return;
+    return preloadResultArtwork(search.data);
+  }, [search.data]);
 
   const focusSearch = useCallback(() => {
     inputRef.current?.focus();
@@ -267,6 +273,7 @@ export default function App() {
               {(bestMatch || unverifiedItems.length > 0) && (
                 <ResultPodium
                   key={data.request_id}
+                  intent={data.trace.intent}
                   best={bestMatch}
                   others={moreItems}
                   partial={unverifiedItems}

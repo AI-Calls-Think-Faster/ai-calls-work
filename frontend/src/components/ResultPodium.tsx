@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { ResultItem, UnverifiedItem } from '../api/types';
+import type { Intent, ResultItem, UnverifiedItem } from '../api/types';
 import { itemKey } from '../utils/keys';
 import { AlertIcon, ChevronRightIcon } from './Icons';
 import { PosterCard } from './PosterCard';
@@ -8,6 +8,7 @@ import { UnverifiedCard } from './UnverifiedCard';
 import './ResultPodium.css';
 
 interface ResultPodiumProps {
+  intent: Intent;
   best?: ResultItem;
   others: ResultItem[];
   partial: UnverifiedItem[];
@@ -30,7 +31,7 @@ function Alternative({ item, position }: AlternativeProps) {
   );
 }
 
-export function ResultPodium({ best, others, partial }: ResultPodiumProps) {
+export function ResultPodium({ intent, best, others, partial }: ResultPodiumProps) {
   const stage = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<Layout>('single');
   const [offset, setOffset] = useState(0);
@@ -65,6 +66,11 @@ export function ResultPodium({ best, others, partial }: ResultPodiumProps) {
 
   const stageLayout = !best ? 'partial' : alternatives.length === 0 ? 'solo' : layout;
 
+  let heading = 'Лучшее совпадение';
+  if (intent === 'identify' && stageLayout === 'solo') {
+    heading = best?.content_type === 'series' ? 'Найденный сериал' : 'Найденный фильм';
+  }
+
   return (
     <section className="ivi-container result-podium" aria-label="Результаты поиска">
       {!best && (
@@ -76,7 +82,7 @@ export function ResultPodium({ best, others, partial }: ResultPodiumProps) {
       <div ref={stage} className={`podium-stage podium-stage--${stageLayout}`}>
         {showBest && (
           <div className="podium-best">
-            <h2 className="podium-heading">Лучшее совпадение</h2>
+            <h2 className="podium-heading">{heading}</h2>
             <TopCard item={best} />
           </div>
         )}
