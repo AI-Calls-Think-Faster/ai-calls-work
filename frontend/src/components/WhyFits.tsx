@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import type { Reason } from '../api/types';
 import { EVIDENCE_SOURCE_LABELS } from '../config/labels';
-import { ExternalLinkIcon, InfoIcon } from './Icons';
+import { ChevronRightIcon, ExternalLinkIcon, InfoIcon } from './Icons';
 import './WhyFits.css';
 
 interface WhyFitsProps {
@@ -20,6 +21,7 @@ export function WhyFits({
   reasons,
   heading = 'Почему подходит',
 }: WhyFitsProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const visibleReasons = reasons.filter((reason) => !isRedundantTypeReason(reason));
 
   if (!summaryReason && visibleReasons.length === 0) {
@@ -28,13 +30,23 @@ export function WhyFits({
 
   return (
     <div className="why-fits">
-      <div className="why-fits-heading">{heading}</div>
+      <button
+        type="button"
+        className="why-fits-toggle"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
+      >
+        <span>{heading}</span>
+        <ChevronRightIcon
+          className={`why-fits-chevron ${isOpen ? 'why-fits-chevron--open' : ''}`}
+        />
+      </button>
 
-      {summaryReason && visibleReasons.length === 0 && (
+      {isOpen && summaryReason && visibleReasons.length === 0 && (
         <p className="why-fits-summary">{summaryReason}</p>
       )}
 
-      {visibleReasons.length > 0 && (
+      {isOpen && visibleReasons.length > 0 && (
         <ul className="why-fits-list">
           {visibleReasons.map((reason, idx) => {
             const catalogQuotes = reason.evidence.filter(

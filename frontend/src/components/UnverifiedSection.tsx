@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { UnverifiedItem } from '../api/types';
 import { CONTENT_TYPE_BADGE } from '../config/labels';
 import { useIviMedia } from '../hooks/useIviMedia';
@@ -6,7 +7,6 @@ import { itemKey } from '../utils/keys';
 import { formatYears } from '../utils/years';
 import { Banner } from './Banner';
 import { AlertIcon, ChevronRightIcon, ExternalLinkIcon } from './Icons';
-import { WhyFits } from './WhyFits';
 import './UnverifiedSection.css';
 
 interface UnverifiedSectionProps {
@@ -16,6 +16,7 @@ interface UnverifiedSectionProps {
 
 function UnverifiedCard({ item }: { item: UnverifiedItem }) {
   const { item: enrichedItem } = useIviMedia(item, 'banner');
+  const [isMissingOpen, setIsMissingOpen] = useState(false);
 
   const ratingText = formatRating(enrichedItem.ivi_rating);
   const ageText = formatAge(enrichedItem.age_restriction);
@@ -74,19 +75,33 @@ function UnverifiedCard({ item }: { item: UnverifiedItem }) {
         </Banner>
       </div>
 
-      <div className="unverified-body">
-        <WhyFits reasons={enrichedItem.reasons} heading="Что подтверждено" />
+      {enrichedItem.missing.length > 0 && (
+        <div className="unverified-body">
+          <button
+            type="button"
+            className="unverified-missing-toggle"
+            aria-expanded={isMissingOpen}
+            onClick={() => setIsMissingOpen((prev) => !prev)}
+          >
+            <span>Что не подтверждено</span>
+            <ChevronRightIcon
+              className={`unverified-missing-chevron ${
+                isMissingOpen ? 'unverified-missing-chevron--open' : ''
+              }`}
+            />
+          </button>
 
-        {enrichedItem.missing.length > 0 && (
-          <div className="unverified-missing-list">
-            {enrichedItem.missing.map((gap, idx) => (
-              <p key={`${idx}-${gap.slice(0, 12)}`} className="unverified-missing-text">
-                {gap}
-              </p>
-            ))}
-          </div>
-        )}
-      </div>
+          {isMissingOpen && (
+            <div className="unverified-missing-list">
+              {enrichedItem.missing.map((gap, idx) => (
+                <p key={`${idx}-${gap.slice(0, 12)}`} className="unverified-missing-text">
+                  {gap}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </article>
   );
 }
