@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from ivi_ml.contracts import SearchFilters
+from ivi_ml.enrichment import Feature, Fragment
 
 
 class CatalogRow(Protocol):
@@ -63,6 +64,9 @@ class CatalogItem:
     countries: tuple[str, ...] = ()
     # Полное описание из API Иви (обогащение); в дампе синопсис урезан до ~200 символов.
     description: str = ""
+    # Внешние тексты и факты (ivi_ml/enrichment.py): сюжеты, персонажи, место и время действия.
+    fragments: tuple[Fragment, ...] = ()
+    features: tuple[Feature, ...] = ()
 
     @property
     def origin_countries(self) -> tuple[str, ...]:
@@ -91,7 +95,8 @@ class CatalogItem:
         return f"{self.title}. {', '.join(self.genres)}. {self.synopsis}".strip()
 
     def search_text(self) -> str:
-        """Текст для BM25: то же плюс полное описание Иви."""
+        """Текст для BM25: то же плюс полное описание Иви. Внешние тексты — отдельным полем
+        (`enrichment.search_extra`), иначе длинная статья размывает совпадения в описании."""
         return f"{self.doc_text()} {self.description}".strip()
 
 

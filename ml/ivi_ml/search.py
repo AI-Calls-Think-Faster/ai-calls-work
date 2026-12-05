@@ -25,7 +25,8 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from ivi_ml.catalog import CatalogItem, matches
-from ivi_ml.evidence import Check, CheckCondition, CheckReport, EvidenceChecker, decide
+from ivi_ml.enrichment import CARD_KINDS, locate_quote
+from ivi_ml.evidence import Check, CheckCondition, CheckReport, EvidenceChecker, decide, quote_in_card
 from ivi_ml.contracts import (
     Clarification,
     ClarificationOption,
@@ -206,9 +207,37 @@ def best_sentence(text: str, query: str) -> tuple[str | None, int]:
 
 
 def _catalog_evidence(item: CatalogItem, quote: str | None) -> Evidence:
+    """Источник цитаты: описание Иви или внешний текст / факт карточки (`locate_quote`)."""
+    if quote and (item.fragments or item.features) and not quote_in_card(quote, item.evidence_text):
+        found = locate_quote(item, quote)
+        if found is not None:
+            return Evidence(source="enrichment", title=found[0], url=found[1], quote=quote)
     # У сериалов /watch/<id> на ivi.ru отдаёт 404 (проверено 04.12) — ссылку не выдумываем.
     url = item.ivi_url if item.table == "movie" else None
     return Evidence(source="catalog", title="Описание Иви", url=url, quote=quote)
+
+
+_SOURCE_WORDS = {  # что проверялось — в именительном и предложном падеже, «не подтверждает(ют)»
+    False: ("Описание Иви", "в описании Иви", "не подтверждает", "не упоминает"),
+    True: ("Описание Иви и справочные данные", "в описании Иви и справочных данных",
+           "не подтверждают", "не упоминают"),
+}
+
+
+def _texts(item: CatalogItem | None) -> tuple[str, str, str, str]:
+    """Как назвать человеку то, что проверялось: только описание Иви или ещё внешние данные."""
+    return _SOURCE_WORDS[item is not None and bool(item.fragments or item.features)]
+
+
+def _best_text_sentence(item: CatalogItem, query: str) -> tuple[str | None, int]:
+    """Лучшее по словам предложение: описание Иви, затем русские внешние тексты (без спойлеров)."""
+    best = best_sentence(item.evidence_text, query)
+    for frag in item.fragments:
+        if frag.lang == "ru" and frag.kind in CARD_KINDS:
+            cand = best_sentence(frag.body, query)
+            if cand[1] > best[1]:
+                best = cand
+    return best
 
 
 def years_label(years: tuple[int, ...]) -> str | None:
@@ -286,7 +315,7 @@ def build_reasons(
     # по условиям совпадений нет: «на вечер» не должно перебивать «про айтишников».
     best: dict[str, tuple[str | None, int]] = {"semantic": (None, 0), "preference": (None, 0)}
     for c in [*interp.semantic_conditions, *interp.preferences]:
-        quote, overlap = best_sentence(item.evidence_text, c.value)
+        quote, overlap = _best_text_sentence(item, c.value)
         if overlap > best[c.kind][1]:
             best[c.kind] = (quote, overlap)
         reasons.append(Reason(
@@ -319,10 +348,11 @@ def shown_condition(c: Condition) -> str:
     return c.label if c.field == "scene" else c.value
 
 
-def missing_text(c: Condition) -> str:
+def missing_text(c: Condition, item: CatalogItem | None = None) -> str:
+    what, where, not_confirm, _ = _texts(item)
     if c.field == "scene":
-        return "Сцену из фрагмента описание Иви не подтверждает"
-    return f"«{c.value}» — в описании Иви об этом ничего нет"
+        return f"Сцену из фрагмента {what[0].lower()}{what[1:]} {not_confirm}"
+    return f"«{c.value}» — {where} об этом ничего нет"
 
 
 NAMED_BY_TITLE = "title"
@@ -344,13 +374,15 @@ def _named_reason(item: CatalogItem, unconfirmed: list[tuple[Condition, Check | 
     if named == NAMED_BY_TITLE:
         contra = [ch.quote for _, ch in unconfirmed
                   if ch is not None and ch.verdict == "no" and ch.quote and not ch.downgraded]
-        text = f"Тайтл назван в запросе. Описание Иви не подтверждает: {details}."
+        what, _, not_confirm, _ = _texts(item)
+        text = f"Тайтл назван в запросе. {what} {not_confirm}: {details}."
         if contra:
-            text += " Вот что в описании сказано:"
+            text += " Вот что там сказано:" if item.fragments or item.features else " Вот что в описании сказано:"
         return Reason(condition_id=NAMED_REASON_ID, condition_label="Найден по названию", status="interpreted",
                       text=text, evidence=[_catalog_evidence(item, q) for q in dict.fromkeys(contra)])
     return Reason(condition_id=NAMED_REASON_ID, condition_label="Узнан по деталям запроса", status="interpreted",
-                  text=("Модель узнала тайтл по приметам из запроса. В описании Иви этих деталей нет, "
+                  text=("Модель узнала тайтл по приметам из запроса. "
+                        f"{_texts(item)[1][0].upper()}{_texts(item)[1][1:]} этих деталей нет, "
                         f"поэтому совпадение не подтверждено: {details}."))
 
 
@@ -376,15 +408,16 @@ def build_checked_reasons(
         check = checks.get(c.id)
         if check is not None and check.verdict == "yes":
             summary = summary or check.quote
+            ev = _catalog_evidence(item, check.quote)
             reasons.append(Reason(
                 condition_id=c.id, condition_label=shown_condition(c), status="confirmed",
-                text="Совпадение в описании Иви:",
-                evidence=[_catalog_evidence(item, check.quote)],
+                text="Совпадение в описании Иви:" if ev.source == "catalog" else f"Совпадение — {ev.title}:",
+                evidence=[ev],
             ))
         elif named:
             unconfirmed.append((c, check))
         else:
-            missing.append(missing_text(c))
+            missing.append(missing_text(c, item))
     if unconfirmed:
         # Главное объяснение, почему тайтл в выдаче, — первым.
         reasons.insert(0, _named_reason(item, unconfirmed, named))
@@ -392,16 +425,18 @@ def build_checked_reasons(
         check = checks.get(c.id)
         if check is not None and check.verdict == "no" and check.quote:
             summary = summary or check.quote
+            ev = _catalog_evidence(item, check.quote)
             reasons.append(Reason(
                 condition_id=c.id, condition_label=f"Без «{c.value}»", status="confirmed",
-                text="Описание Иви прямо говорит, что этого нет:",
-                evidence=[_catalog_evidence(item, check.quote)],
+                text=("Описание Иви прямо говорит, что этого нет:" if ev.source == "catalog"
+                      else f"{ev.title} прямо говорит, что этого нет:"),
+                evidence=[ev],
             ))
         else:
             # Молчание описания не повод убирать тайтл: явное «X нет» в карточках почти не пишут.
             reasons.append(Reason(
                 condition_id=c.id, condition_label=f"Без «{c.value}»", status="interpreted",
-                text=f"Описание Иви не упоминает «{c.value}».",
+                text=f"{_texts(item)[0]} {_texts(item)[3]} «{c.value}».",
             ))
     return summary or meta, [*reasons, *pref_reasons], missing
 

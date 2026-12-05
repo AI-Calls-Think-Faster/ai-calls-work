@@ -33,6 +33,7 @@ import numpy as np
 
 from ivi_ml.catalog import CatalogItem, catalog_fingerprint, has_filters, matches, normalize_catalog_text
 from ivi_ml.contracts import SearchQuery
+from ivi_ml.enrichment import SEARCH_EXTRA_CHARS, SEARCH_EXTRA_WEIGHT, search_extra
 
 logger = logging.getLogger(__name__)
 
@@ -191,7 +192,8 @@ def _ranking(scores: np.ndarray, depth: int) -> list[int]:
 
 class Retriever:
     def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None,
-                 *, vectors: np.ndarray | None = None):
+                 *, vectors: np.ndarray | None = None, extra_chars: int = SEARCH_EXTRA_CHARS,
+                 extra_weight: float = SEARCH_EXTRA_WEIGHT):
         self.items = items
         self.index_of = {it.key: i for i, it in enumerate(items)}
         self.items_by_title: dict[str, list[CatalogItem]] = defaultdict(list)
@@ -199,12 +201,24 @@ class Retriever:
             self.items_by_title[normalize_catalog_text(item.title)].append(item)
         # BM25 видит и полное описание Иви; векторы — прежний текст, чтобы не пересчитывать индекс.
         self.bm25 = Bm25Index([it.search_text() for it in items])
+        # Внешние тексты и факты — вторым полем со своей нормировкой длины (enrichment.py).
+        extras = [search_extra(it, extra_chars) for it in items]
+        self.bm25_extra = Bm25Index(extras) if any(extras) else None
+        self.extra_weight = extra_weight
         self.embedder = embedder
         self.vectors = vectors
         if embedder is not None and vectors is None:
             if index_dir is None:
                 raise ValueError("для плотных векторов нужен index_dir — папка кэша векторов каталога")
             self.vectors = load_or_build_vectors(items, embedder, index_dir)
+
+    def bm25_scores(self, text: str, pool: np.ndarray) -> np.ndarray:
+        """Основное поле плюс взвешенное поле внешних текстов. Исключения (`_excluded`) смотрят
+        только основное: в длинном пересказе «насилие» найдётся почти у любого триллера."""
+        scores = self.bm25.scores(text, pool)
+        if self.bm25_extra is not None and self.extra_weight:
+            scores = scores + self.extra_weight * self.bm25_extra.scores(text, pool)
+        return scores
 
     def _pool(self, q: SearchQuery) -> tuple[np.ndarray, bool]:
         """Пул по фильтрам и признак, что фильтры ослаблены ради названного тайтла."""
@@ -328,7 +342,7 @@ class Retriever:
         rankings: dict[str, list[int]] = {}
         t0 = time.perf_counter()
         if method in ("bm25", "rrf"):
-            scores = self.bm25.scores(text, pool)
+            scores = self.bm25_scores(text, pool)
             scores[scores <= 0] = -np.inf  # без общих основ с запросом — не совпадение, а шум для RRF
             rankings["bm25"] = _ranking(scores, RRF_DEPTH)
         timings["bm25_ms"] = round((time.perf_counter() - t0) * 1000)
