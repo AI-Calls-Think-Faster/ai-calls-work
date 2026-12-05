@@ -136,6 +136,7 @@ def settings(migrated_postgres: PostgresSettings) -> Settings:
         ),
         cors_origins=[ORIGIN],
         smtp=SMTPSettings(_env_file=None, host="", from_email=None),
+        media_clip_enabled=False,  # тесты не качают CLIP
     )
 
 

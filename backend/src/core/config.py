@@ -149,6 +149,16 @@ class Settings(BaseSettings):
     itmai_reasoning_budget: PositiveInt = 4000
     itmai_timeout_s: PositiveFloat = 60
 
+    # Разбор медиа (ссылка, видео, скриншот, голос). Модель зрения — цепочка, как у парсера:
+    # qwen3.8-27b принимает картинки и у API МАИ, и у Groq (проверено 05.12.2026).
+    media_vision_models: str = "itmai:qwen3.8-27b,qwen/qwen3.8-27b"
+    # Whisper — через основной API (Groq): у API МАИ распознавания речи нет.
+    media_whisper_model: str = "whisper-large-v3-turbo"
+    media_max_duration_s: PositiveInt = 180
+    # CLIP для отбора разных кадров; файл скачивается при первом старте, если его нет.
+    media_clip_enabled: bool = True
+    media_clip_path: Path = BACKEND_DIR / "var" / "models" / "clip-vit-b32-vision-quantized.onnx"
+
     # Смысловой отбор: модель плотных векторов и папка их кэша по каталогу.
     embedding_model: str = "BAAI/bge-m3"
     index_dir: Path = BACKEND_DIR / "var" / "index"
@@ -166,7 +176,7 @@ class Settings(BaseSettings):
                 raise ValueError("use explicit HTTP(S) origins without a path")
         return origins
 
-    @field_validator("llm_cache_dir", "index_dir", "vocab_path")
+    @field_validator("llm_cache_dir", "index_dir", "vocab_path", "media_clip_path")
     @classmethod
     def _relative_to_backend(cls, value: Path) -> Path:
         # относительный путь из .env считаем от backend/, а не от текущей папки запуска
@@ -175,6 +185,10 @@ class Settings(BaseSettings):
     @property
     def parser_models(self) -> tuple[str, ...]:
         return tuple(m.strip() for m in self.llm_parser_models.split(",") if m.strip())
+
+    @property
+    def vision_models(self) -> tuple[str, ...]:
+        return tuple(m.strip() for m in self.media_vision_models.split(",") if m.strip())
 
     @property
     def llm_api_keys(self) -> tuple[str, ...]:
