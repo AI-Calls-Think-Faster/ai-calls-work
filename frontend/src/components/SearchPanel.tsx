@@ -22,7 +22,6 @@ import {
   AudioIcon,
   CloseIcon,
   ImageIcon,
-  LinkIcon,
   PaperclipIcon,
   SearchIcon,
   VideoIcon,
@@ -33,7 +32,6 @@ import './SearchPanel.css';
 // Одна скрепка на все виды медиа: тип определяется по файлу.
 const ACCEPT_ALL = MEDIA_MODALITIES.map((m) => MODALITIES[m].accept).join(',');
 const MODALITY_ICON = { image: ImageIcon, audio: AudioIcon, video: VideoIcon } as const;
-const SAMPLE_VIDEO_LINK = 'https://youtube.com/shorts/dQw4w9WgXcQ';
 
 function fileExtLabel(name: string): string {
   const m = /\.([^.]+)$/.exec(name);
@@ -70,11 +68,8 @@ export function SearchPanel({
   const [localError, setLocalError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [showLinkInput, setShowLinkInput] = useState(false);
-  const [linkDraft, setLinkDraft] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const linkFieldRef = useRef<HTMLInputElement>(null);
   const [voiceNote, setVoiceNote] = useState<VoiceRecording | null>(null);
   const micAvailable = voiceSupported();
   const recorder = useVoiceRecorder({
@@ -86,15 +81,13 @@ export function SearchPanel({
     onError: setLocalError,
   });
 
-  const inlineLinkMatch = !file && !linkUrl ? detectVideoLink(query, false) : null;
+  const inlineLinkMatch = !file ? detectVideoLink(query, true) : null;
 
-  const detectedModality: Modality = linkUrl
-    ? 'link'
-    : file
-      ? detectModalityFromFile(file) ?? 'image'
-      : inlineLinkMatch
-        ? 'link'
-        : 'text';
+  const detectedModality: Modality = file
+    ? detectModalityFromFile(file) ?? 'image'
+    : inlineLinkMatch || linkUrl
+      ? 'link'
+      : 'text';
 
   useEffect(() => {
     if (!file || detectedModality !== 'image') {
@@ -107,12 +100,6 @@ export function SearchPanel({
       URL.revokeObjectURL(url);
     };
   }, [file, detectedModality]);
-
-  useEffect(() => {
-    if (showLinkInput) {
-      linkFieldRef.current?.focus();
-    }
-  }, [showLinkInput]);
 
   const acceptAndSetFile = (candidate: File | null) => {
     setLocalError(null);
@@ -135,7 +122,6 @@ export function SearchPanel({
       return;
     }
     onLinkChange(null);
-    setShowLinkInput(false);
     onFileChange(candidate);
   };
 
@@ -153,21 +139,6 @@ export function SearchPanel({
     if (dropped) {
       acceptAndSetFile(dropped);
     }
-  };
-
-  const attachLinkFromDraft = (raw: string) => {
-    setLocalError(null);
-    const detected = detectVideoLink(raw, true);
-    if (!detected) {
-      setLocalError(
-        'Укажите корректную ссылку (например, на TikTok, YouTube Shorts или VK Видео).',
-      );
-      return;
-    }
-    onFileChange(null);
-    onLinkChange(detected.url);
-    setLinkDraft('');
-    setShowLinkInput(false);
   };
 
   const canSubmit = Boolean(query.trim() || file || linkUrl);
@@ -190,7 +161,7 @@ export function SearchPanel({
     if (detectedModality === 'link') {
       const resolvedUrl = linkUrl || inlineLinkMatch?.url || null;
       const cleanedNote = inlineLinkMatch && !linkUrl
-        ? trimmedQuery.replace(inlineLinkMatch.url, '').trim()
+        ? trimmedQuery.replace(inlineLinkMatch.rawUrl, '').trim()
         : trimmedQuery;
 
       onSubmit({
@@ -211,7 +182,6 @@ export function SearchPanel({
   };
 
   const errorText = localError || validationError;
-  const attachedLinkInfo = linkUrl ? detectVideoLink(linkUrl, true) : null;
 
   return (
     <section className="ivi-container search-section" aria-label="Поиск фильмов и сериалов">
@@ -248,6 +218,9 @@ export function SearchPanel({
                   maxLength={MAX_QUERY_LENGTH + 200}
                   onChange={(e) => {
                     setLocalError(null);
+                    if (linkUrl) {
+                      onLinkChange(null);
+                    }
                     onQueryChange(e.target.value);
                   }}
                   placeholder="Фильм, настроение, описание сцены или ссылка на ролик…"
@@ -255,22 +228,6 @@ export function SearchPanel({
                 />
 
                 <div className="search-input-actions">
-                  <button
-                    type="button"
-                    className={`search-media-btn ${
-                      showLinkInput || Boolean(linkUrl) ? 'search-media-btn--active' : ''
-                    }`}
-                    title="Вставить ссылку на ролик (TikTok, Shorts, VK Видео)"
-                    aria-label="Вставить ссылку на ролик"
-                    aria-expanded={showLinkInput}
-                    onClick={() => {
-                      setLocalError(null);
-                      setShowLinkInput((prev) => !prev);
-                    }}
-                  >
-                    <LinkIcon />
-                  </button>
-
                   <button
                     type="button"
                     className={`search-media-btn ${
@@ -323,88 +280,23 @@ export function SearchPanel({
           />
         </form>
 
-        {showLinkInput && (
-          <div className="search-link-bar" role="region" aria-label="Поиск по ссылке на ролик">
-            <LinkIcon className="search-link-bar-icon" />
-            <input
-              ref={linkFieldRef}
-              type="url"
-              className="search-link-input"
-              value={linkDraft}
-              onChange={(e) => setLinkDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  attachLinkFromDraft(linkDraft);
-                } else if (e.key === 'Escape') {
-                  setShowLinkInput(false);
-                }
-              }}
-              placeholder="Ссылка на TikTok, YouTube Shorts или VK Видео…"
-              aria-label="URL ролика"
-            />
-            <button
-              type="button"
-              className="search-link-sample-btn"
-              onClick={() => attachLinkFromDraft(SAMPLE_VIDEO_LINK)}
-            >
-              Пример Shorts
-            </button>
-            <button
-              type="button"
-              className="search-link-apply-btn"
-              onClick={() => attachLinkFromDraft(linkDraft)}
-            >
-              Прикрепить
-            </button>
-          </div>
-        )}
-
-        {(file || linkUrl || inlineLinkMatch) && (
+        {file && (
           <div className="search-attachment-row">
-            {linkUrl && attachedLinkInfo && (
-              <div className="search-file-chip" title={linkUrl}>
-                <span className="search-file-icon">
-                  <LinkIcon />
-                </span>
-                <span className="search-file-name">{linkUrl}</span>
-                <span className="search-file-meta">{attachedLinkInfo.platform}</span>
-                <button
-                  type="button"
-                  className="search-file-remove"
-                  aria-label="Убрать ссылку"
-                  onClick={() => onLinkChange(null)}
-                >
-                  <CloseIcon />
-                </button>
-              </div>
+            {voiceNote && voiceNote.file === file ? (
+              <VoiceNote
+                file={voiceNote.file}
+                durationMs={voiceNote.durationMs}
+                peaks={voiceNote.peaks}
+                onRemove={() => onFileChange(null)}
+              />
+            ) : (
+              <FileChip
+                file={file}
+                modality={detectedModality}
+                previewUrl={previewUrl}
+                onRemove={() => onFileChange(null)}
+              />
             )}
-
-            {!linkUrl && inlineLinkMatch && (
-              <div className="search-link-detected">
-                <LinkIcon />
-                <span>
-                  Распознана ссылка {inlineLinkMatch.platform} — будет запущен поиск фильма по фрагменту
-                </span>
-              </div>
-            )}
-
-            {file &&
-              (voiceNote && voiceNote.file === file ? (
-                <VoiceNote
-                  file={voiceNote.file}
-                  durationMs={voiceNote.durationMs}
-                  peaks={voiceNote.peaks}
-                  onRemove={() => onFileChange(null)}
-                />
-              ) : (
-                <FileChip
-                  file={file}
-                  modality={detectedModality}
-                  previewUrl={previewUrl}
-                  onRemove={() => onFileChange(null)}
-                />
-              ))}
           </div>
         )}
 

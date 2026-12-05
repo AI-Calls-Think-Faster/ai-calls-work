@@ -8,7 +8,6 @@ import type {
   CatalogItem,
   InputAnalysis,
   Modality,
-  PipelineStep,
   ResultItem,
   Route,
   SearchInput,
@@ -51,118 +50,66 @@ function makeRequestId(seed: string): string {
 function buildInputAnalysis(
   modality: Modality,
   query: string,
-  file: File | null,
-  linkUrl?: string | null,
+  _file: File | null,
+  _linkUrl?: string | null,
 ): InputAnalysis | null {
   if (modality === 'text') {
     return null;
   }
 
-  const fileLabel = file ? file.name : 'фрагмент';
+  const trimmedQuery = query.trim();
 
   if (modality === 'link') {
-    const linkInfo = linkUrl ? detectVideoLink(linkUrl, true) : null;
-    const platformName = linkInfo?.platform ?? 'Видеоссылка';
-    const steps: PipelineStep[] = [
-      {
-        kind: 'link',
-        label: `Загрузка ролика (${platformName})`,
-        status: 'done',
-        output: linkUrl
-          ? `Получена звуковая дорожка и ключевые кадры из ролика ${linkUrl}`
-          : 'Получены ключевые кадры и звуковая дорожка ролика.',
-        ms: 620,
-      },
-      {
-        kind: 'whisper',
-        label: 'Распознавание речи',
-        status: 'done',
-        output: 'Реплика из ролика: «Тигры на палубе! Кто пустил хищников из клеток?!»',
-        ms: 240,
-      },
-      {
-        kind: 'vision',
-        label: 'Анализ ключевых кадров',
-        status: 'done',
-        output: query
-          ? `На кадрах — палуба судна, полосатые хищники и комедийная сцена. Учтено уточнение: «${query}».`
-          : 'На кадрах — советское судно, тигры на палубе и комедийная сцена в духе классики 1960-х.',
-        ms: 290,
-      },
-    ];
-    return { modality, steps };
+    const mediaContext = trimmedQuery
+      ? `Советское судно, тигры на палубе и комедийная сцена (учтено: «${trimmedQuery}»).`
+      : 'Советское судно, тигры на палубе и комедийная сцена в духе классики 1960-х.';
+    const extractedText = '«Тигры на палубе! Кто пустил хищников из клеток?!»';
+    return {
+      modality,
+      media_context: mediaContext,
+      extracted_text: extractedText,
+      summary: `${mediaContext} Реплика: ${extractedText}`,
+      timings_ms: { link_ms: 2150, whisper_ms: 240, vision_ms: 310 },
+    };
   }
 
   if (modality === 'image') {
-    const steps: PipelineStep[] = [
-      {
-        kind: 'vision',
-        label: 'Анализ кадра',
-        status: 'done',
-        output: `На изображении (${fileLabel}) видны реактивные истребители в плотном вираже над облаками и кабина пилота.`,
-        ms: 210,
-      },
-      {
-        kind: 'llm',
-        label: 'Понимание сцены и контекста',
-        status: 'done',
-        output: query
-          ? `Связано с подписью «${query}»: поиск фильма про воздушные бои и военных лётчиков.`
-          : 'Сформировано описание сцены: воздушные бои на истребителях, фронтовая эскадрилья или авиационный экшен.',
-        ms: 145,
-      },
-    ];
-    return { modality, steps };
+    const mediaContext = trimmedQuery
+      ? `Реактивные истребители в плотном вираже над облаками и кабина пилота (подпись: «${trimmedQuery}»).`
+      : 'Реактивные истребители в плотном вираже над облаками и кабина пилота.';
+    return {
+      modality,
+      media_context: mediaContext,
+      extracted_text: null,
+      summary: mediaContext,
+      timings_ms: { vision_ms: 220 },
+    };
   }
 
   if (modality === 'audio') {
-    const steps: PipelineStep[] = [
-      {
-        kind: 'whisper',
-        label: 'Распознавание речи',
-        status: 'done',
-        output: `Расшифровка (${fileLabel}): «Хочется что-нибудь лёгкое и тёплое на вечер с друзьями, про айтишников или смешные недоразумения».`,
-        ms: 260,
-      },
-      {
-        kind: 'llm',
-        label: 'Выделение условий запроса',
-        status: 'done',
-        output: query
-          ? `Учтено дополнение «${query}»: комедийный настрой и лёгкая атмосфера для компании.`
-          : 'Определены жанр и настроение: лёгкая комедия для вечернего просмотра.',
-        ms: 130,
-      },
-    ];
-    return { modality, steps };
+    const extractedText = trimmedQuery
+      ? `«Хочется что-нибудь лёгкое и тёплое на вечер с друзьями, про айтишников или смешные недоразумения» (дополнено: «${trimmedQuery}»).`
+      : '«Хочется что-нибудь лёгкое и тёплое на вечер с друзьями, про айтишников или смешные недоразумения».';
+    return {
+      modality,
+      media_context: null,
+      extracted_text: extractedText,
+      summary: `Расшифровка речи: ${extractedText}`,
+      timings_ms: { whisper_ms: 260 },
+    };
   }
 
-  const steps: PipelineStep[] = [
-    {
-      kind: 'whisper',
-      label: 'Распознавание речи и диалогов',
-      status: 'done',
-      output: `Аудиодорожка (${fileLabel}): «Ведущий заходит в атаку, прикрываю хвост! Машина уходит в облака!»`,
-      ms: 290,
-    },
-    {
-      kind: 'vision',
-      label: 'Анализ ключевых кадров',
-      status: 'done',
-      output: 'Самолёты в небе, воздушный бой и крупный план шлемофона пилота.',
-      ms: 340,
-    },
-    {
-      kind: 'llm',
-      label: 'Определение фильма по фрагменту',
-      status: 'done',
-      output: query
-        ? `Совмещены звук, кадры и уточнение «${query}»: фильмы про лётчиков и воздушные бои.`
-        : 'Совмещены звук и видеоряд: фильмы о военных лётчиках и воздушных сражениях.',
-      ms: 175,
-    },
-  ];
-  return { modality, steps };
+  const mediaContext = trimmedQuery
+    ? `Самолёты в небе, воздушный бой и крупный план шлемофона пилота (уточнение: «${trimmedQuery}»).`
+    : 'Самолёты в небе, воздушный бой и крупный план шлемофона пилота.';
+  const extractedText = '«Ведущий заходит в атаку, прикрываю хвост! Машина уходит в облака!»';
+  return {
+    modality,
+    media_context: mediaContext,
+    extracted_text: extractedText,
+    summary: `${mediaContext} Реплика: ${extractedText}`,
+    timings_ms: { whisper_ms: 290, vision_ms: 340 },
+  };
 }
 
 function applyWatchHistoryFilter(
@@ -1360,23 +1307,25 @@ function findDirectTitleMatches(rawQuery: string): CatalogItem[] {
   });
 }
 
-export async function mockSearch(
-  input: SearchInput,
-  signal?: AbortSignal,
-): Promise<SearchResponse> {
-  const latency =
-    input.modality === 'text' ? env.mockLatencyMs : env.mockLatencyMs + 350;
-  await delayWithAbort(latency, signal);
+function withMockModels(response: SearchResponse): SearchResponse {
+  const analysis = response.input_analysis;
+  const usesDense = response.trace.route !== 'filters' && response.trace.semantic_calls > 0;
+  return {
+    ...response,
+    trace: {
+      ...response.trace,
+      models: {
+        parser: 'deepseek-v4.1-flash',
+        ...(usesDense ? { embedding: 'BAAI/bge-m3' } : {}),
+        ...(analysis?.extracted_text ? { whisper: 'Whisper large-v3-turbo' } : {}),
+        ...(analysis?.media_context ? { vision: 'Qwen-VL' } : {}),
+        ...response.trace.models,
+      },
+    },
+  };
+}
 
-  const q = input.query.trim().toLowerCase();
-
-  if (/ошибка сервера|\b500\b/.test(q)) {
-    throw new ApiError('server', 'Сервер вернул ошибку HTTP 500', {
-      status: 500,
-      detail: 'Simulated upstream inference error',
-    });
-  }
-
+function resolveMockScenario(input: SearchInput, q: string): SearchResponse {
   if (input.modality === 'link') {
     return scenarioIdentifyByClip(input);
   }
@@ -1417,4 +1366,24 @@ export async function mockSearch(
   }
 
   return scenarioGeneralMood(input);
+}
+
+export async function mockSearch(
+  input: SearchInput,
+  signal?: AbortSignal,
+): Promise<SearchResponse> {
+  const latency =
+    input.modality === 'text' ? env.mockLatencyMs : env.mockLatencyMs + 350;
+  await delayWithAbort(latency, signal);
+
+  const q = input.query.trim().toLowerCase();
+
+  if (/ошибка сервера|\b500\b/.test(q)) {
+    throw new ApiError('server', 'Сервер вернул ошибку HTTP 500', {
+      status: 500,
+      detail: 'Simulated upstream inference error',
+    });
+  }
+
+  return withMockModels(resolveMockScenario(input, q));
 }

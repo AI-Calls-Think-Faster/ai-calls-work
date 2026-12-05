@@ -111,8 +111,20 @@ export interface TraceFilter {
 export interface SearchTraceTimings {
   parse_ms?: number;
   retrieval_ms?: number;
+  filter_ms?: number;
   semantic_ms?: number;
+  rank_ms?: number;
+  link_ms?: number;
+  whisper_ms?: number;
+  vision_ms?: number;
   total_ms: number;
+}
+
+export interface SearchTraceModels {
+  parser?: string;
+  embedding?: string;
+  whisper?: string;
+  vision?: string;
 }
 
 export interface SearchTrace {
@@ -121,12 +133,13 @@ export interface SearchTrace {
   route_reason: string;
   filters_applied: TraceFilter[];
   semantic_conditions?: string[];
-  candidates_total: number;
+  candidates_total?: number;
   candidates_after_filter: number;
   semantic_calls: number;
   watch_history_status: WatchHistoryStatus;
   excluded_watched: number;
   timings_ms: SearchTraceTimings;
+  models?: SearchTraceModels;
 }
 
 export interface PipelineStep {
@@ -139,7 +152,15 @@ export interface PipelineStep {
 
 export interface InputAnalysis {
   modality: Modality;
-  steps: PipelineStep[];
+  summary?: string | null;
+  extracted_text?: string | null;
+  media_context?: string | null;
+  timings_ms?: {
+    link_ms?: number;
+    whisper_ms?: number;
+    vision_ms?: number;
+  };
+  steps?: PipelineStep[];
 }
 
 export interface SearchResponse {
