@@ -12,7 +12,8 @@ from src.db import connect
 from src.db.ivi_dump import read_dump
 from src.services.demo_profiles import seed_demo_profiles
 from src.services.ml import build_search_service
-from src.web.repositories.catalog import latest_import, replace_catalog
+from src.web.repositories.catalog import PostgresCatalogRepository
+from src.web.repositories.demo_profiles import PostgresDemoProfileRepository
 
 
 def seed(settings: Settings, dump: Path) -> None:
@@ -22,13 +23,14 @@ def seed(settings: Settings, dump: Path) -> None:
     config.attributes["postgres"] = settings.postgres
     command.upgrade(config, "head")
     with connect(settings.postgres) as conn:
-        conn.execute("SELECT pg_advisory_xact_lock(37021206)")
-        previous = latest_import(conn)
+        catalog = PostgresCatalogRepository(conn)
+        catalog.lock_import()
+        previous = catalog.latest_import()
         if previous is None or previous.source_sha256 != digest:
-            replace_catalog(conn, read_dump(dump), source_name=dump.name, source_sha256=digest)
+            catalog.replace(read_dump(dump), source_name=dump.name, source_sha256=digest)
         if settings.demo_profiles_enabled:
-            seed_demo_profiles(conn)
-        write_vocab(conn, settings.vocab_path)
+            seed_demo_profiles(PostgresDemoProfileRepository(conn))
+        write_vocab(catalog, settings.vocab_path)
     if settings.search_dense:
         build_search_service(settings, dense=True)
     print(f"Каталог готов. SHA-256 {digest}")

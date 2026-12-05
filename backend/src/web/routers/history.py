@@ -7,7 +7,7 @@ from pydantic import AwareDatetime, TypeAdapter, ValidationError
 from src.core.config import get_settings
 from src.services.catalog import catalog_card
 from src.web.auth_http import API_PREFIX
-from src.web.dependencies import HistoryStore, get_current_user
+from src.web.dependencies import CatalogStore, HistoryStore, get_current_user
 from src.web.repositories.contracts import User
 from src.web.schemas.catalog import CatalogKey, CatalogTitleSuggestion, Page, WatchHistoryEntry
 
@@ -30,7 +30,7 @@ def decode_cursor(value: str | None, adapter: TypeAdapter[T]) -> T | None:
 
 
 @history_router.get("/catalog/titles")
-def titles(store: HistoryStore, q: Annotated[str, Query(max_length=get_settings().max_query_length)] = "",
+def titles(store: CatalogStore, q: Annotated[str, Query(max_length=get_settings().max_query_length)] = "",
            limit: PageSize = 12, cursor: Cursor = None) -> Page[CatalogTitleSuggestion]:
     rows = store.titles(q.strip(), limit + 1, decode_cursor(cursor, title_cursor))
     cards = [catalog_card(row) for row in rows[:limit]]
