@@ -1,7 +1,7 @@
 .top-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  grid-template-areas: "info image" "evidence evidence";
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-areas: "image info" "evidence evidence";
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
@@ -28,7 +28,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, var(--bg-surface), transparent 22%);
+  background: linear-gradient(270deg, var(--bg-surface), transparent 22%);
 }
 
 .top-card-banner-wrap .banner-cover-title {
@@ -85,14 +85,6 @@
   padding: 16px clamp(20px, 3.2cqi, 42px);
   border-top: 1px solid var(--border-control);
 }
-
-.top-card:has(.banner-cover) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "info" "evidence";
-  background: var(--grad-panel);
-}
-.top-card:has(.banner-cover) .top-card-banner-wrap { display: none; }
-.top-card:has(.banner-cover) .top-card-synopsis { max-width: 72ch; }
 
 @container (max-width: 620px) {
   .top-card {

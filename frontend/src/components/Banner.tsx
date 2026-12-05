@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CatalogItem } from '../api/types';
 import { formatYears } from '../utils/years';
 import './Banner.css';
@@ -6,10 +6,11 @@ import './Banner.css';
 interface BannerProps {
   item: Pick<
     CatalogItem,
-    'id' | 'title' | 'banner_url' | 'poster' | 'years'
+    'table' | 'id' | 'title' | 'banner_url' | 'shots' | 'poster' | 'years'
   >;
   compact?: boolean;
   children?: ReactNode;
+  onImageError?: () => void;
 }
 
 const BANNER_TONES = [
@@ -20,23 +21,15 @@ const BANNER_TONES = [
   'banner-cover--indigo',
 ] as const;
 
-export function Banner({ item, compact = false, children }: BannerProps) {
-  const [bannerFailed, setBannerFailed] = useState(false);
-  const [posterFailed, setPosterFailed] = useState(false);
+export function Banner(props: BannerProps) {
+  return <ItemBanner key={`${props.item.table}-${props.item.id}`} {...props} />;
+}
 
-  useEffect(() => {
-    setBannerFailed(false);
-    setPosterFailed(false);
-  }, [item.banner_url, item.poster]);
+function ItemBanner({ item, compact = false, children, onImageError }: BannerProps) {
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const sources = [item.banner_url, ...(item.shots ?? []), item.poster];
+  const activeSrc = sources.find((url) => url && !failedUrls.includes(url));
 
-  const activeSrc =
-    item.banner_url && !bannerFailed
-      ? item.banner_url
-      : item.poster && !posterFailed
-        ? item.poster
-        : null;
-
-  const isBannerSrc = Boolean(item.banner_url && !bannerFailed);
   const yearsText = item.years.length > 0 ? formatYears(item.years) : '';
   const toneClass = BANNER_TONES[Math.abs(item.id) % BANNER_TONES.length];
 
@@ -47,13 +40,11 @@ export function Banner({ item, compact = false, children }: BannerProps) {
           src={activeSrc}
           alt={item.title}
           className="banner-img"
-          loading="lazy"
+          key={activeSrc}
+          loading={compact ? 'lazy' : undefined}
           onError={() => {
-            if (isBannerSrc) {
-              setBannerFailed(true);
-            } else {
-              setPosterFailed(true);
-            }
+            setFailedUrls((previous) => [...previous, activeSrc]);
+            onImageError?.();
           }}
         />
       ) : (

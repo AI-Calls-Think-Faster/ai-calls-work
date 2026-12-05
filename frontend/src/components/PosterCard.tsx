@@ -13,7 +13,7 @@ interface PosterCardProps {
 }
 
 export function PosterCard({ item }: PosterCardProps) {
-  const { item: enrichedItem, requestPosterFallback } = useIviMedia(item, 'poster');
+  const { item: enrichedItem, requestMediaFallback } = useIviMedia(item, 'poster');
 
   const yearsText = formatYears(enrichedItem.years);
   const ratingText = formatRating(enrichedItem.ivi_rating);
@@ -26,7 +26,7 @@ export function PosterCard({ item }: PosterCardProps) {
 
   return (
     <article className="poster-card">
-      <Poster compact item={enrichedItem} onImageError={requestPosterFallback} />
+      <Poster compact item={enrichedItem} onImageError={requestMediaFallback} />
 
       <div className="poster-card-body">
         <div className="poster-card-title-row">

@@ -13,7 +13,7 @@ interface TopCardProps {
 }
 
 export function TopCard({ item }: TopCardProps) {
-  const { item: enrichedItem } = useIviMedia(item, 'banner');
+  const { item: enrichedItem, requestMediaFallback } = useIviMedia(item, 'banner');
 
   const yearsText = formatYears(enrichedItem.years);
   const ratingText = formatRating(enrichedItem.ivi_rating);
@@ -28,7 +28,7 @@ export function TopCard({ item }: TopCardProps) {
   return (
     <article className="top-card">
       <div className="top-card-banner-wrap">
-        <Banner item={enrichedItem} />
+        <Banner item={enrichedItem} onImageError={requestMediaFallback} />
       </div>
       <div className="top-card-body">
         <div className="top-card-facts">

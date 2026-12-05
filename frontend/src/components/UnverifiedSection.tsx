@@ -15,7 +15,7 @@ interface UnverifiedSectionProps {
 }
 
 function UnverifiedCard({ item }: { item: UnverifiedItem }) {
-  const { item: enrichedItem, requestPosterFallback } = useIviMedia(item, 'poster');
+  const { item: enrichedItem, requestMediaFallback } = useIviMedia(item, 'poster');
 
   const ratingText = formatRating(enrichedItem.ivi_rating);
   const metaParts = [
@@ -29,7 +29,7 @@ function UnverifiedCard({ item }: { item: UnverifiedItem }) {
     <article className="unverified-card">
       <div className="unverified-head">
         <div className="unverified-poster-wrap">
-          <Poster item={enrichedItem} onImageError={requestPosterFallback} />
+          <Poster item={enrichedItem} onImageError={requestMediaFallback} />
         </div>
 
         <div className="unverified-info">

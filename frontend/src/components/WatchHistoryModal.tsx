@@ -45,7 +45,7 @@ function WatchHistorySuggestionRow({
     }),
     [suggestion],
   );
-  const { item: enrichedItem } = useIviMedia(baseItem, 'banner');
+  const { item: enrichedItem, requestMediaFallback } = useIviMedia(baseItem, 'banner');
 
   const meta = [
     CONTENT_TYPE_LABELS[suggestion.content_type],
@@ -58,7 +58,7 @@ function WatchHistorySuggestionRow({
   return (
     <div className="wh-suggestion-row">
       <div className="wh-suggestion-thumb">
-        <Banner item={enrichedItem} compact />
+        <Banner item={enrichedItem} onImageError={requestMediaFallback} compact />
       </div>
       <div className="wh-suggestion-info">
         <div className="wh-suggestion-title">{suggestion.title}</div>
@@ -95,7 +95,7 @@ function WatchHistoryCard({
   busy: boolean;
   onRemove: (table: CatalogTable, id: number) => Promise<void>;
 }) {
-  const { item: enrichedEntry } = useIviMedia(entry, 'banner');
+  const { item: enrichedEntry, requestMediaFallback } = useIviMedia(entry, 'banner');
   const meta = [
     CONTENT_TYPE_LABELS[enrichedEntry.content_type],
     enrichedEntry.years.length > 0 ? formatYears(enrichedEntry.years) : null,
@@ -106,7 +106,7 @@ function WatchHistoryCard({
   return (
     <article className="wh-card">
       <div className="wh-card-poster">
-        <Banner item={enrichedEntry} />
+        <Banner item={enrichedEntry} onImageError={requestMediaFallback} />
       </div>
       <div className="wh-card-body">
         <h3 className="wh-card-title">{enrichedEntry.title}</h3>

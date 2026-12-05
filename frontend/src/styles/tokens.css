@@ -55,9 +55,11 @@
   --grad-action: linear-gradient(105deg, #952bac, #bc1c7d 48%, #cf0846);
   --grad-panel: linear-gradient(118deg, #40203d, #2c1834 50%, #201722);
   --accent-ink: #ff91bf;
+  --ambient-rose: #711c52;
+  --ambient-violet: #49265f;
   --bg-ambient:
-    radial-gradient(ellipse 75% 65% at 92% -12%, #621a50 0, transparent 78%),
-    radial-gradient(ellipse 65% 65% at -8% 12%, #402054 0, transparent 76%),
+    radial-gradient(ellipse 96% 98% at 94% 6%, var(--ambient-rose), transparent 92%),
+    radial-gradient(ellipse 88% 110% at 0% 40%, var(--ambient-violet), transparent 92%),
     var(--bg-primary);
 
   /* Typography */
@@ -136,10 +138,8 @@
   --grad-poster-fallback: linear-gradient(160deg, #edf0f5 0%, #dfe4ec 100%);
   --grad-panel: linear-gradient(115deg, #ffe5ee, #f8e8fd 58%, #fff8fc);
   --accent-ink: #a41254;
-  --bg-ambient:
-    radial-gradient(ellipse 75% 65% at 90% -12%, #ffcce1 0, transparent 80%),
-    radial-gradient(ellipse 65% 65% at -8% 12%, #e8d2fa 0, transparent 76%),
-    var(--bg-primary);
+  --ambient-rose: #ffcce1;
+  --ambient-violet: #e8d2fa;
 
   /* Shadows & Skeleton */
   --shadow-fab: 0 10px 26px rgba(243, 7, 69, 0.25);

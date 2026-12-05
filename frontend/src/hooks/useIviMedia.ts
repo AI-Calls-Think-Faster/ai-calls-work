@@ -17,17 +17,17 @@ interface MediaState {
 export function useIviMedia<T extends IviMediaTarget>(
   item: T,
   mode: IviEnrichmentMode,
-): { item: T; requestPosterFallback: () => void } {
+): { item: T; requestMediaFallback: () => void } {
   const key = `${item.table}-${item.id}`;
-  const [posterBroken, setPosterBroken] = useState(false);
+  const [imageBroken, setImageBroken] = useState(false);
   const [state, setState] = useState<MediaState>(() => ({
     key,
     data: getCachedIviMedia(item.table, item.id),
   }));
 
   useEffect(() => {
-    setPosterBroken(false);
-  }, [item.table, item.id, item.poster]);
+    setImageBroken(false);
+  }, [item.table, item.id, item.poster, item.banner_url]);
 
   const cachedMedia = getCachedIviMedia(item.table, item.id);
   const effectiveMedia =
@@ -38,7 +38,7 @@ export function useIviMedia<T extends IviMediaTarget>(
         : undefined;
 
   const shouldFetch =
-    effectiveMedia === undefined && needsIviEnrichment(item, mode, posterBroken);
+    effectiveMedia === undefined && needsIviEnrichment(item, mode, imageBroken);
 
   useEffect(() => {
     if (!shouldFetch) return;
@@ -54,20 +54,21 @@ export function useIviMedia<T extends IviMediaTarget>(
     };
   }, [item.table, item.id, key, shouldFetch]);
 
-  const requestPosterFallback = useCallback(() => {
-    setPosterBroken(true);
+  const requestMediaFallback = useCallback(() => {
+    setImageBroken(true);
   }, []);
 
   const enrichedItem = useMemo(
     () =>
       mergeIviMedia(item, effectiveMedia, {
-        replaceBrokenPoster: posterBroken,
+        replaceBrokenPoster: imageBroken,
+        replaceBrokenBanner: imageBroken && mode === 'banner',
       }),
-    [item, effectiveMedia, posterBroken],
+    [item, effectiveMedia, imageBroken, mode],
   );
 
   return {
     item: enrichedItem,
-    requestPosterFallback,
+    requestMediaFallback,
   };
 }
