@@ -1,0 +1,738 @@
+{
+  "reviewed_revision": "6389f1c3ad1546300354ef3a8791b3ac3aa5e52d",
+  "dump_sha256": "4eab636f89985f0d59bc7fc22531b8797b7080381af7374462eaaa6df5bde0ff",
+  "blind_key": [
+    {
+      "id": "Q01a-01",
+      "key": "movie:131294"
+    },
+    {
+      "id": "Q01a-02",
+      "key": "compilation:9500"
+    },
+    {
+      "id": "Q01a-03",
+      "key": "movie:103390"
+    },
+    {
+      "id": "Q01b-01",
+      "key": "movie:131294"
+    },
+    {
+      "id": "Q01b-02",
+      "key": "compilation:9500"
+    },
+    {
+      "id": "Q01b-03",
+      "key": "movie:103390"
+    },
+    {
+      "id": "Q02a-01",
+      "key": "movie:100105"
+    },
+    {
+      "id": "Q02a-02",
+      "key": "movie:132441"
+    },
+    {
+      "id": "Q02a-03",
+      "key": "movie:100104"
+    },
+    {
+      "id": "Q02b-01",
+      "key": "movie:100105"
+    },
+    {
+      "id": "Q02b-02",
+      "key": "movie:132441"
+    },
+    {
+      "id": "Q02b-03",
+      "key": "movie:100104"
+    },
+    {
+      "id": "Q03a-01",
+      "key": "movie:131506"
+    },
+    {
+      "id": "Q03a-02",
+      "key": "compilation:9218"
+    },
+    {
+      "id": "Q03a-03",
+      "key": "compilation:18092"
+    },
+    {
+      "id": "Q03b-01",
+      "key": "movie:131506"
+    },
+    {
+      "id": "Q03b-02",
+      "key": "compilation:18092"
+    },
+    {
+      "id": "Q03b-03",
+      "key": "compilation:9218"
+    },
+    {
+      "id": "Q04a-01",
+      "key": null
+    },
+    {
+      "id": "Q04b-01",
+      "key": null
+    },
+    {
+      "id": "Q05a-01",
+      "key": "compilation:16555"
+    },
+    {
+      "id": "Q05a-02",
+      "key": "compilation:12080"
+    },
+    {
+      "id": "Q05a-03",
+      "key": "compilation:17371"
+    },
+    {
+      "id": "Q05a-04",
+      "key": "compilation:16856"
+    },
+    {
+      "id": "Q05a-05",
+      "key": "compilation:12698"
+    },
+    {
+      "id": "Q05a-06",
+      "key": "compilation:16337"
+    },
+    {
+      "id": "Q05b-01",
+      "key": "compilation:17371"
+    },
+    {
+      "id": "Q05b-02",
+      "key": "compilation:16856"
+    },
+    {
+      "id": "Q05b-03",
+      "key": "compilation:12080"
+    },
+    {
+      "id": "Q05b-04",
+      "key": "compilation:16337"
+    },
+    {
+      "id": "Q05b-05",
+      "key": "compilation:16555"
+    },
+    {
+      "id": "Q05b-06",
+      "key": "compilation:12698"
+    },
+    {
+      "id": "Q06a-01",
+      "key": "movie:87488"
+    },
+    {
+      "id": "Q06a-02",
+      "key": "compilation:11289"
+    },
+    {
+      "id": "Q06a-03",
+      "key": "compilation:21780"
+    },
+    {
+      "id": "Q06a-04",
+      "key": "compilation:18883"
+    },
+    {
+      "id": "Q06a-05",
+      "key": "movie:504203"
+    },
+    {
+      "id": "Q06a-06",
+      "key": "movie:602355"
+    },
+    {
+      "id": "Q06b-01",
+      "key": "movie:602355"
+    },
+    {
+      "id": "Q06b-02",
+      "key": "compilation:11289"
+    },
+    {
+      "id": "Q06b-03",
+      "key": "movie:504203"
+    },
+    {
+      "id": "Q06b-04",
+      "key": "compilation:18883"
+    },
+    {
+      "id": "Q06b-05",
+      "key": "compilation:21780"
+    },
+    {
+      "id": "Q06b-06",
+      "key": "movie:87488"
+    },
+    {
+      "id": "Q07a-01",
+      "key": "compilation:12042"
+    },
+    {
+      "id": "Q07a-02",
+      "key": "compilation:19196"
+    },
+    {
+      "id": "Q07a-03",
+      "key": "compilation:17909"
+    },
+    {
+      "id": "Q07a-04",
+      "key": "compilation:19000"
+    },
+    {
+      "id": "Q07b-01",
+      "key": "compilation:12042"
+    },
+    {
+      "id": "Q07b-02",
+      "key": "compilation:17909"
+    },
+    {
+      "id": "Q07b-03",
+      "key": "compilation:19196"
+    },
+    {
+      "id": "Q07b-04",
+      "key": "compilation:19000"
+    },
+    {
+      "id": "Q08a-01",
+      "key": "compilation:10367"
+    },
+    {
+      "id": "Q08a-02",
+      "key": "compilation:19356"
+    },
+    {
+      "id": "Q08a-03",
+      "key": "compilation:16775"
+    },
+    {
+      "id": "Q08a-04",
+      "key": "movie:586466"
+    },
+    {
+      "id": "Q08a-05",
+      "key": "compilation:13873"
+    },
+    {
+      "id": "Q08b-01",
+      "key": "compilation:19356"
+    },
+    {
+      "id": "Q08b-02",
+      "key": "movie:586466"
+    },
+    {
+      "id": "Q08b-03",
+      "key": "compilation:10367"
+    },
+    {
+      "id": "Q08b-04",
+      "key": "compilation:13873"
+    },
+    {
+      "id": "Q08b-05",
+      "key": "compilation:16775"
+    },
+    {
+      "id": "Q09a-01",
+      "key": "movie:563274"
+    },
+    {
+      "id": "Q09a-02",
+      "key": "movie:593347"
+    },
+    {
+      "id": "Q09a-03",
+      "key": "compilation:21984"
+    },
+    {
+      "id": "Q09a-04",
+      "key": "movie:551900"
+    },
+    {
+      "id": "Q09a-05",
+      "key": "movie:673471"
+    },
+    {
+      "id": "Q09b-01",
+      "key": "compilation:21984"
+    },
+    {
+      "id": "Q09b-02",
+      "key": "movie:593347"
+    },
+    {
+      "id": "Q09b-03",
+      "key": "movie:551900"
+    },
+    {
+      "id": "Q09b-04",
+      "key": "movie:673471"
+    },
+    {
+      "id": "Q09b-05",
+      "key": "movie:563274"
+    },
+    {
+      "id": "Q10a-01",
+      "key": "compilation:20544"
+    },
+    {
+      "id": "Q10a-02",
+      "key": "compilation:17652"
+    },
+    {
+      "id": "Q10a-03",
+      "key": "compilation:21985"
+    },
+    {
+      "id": "Q10a-04",
+      "key": "compilation:16306"
+    },
+    {
+      "id": "Q10a-05",
+      "key": "compilation:21173"
+    },
+    {
+      "id": "Q10a-06",
+      "key": "compilation:20006"
+    },
+    {
+      "id": "Q10b-01",
+      "key": "compilation:16306"
+    },
+    {
+      "id": "Q10b-02",
+      "key": "compilation:20544"
+    },
+    {
+      "id": "Q10b-03",
+      "key": "compilation:17652"
+    },
+    {
+      "id": "Q10b-04",
+      "key": "compilation:21173"
+    },
+    {
+      "id": "Q10b-05",
+      "key": "compilation:20006"
+    },
+    {
+      "id": "Q10b-06",
+      "key": "compilation:21985"
+    },
+    {
+      "id": "Q11a-01",
+      "key": "movie:126896"
+    },
+    {
+      "id": "Q11b-01",
+      "key": "movie:126896"
+    },
+    {
+      "id": "Q12a-01",
+      "key": "movie:132447"
+    },
+    {
+      "id": "Q12a-02",
+      "key": "movie:127019"
+    },
+    {
+      "id": "Q12a-03",
+      "key": "compilation:14282"
+    },
+    {
+      "id": "Q12b-01",
+      "key": "movie:132447"
+    },
+    {
+      "id": "Q12b-02",
+      "key": "movie:127019"
+    },
+    {
+      "id": "Q12b-03",
+      "key": "compilation:14282"
+    }
+  ],
+  "offline": {
+    "fresh": [
+      {
+        "qid": "Q01a",
+        "text": "Итальянская драма 2005–2015 годов",
+        "ranking": {
+          "bm25": [
+            "compilation:9500",
+            "movie:103390",
+            "movie:131294"
+          ],
+          "rrf": [
+            "compilation:9500",
+            "movie:103390",
+            "movie:131294"
+          ]
+        }
+      },
+      {
+        "qid": "Q01b",
+        "text": "Драмы из Италии с 2005 по 2015 включительно",
+        "ranking": {
+          "bm25": [
+            "compilation:9500",
+            "movie:103390",
+            "movie:131294"
+          ],
+          "rrf": [
+            "compilation:9500",
+            "movie:103390",
+            "movie:131294"
+          ]
+        }
+      },
+      {
+        "qid": "Q02a",
+        "text": "Французская комедия или итальянская драма из 90-х",
+        "ranking": {
+          "bm25": [
+            "movie:100105",
+            "movie:100104",
+            "movie:132441"
+          ],
+          "rrf": [
+            "movie:100105",
+            "movie:100104",
+            "movie:132441"
+          ]
+        }
+      },
+      {
+        "qid": "Q02b",
+        "text": "Из девяностых хочу комедию Франции либо драму Италии",
+        "ranking": {
+          "bm25": [
+            "movie:100105",
+            "movie:100104",
+            "movie:132441"
+          ],
+          "rrf": [
+            "movie:100105",
+            "movie:100104",
+            "movie:132441"
+          ]
+        }
+      },
+      {
+        "qid": "Q03a",
+        "text": "Мультфильмы с рейтингом 0+",
+        "ranking": {
+          "bm25": [
+            "compilation:18092",
+            "movie:131506",
+            "compilation:9218"
+          ],
+          "rrf": [
+            "compilation:18092",
+            "movie:131506",
+            "compilation:9218"
+          ]
+        }
+      },
+      {
+        "qid": "Q03b",
+        "text": "Мультик без возрастного ограничения, с маркировкой 0+",
+        "ranking": {
+          "bm25": [
+            "compilation:18092",
+            "movie:131506",
+            "compilation:9218"
+          ],
+          "rrf": [
+            "compilation:18092",
+            "movie:131506",
+            "compilation:9218"
+          ]
+        }
+      },
+      {
+        "qid": "Q04a",
+        "text": "Сериал, выпущенный в 1785 году",
+        "ranking": {
+          "bm25": [],
+          "rrf": []
+        }
+      },
+      {
+        "qid": "Q04b",
+        "text": "Есть ли в каталоге сериалы 1785-го?",
+        "ranking": {
+          "bm25": [],
+          "rrf": []
+        }
+      },
+      {
+        "qid": "Q05a",
+        "text": "Сериал после 2015 года про врача, который переехал из города в село",
+        "ranking": {
+          "bm25": [
+            "compilation:12080",
+            "compilation:16337",
+            "compilation:16856"
+          ],
+          "rrf": [
+            "compilation:17371",
+            "compilation:16555",
+            "compilation:12698"
+          ]
+        }
+      },
+      {
+        "qid": "Q05b",
+        "text": "С 2016 года и новее: сериалы, где городской доктор начинает работать в деревне",
+        "ranking": {
+          "bm25": [
+            "compilation:12080",
+            "compilation:16337",
+            "compilation:16856"
+          ],
+          "rrf": [
+            "compilation:17371",
+            "compilation:16555",
+            "compilation:12698"
+          ]
+        }
+      },
+      {
+        "qid": "Q06a",
+        "text": "Фильм, где соседи поссорились из-за парковочного места",
+        "ranking": {
+          "bm25": [
+            "compilation:11289",
+            "movie:87488",
+            "compilation:21780"
+          ],
+          "rrf": [
+            "movie:602355",
+            "movie:504203",
+            "compilation:18883"
+          ]
+        }
+      },
+      {
+        "qid": "Q06b",
+        "text": "Кино о соседях, которые не поделили место для машины",
+        "ranking": {
+          "bm25": [
+            "compilation:11289",
+            "movie:87488",
+            "compilation:21780"
+          ],
+          "rrf": [
+            "movie:602355",
+            "movie:504203",
+            "compilation:18883"
+          ]
+        }
+      },
+      {
+        "qid": "Q07a",
+        "text": "Сериал, где героиня работает переводчиком на судебном заседании",
+        "ranking": {
+          "bm25": [
+            "compilation:12042",
+            "compilation:19000",
+            "compilation:17909"
+          ],
+          "rrf": [
+            "compilation:17909",
+            "compilation:19196",
+            "compilation:12042"
+          ]
+        }
+      },
+      {
+        "qid": "Q07b",
+        "text": "Ищу сериал с женщиной, которая переводит речь в суде",
+        "ranking": {
+          "bm25": [
+            "compilation:12042",
+            "compilation:19000",
+            "compilation:17909"
+          ],
+          "rrf": [
+            "compilation:17909",
+            "compilation:19196",
+            "compilation:12042"
+          ]
+        }
+      },
+      {
+        "qid": "Q08a",
+        "text": "Фильм про слонов, управляющих трамваем на Марсе",
+        "ranking": {
+          "bm25": [
+            "compilation:16775",
+            "compilation:19356",
+            "compilation:13873"
+          ],
+          "rrf": [
+            "compilation:16775",
+            "compilation:10367",
+            "movie:586466"
+          ]
+        }
+      },
+      {
+        "qid": "Q08b",
+        "text": "Подбери кино, где слоны водят ночной марсианский трамвай",
+        "ranking": {
+          "bm25": [
+            "compilation:16775",
+            "compilation:19356",
+            "compilation:13873"
+          ],
+          "rrf": [
+            "compilation:16775",
+            "compilation:10367",
+            "movie:586466"
+          ]
+        }
+      },
+      {
+        "qid": "Q09a",
+        "text": "Семейный фильм про путешествие, строго без сцен насилия",
+        "ranking": {
+          "bm25": [
+            "compilation:21984",
+            "movie:563274",
+            "movie:551900"
+          ],
+          "rrf": [
+            "movie:563274",
+            "movie:673471",
+            "movie:593347"
+          ]
+        }
+      },
+      {
+        "qid": "Q09b",
+        "text": "Подборка о поездке семьи без сцен насилия",
+        "ranking": {
+          "bm25": [
+            "compilation:21984",
+            "movie:563274",
+            "movie:551900"
+          ],
+          "rrf": [
+            "movie:563274",
+            "movie:673471",
+            "movie:593347"
+          ]
+        }
+      },
+      {
+        "qid": "Q10a",
+        "text": "Похожее на фильм «Небо» 2021 года, только сериалы после 2015-го",
+        "ranking": {
+          "bm25": [
+            "compilation:20544",
+            "compilation:21985",
+            "compilation:20006"
+          ],
+          "rrf": [
+            "compilation:16306",
+            "compilation:17652",
+            "compilation:21173"
+          ]
+        }
+      },
+      {
+        "qid": "Q10b",
+        "text": "Сериалы с 2016 года, похожие на картину «Небо» 2021-го",
+        "ranking": {
+          "bm25": [
+            "compilation:20544",
+            "compilation:21985",
+            "compilation:20006"
+          ],
+          "rrf": [
+            "compilation:16306",
+            "compilation:17652",
+            "compilation:21173"
+          ]
+        }
+      },
+      {
+        "qid": "Q11a",
+        "text": "Найди Экипаж 2016 года",
+        "ranking": {
+          "bm25": [
+            "movie:126896"
+          ],
+          "rrf": [
+            "movie:126896"
+          ]
+        }
+      },
+      {
+        "qid": "Q11b",
+        "text": "Мне нужен именно фильм «Экипаж», вышедший в 2016-м",
+        "ranking": {
+          "bm25": [
+            "movie:126896"
+          ],
+          "rrf": [
+            "movie:126896"
+          ]
+        }
+      },
+      {
+        "qid": "Q12a",
+        "text": "Французское кино, действие которого происходит в Японии",
+        "ranking": {
+          "bm25": [
+            "movie:132447",
+            "compilation:14282",
+            "movie:127019"
+          ],
+          "rrf": [
+            "movie:132447",
+            "compilation:14282",
+            "movie:127019"
+          ]
+        }
+      },
+      {
+        "qid": "Q12b",
+        "text": "Производство Франции, а события фильма разворачиваются в Японии",
+        "ranking": {
+          "bm25": [
+            "movie:132447",
+            "compilation:14282",
+            "movie:127019"
+          ],
+          "rrf": [
+            "movie:132447",
+            "compilation:14282",
+            "movie:127019"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -5,18 +5,23 @@
 карточку каждого кандидата и по каждому условию отвечает `yes` / `no` / `unknown`
 с цитатой. Код не верит модели на слово:
 
-- `yes` засчитывается, только если цитата дословно есть в синопсисе (с точностью до
+- `yes` и `no` по исключению требуют дословную цитату из синопсиса (с точностью до
   регистра, ё/е, пробелов и кавычек); иначе вердикт понижается до `unknown`. Строки
   «Страна», «Жанры» в карточке — контекст, а не доказательство: страна производства
   не подтверждает «действие во Франции»;
 - кандидаты идут пачками по `batch_size` в одном вызове, пачки — параллельно (лимит
   параллельных запросов на ключ держит `LLMClient`);
 - пачка, на которой все модели цепочки отказали, остаётся без вердиктов — сервис поиска
-  показывает её кандидатов как раньше, без проверки, и пишет это в допущениях.
+  показывает её кандидатов отдельно как непроверенные и пишет это в допущениях.
 
-Решение по кандидату (`decide`): все обязательные условия `yes` и ни одно исключение не
-`yes` → подтверждён; есть `no` по обязательному или `yes` по исключению → отброшен;
-иначе (есть `unknown`) → «не проверено», с перечнем того, чего не хватило.
+Решение по кандидату (`decide`):
+- `no` по обязательному условию или `yes` по исключению (описание упоминает исключённое) →
+  отброшен;
+- `unknown` по обязательному условию → «не проверено», с перечнем того, чего не хватило;
+- все обязательные `yes`, все исключения `no` с цитатой → подтверждён;
+- все обязательные `yes`, но описание молчит об исключённой теме → `unmentioned`: тайтл
+  остаётся в выдаче ниже подтверждённых с пометкой. Явное «насилия нет» в описаниях каталога
+  почти не встречается (0 из 5000 в дампе), поэтому требовать его — опустошать выдачу.
 """
 from __future__ import annotations
 
@@ -35,7 +40,7 @@ from ivi_ml.llm import LLMClient, LLMUnavailable
 logger = logging.getLogger(__name__)
 
 Verdict = Literal["yes", "no", "unknown"]
-Decision = Literal["confirmed", "unverified", "rejected"]
+Decision = Literal["confirmed", "unmentioned", "unverified", "rejected"]
 
 DEFAULT_BATCH = 8
 
@@ -54,6 +59,9 @@ SYSTEM_PROMPT = """Ты проверяешь, выполнены ли услов
 - "unknown" — в карточке нет данных, чтобы решить. quote = null.
 
 Условие вида «исключить: X» проверяй как «в тайтле есть X»: "yes" — X в тайтле есть.
+Для такого условия "no" ставь только при явном указании на отсутствие X, с дословной
+цитатой из строки «Описание». Короткая фраза «Сцен насилия нет» подходит. Если описание
+не упоминает X или допускает несколько трактовок, верни "unknown" с quote = null.
 Про актёров и режиссёров карточка обычно молчит — тогда "unknown", а не догадка.
 Близкая тема — не выполненное условие: «про шахматы» не выполнено описанием «про спорт».
 Строки «Страна», «Жанры», «Годы» — данные о производстве, а не о сюжете: «действие во Франции»
@@ -92,7 +100,7 @@ class Check:
     condition_id: str
     verdict: Verdict
     quote: str | None = None
-    # yes модели, у которого цитаты нет в карточке, — понижен до unknown.
+    # Вердикт понижен до unknown, потому что обязательная цитата не найдена в синопсисе.
     downgraded: bool = False
 
 
@@ -162,18 +170,22 @@ def quote_in_card(quote: str | None, card: str) -> bool:
 # --- решение по тайтлу ------------------------------------------------------------------
 
 def decide(checks: dict[str, Check], conditions: Sequence[CheckCondition]) -> Decision:
-    unknown = False
+    unknown = unmentioned = False
     for c in conditions:
-        verdict = checks.get(c.id, Check(c.id, "unknown")).verdict
+        check = checks.get(c.id)
+        verdict = check.verdict if check is not None else "unknown"
         if c.kind == "exclude":
             if verdict == "yes":
                 return "rejected"
-            continue
-        if verdict == "no":
+            if verdict == "unknown" or not check.quote:
+                unmentioned = True
+        elif verdict == "no":
             return "rejected"
-        if verdict == "unknown":
+        elif verdict == "unknown":
             unknown = True
-    return "unverified" if unknown else "confirmed"
+    if unknown:
+        return "unverified"
+    return "unmentioned" if unmentioned else "confirmed"
 
 
 # --- проверка ---------------------------------------------------------------------------
@@ -202,9 +214,9 @@ def _validator(keys: set[str]):
 def parse_checks(
     data: dict, conditions: Sequence[CheckCondition], items: Sequence[CatalogItem],
 ) -> tuple[dict[str, dict[str, Check]], int]:
-    """Ответ модели → вердикты. Пропущенное условие — unknown; yes без цитаты из синопсиса — unknown."""
+    """Ответ модели → вердикты. `yes` и `no` по исключению сверяем с цитатой из синопсиса."""
     by_key = {it.key: it for it in items}
-    ids = {c.id for c in conditions}
+    by_id = {c.id: c for c in conditions}
     out: dict[str, dict[str, Check]] = {}
     downgraded = 0
     for row in data.get("results", []):
@@ -215,12 +227,13 @@ def parse_checks(
         checks: dict[str, Check] = {}
         for ch in row.get("checks", []):
             cid = ch.get("condition_id")
-            if cid not in ids or cid in checks:
+            if cid not in by_id or cid in checks:
                 continue
             verdict, quote = ch.get("verdict"), ch.get("quote") or None
             if verdict not in ("yes", "no", "unknown"):
                 verdict = "unknown"
-            if verdict == "yes" and not quote_in_card(quote, item.synopsis):
+            needs_quote = verdict == "yes" or (verdict == "no" and by_id[cid].kind == "exclude")
+            if needs_quote and not quote_in_card(quote, item.synopsis):
                 checks[cid] = Check(cid, "unknown", quote, downgraded=True)
                 downgraded += 1
                 continue

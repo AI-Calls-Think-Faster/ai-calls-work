@@ -68,6 +68,10 @@ CHECKED_ASSUMPTION = (
     "Смысловые условия проверены по описанию Иви: выполненным считается только условие, "
     "для которого в карточке нашлась дословная цитата."
 )
+EXCLUSIONS_ASSUMPTION = (
+    "Исключения проверены по описанию Иви: тайтлы, где исключённое упомянуто, убраны; "
+    "тайтлы, где описание об этом молчит, показаны ниже подтверждённых с пометкой."
+)
 PREFERENCES_ASSUMPTION = "Пожелания учтены в порядке выдачи по близости текста и по фактам не проверялись."
 CHECK_FAILED_ASSUMPTION = (
     "Проверка условий по описанию сейчас недоступна: непроверенные тайтлы показаны отдельно, без подтверждения."
@@ -276,6 +280,11 @@ def check_conditions(interp: Interpretation) -> list[CheckCondition]:
     ]
 
 
+def _condition_phrase(c: CheckCondition) -> str:
+    quoted = f"«{c.text}»"
+    return f"отсутствие {quoted}" if c.kind == "exclude" else quoted
+
+
 def missing_text(c: Condition) -> str:
     return f"«{c.value}» — в описании Иви об этом ничего нет"
 
@@ -305,6 +314,21 @@ def build_checked_reasons(
                 condition_id=c.id, condition_label=c.value, status="interpreted",
                 text=f"Описание близко к «{c.value}» по смыслу, но прямо этого не говорит.",
             ))
+    for c in interp.excluded:
+        check = checks.get(c.id)
+        if check is not None and check.verdict == "no" and check.quote:
+            summary = summary or check.quote
+            reasons.append(Reason(
+                condition_id=c.id, condition_label=f"Без «{c.value}»", status="confirmed",
+                text=f"Описание Иви указывает на отсутствие «{c.value}».",
+                evidence=[_catalog_evidence(item, check.quote)],
+            ))
+        else:
+            # Молчание описания не повод убирать тайтл: явное «X нет» в карточках почти не пишут.
+            reasons.append(Reason(
+                condition_id=c.id, condition_label=f"Без «{c.value}»", status="interpreted",
+                text=f"Описание Иви не упоминает «{c.value}».",
+            ))
     return summary or meta, [*reasons, *pref_reasons], missing
 
 
@@ -331,8 +355,15 @@ def checked_empty_reason(interp: Interpretation, checked: int, unverified: int) 
     if unverified:
         return ("Ни у одного тайтла описание Иви не подтверждает все условия. "
                 "Ниже — тайтлы, где описание не позволяет это проверить.")
-    labels = ", ".join(f"«{c.value}»" for c in interp.semantic_conditions) or "условия запроса"
-    return f"Проверено {checked} ближайших по описанию тайтлов: описание Иви ни у одного не подтверждает {labels}."
+    required = ", ".join(f"«{c.value}»" for c in interp.semantic_conditions)
+    excluded = ", ".join(f"«{c.value}»" for c in interp.excluded)
+    if required and excluded:
+        why = f"ни у одного не подтверждает {required} без упоминания исключённого {excluded}"
+    elif excluded:
+        why = f"у каждого упоминает исключённое {excluded}"
+    else:
+        why = f"ни у одного не подтверждает {required or 'условия запроса'}"
+    return f"Проверено {checked} ближайших по описанию тайтлов: описание Иви {why}."
 
 
 def empty_reason(interp: Interpretation, trace: dict[str, Any]) -> str:
@@ -356,7 +387,7 @@ class SearchService:
     # rrf — гибрид BM25 и векторов (лучший по замеру 05.12, P@3 0,274); без векторов — BM25.
     method: Method | None = None
     k: int = DEFAULT_K
-    # Без checker смысловые условия остаются interpreted — как до проверки.
+    # Без checker положительные условия остаются interpreted, исключения остаются непроверенными.
     checker: EvidenceChecker | None = None
     k_check: int = DEFAULT_K_CHECK
 
@@ -381,6 +412,7 @@ class SearchService:
         retrieval = await asyncio.to_thread(
             self.retriever.search, parsed.query, max(k, self.k_check) if conditions else k, self._method(),
             excluded_catalog_keys=watched_keys, watch_history_unavailable=watch_history_unavailable,
+            apply_lexical_exclusions=False,
         )
         report = None
         if conditions and retrieval.hits:
@@ -411,7 +443,9 @@ def build_outcome(
     # Без единого условия выдача по рейтингу ничего не говорит о запросе — только вопрос.
     show_items = has_conditions(interp) or clarification is None
 
-    items: list[RankedTitle] = []
+    # Подтверждённые полностью, затем — где описание молчит об исключённом.
+    confirmed: list[tuple[CatalogItem, str, list[Reason]]] = []
+    unmentioned: list[tuple[CatalogItem, str, list[Reason]]] = []
     unverified: list[UnverifiedTitle] = []
     conditions = check_conditions(interp)
     rejected = unchecked = 0
@@ -420,16 +454,15 @@ def build_outcome(
             it = hit.item
             if report is None or not report.checked(it.key):
                 summary, reasons = build_reasons(it, interp, q.filter_alternatives)
-                if report is None:  # проверки нет вовсе (checker не подключён или нечего проверять)
-                    items.append(RankedTitle(table=it.table, id=it.id, rank=len(items) + 1,
-                                             reason=summary, reasons=reasons))
+                if report is None and not interp.excluded:
+                    confirmed.append((it, summary, reasons))
                     continue
                 # Пачка не проверена (все модели отказали): обязательное условие не подтверждено —
                 # тайтлу не место в основной выдаче.
                 unchecked += 1
                 unverified.append(UnverifiedTitle(
                     table=it.table, id=it.id, reasons=reasons,
-                    missing=[f"«{c.text}» — проверка по описанию сейчас недоступна" for c in conditions]))
+                    missing=[f"{_condition_phrase(c)} — проверка по описанию сейчас недоступна" for c in conditions]))
                 continue
             checks = report.verdicts[it.key]
             decision = decide(checks, conditions)
@@ -438,10 +471,13 @@ def build_outcome(
                 continue
             summary, reasons, missing = build_checked_reasons(it, interp, checks, q.filter_alternatives)
             if decision == "confirmed":
-                items.append(RankedTitle(table=it.table, id=it.id, rank=len(items) + 1,
-                                         reason=summary, reasons=reasons))
+                confirmed.append((it, summary, reasons))
+            elif decision == "unmentioned":
+                unmentioned.append((it, summary, reasons))
             else:
                 unverified.append(UnverifiedTitle(table=it.table, id=it.id, reasons=reasons, missing=missing))
+    items = [RankedTitle(table=it.table, id=it.id, rank=rank, reason=summary, reasons=reasons)
+             for rank, (it, summary, reasons) in enumerate([*confirmed, *unmentioned], start=1)]
     if k is not None:
         items, unverified = items[:k], unverified[:k]
     if clarification is None and search_mode(q) == "title":
@@ -449,11 +485,15 @@ def build_outcome(
 
     if report is not None:
         assumptions = [CHECKED_ASSUMPTION] if interp.semantic_conditions else []
+        if interp.excluded:
+            assumptions.append(EXCLUSIONS_ASSUMPTION)
         if interp.preferences:
             assumptions.append(PREFERENCES_ASSUMPTION)
         if report.failed_batches:
             assumptions.append(CHECK_FAILED_ASSUMPTION)
         interp.assumptions = assumptions
+    elif unchecked:
+        interp.assumptions.append(CHECK_FAILED_ASSUMPTION)
 
     timings = rt.get("timings_ms", {})
     trace = SearchTrace(
@@ -512,7 +552,7 @@ def _empty(
 ) -> str | None:
     if items or not show_items:
         return None
-    if report is not None and not report.verdicts and unverified:
+    if unverified and (report is None or not report.verdicts):
         return "Проверка условий по описанию сейчас недоступна. Ниже — тайтлы, близкие по описанию, без проверки."
     if report is not None and (rejected or unverified):
         return checked_empty_reason(interp, len(report.verdicts), len(unverified))
