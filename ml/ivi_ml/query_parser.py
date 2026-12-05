@@ -56,6 +56,14 @@ _FILTER_SCHEMA = _obj({
     "year_to": _NULL_INT,
     "age_max": _NULL_INT,
     "rating_min": {"type": ["number", "null"]},
+    "duration_max_minutes": _NULL_INT,
+    "season_count_max": _NULL_INT,
+    "episode_count_max": _NULL_INT,
+    "bingeable_tag": {"type": ["boolean", "null"]},
+    "short_episodes_tag": {"type": ["boolean", "null"]},
+    "based_on_true_events": {"type": ["boolean", "null"]},
+    "complexity": {"type": ["string", "null"], "enum": ["simple", "moderate", "complex", None]},
+    "actors": _STR_LIST,
 })
 
 PARSER_SCHEMA = _obj({
@@ -112,7 +120,8 @@ def build_system_prompt(vocab: dict[str, Any]) -> str:
 5. content_type: «сериал» → "compilation". «Фильм», «фильмы», «кино» — общие слова для любого видео: content_type = null, кроме явного противопоставления сериалу («именно фильм», «не сериал») → "movie". Категории «Фильмы» и «Сериалы» не ставь никогда: тип задаёт content_type. «Мультфильм» → категория «Мультфильмы».
 6. age_max — наибольший рейтинг из списка, который подходит зрителю: «для детей» → 6, «смотреть с ребёнком 10 лет» → 6, «подросток 14 лет» → 12. Без указания возраста — null.
 7. rating_min — только если назван рейтинг числом.
-8. persons — имена актёров и режиссёров как в запросе.
+8. Явно запрошенных актёров клади в filters.actors в именительном падеже, режиссёров — в persons. Не дублируй их в сюжете.
+8а. «Фильм до 1,5 часов» → duration_max_minutes=90. Это длительность фильма, не серии. «До двух сезонов» → season_count_max=2; «до восьми серий» → episode_count_max=8. «На реальных событиях» → based_on_true_events=true. «Короткий сериал на вечер» → content_type=compilation, bingeable_tag=true; «короткие серии» → short_episodes_tag=true. Не выдумывай лимит минут. «Простой сюжет» → complexity=simple. Неуказанные признаки оставляй null.
 9. filters.title — только когда ищут конкретный тайтл по названию («найди „Интерстеллар“», «включи „Ведьмака“»). Для «что-то похожее на „Небо“» поставь intent = "recommend", оставь filters.title = null и запиши «Небо» в references[].title без кавычек и слов запроса. Год и тип образца записывай в references[].year и references[].content_type, если они относятся к образцу и явно указаны, иначе null. Не дублируй образец в preferences. Если образца нет, references = [].
 10. required_semantic — проверяемые условия о сюжете, теме, месте и времени действия, героях: «про айтишников», «бои на истребителях». Коротко, по-русски, без воды.
 11. excluded_semantic — что пользователь не хочет видеть: «без ужасов», «не про войну».
@@ -260,9 +269,7 @@ def normalize(data: dict[str, Any], vocab: dict[str, Any], *, raw_query: str | N
 def choose_route(data: dict[str, Any]) -> str:
     f = data.get("filters") or {}
     has_filters = bool(data.get("filter_alternatives")) or any(
-        f.get(k) not in (None, [], "")
-        for k in ("title", "content_type", "genres", "excluded_genres", "categories", "origin_country",
-                  "year_from", "year_to", "age_max", "rating_min")
+        v not in (None, [], "") for v in f.values()
     )
     has_semantic = bool(
         data.get("required_semantic") or data.get("excluded_semantic") or data.get("preferences")

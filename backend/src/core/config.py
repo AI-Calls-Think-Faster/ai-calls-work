@@ -117,6 +117,7 @@ class Settings(BaseSettings):
     max_query_length: PositiveInt = 4000
 
     max_upload_bytes: PositiveInt = 200 * 1024 * 1024
+    evidence_passages: PositiveInt = 2
     search_dense: bool = False
     demo_profiles_enabled: bool = False
     vocab_path: Path = BACKEND_DIR / "var" / "vocab.json"

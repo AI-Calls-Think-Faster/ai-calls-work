@@ -43,6 +43,14 @@ class SearchFilters(ContractModel):
 
     age_max: int | None = None
     rating_min: float | None = None
+    duration_max_minutes: int | None = Field(default=None, gt=0)
+    season_count_max: int | None = Field(default=None, gt=0)
+    episode_count_max: int | None = Field(default=None, gt=0)
+    bingeable_tag: bool | None = None
+    short_episodes_tag: bool | None = None
+    based_on_true_events: bool | None = None
+    complexity: Literal["simple", "moderate", "complex"] | None = None
+    actors: list[str] = Field(default_factory=list)
 
 
 class SceneDescription(ContractModel):

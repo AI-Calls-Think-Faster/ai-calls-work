@@ -21,6 +21,7 @@ from src.db import connect
 from src.services.embeddings import catalog_vectors
 from src.web.repositories.catalog import PostgresCatalogRepository
 from src.web.repositories.documents import PostgresDocumentRepository
+from src.web.repositories.dump_features import PostgresTitleFeaturesRepository
 from src.web.repositories.embeddings import PostgresEmbeddingRepository
 
 # Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
@@ -85,7 +86,7 @@ def with_descriptions(items: list[CatalogItem], descriptions: dict[str, str]) ->
 
 def build_search_service(
     s: Settings | None = None, *, dense: bool = False, check: bool = True,
-    check_models: tuple[str, ...] | None = CHECK_MODELS,
+    check_models: tuple[str, ...] | None = CHECK_MODELS, cache_llm: bool = True,
 ) -> SearchService:
     """Сервис поиска по каталогу из PostgreSQL. Вызывать один раз при старте (lifespan).
 
@@ -104,15 +105,19 @@ def build_search_service(
         items = load_catalog(PostgresCatalogRepository(conn).fetch_all(), vocab)
         if not items:
             raise CatalogEmpty("Каталог ещё не загружен")
-        items = with_descriptions(items, PostgresDocumentRepository(conn).descriptions())
+        passages = PostgresDocumentRepository(conn).passages()
+        features = PostgresTitleFeaturesRepository(conn).by_card()
+        items = [replace(it, passages=tuple(passages.get(it.key, ())), features=features.get(it.key, it.features))
+                 for it in items]
         embedder = Embedder(s.embedding_model) if dense else None
         vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
-    retriever = Retriever(items, embedder=embedder, vectors=vectors)
-    llm = build_llm(s, cache_dir=s.llm_cache_dir)
-    check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm
+    retriever = Retriever(items, embedder=embedder, vectors=vectors, evidence_passages=s.evidence_passages)
+    cache_dir = s.llm_cache_dir if cache_llm else None
+    llm = build_llm(s, cache_dir=cache_dir)
+    check_llm = build_llm(s, models=check_models, cache_dir=cache_dir) if check_models else llm
     checker = EvidenceChecker(check_llm) if check else None
     return SearchService(QueryParser(llm, vocab), retriever, checker=checker,
-                         preview_parser=build_preview_parser(s, vocab))
+                         preview_parser=build_preview_parser(s, vocab) if cache_llm else None)
 
 
 def build_preview_parser(s: Settings, vocab: dict[str, Any]) -> QueryParser | None:

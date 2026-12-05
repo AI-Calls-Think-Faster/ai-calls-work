@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from ivi_ml.contracts import SearchFilters
+from ivi_ml.enrichment import Passage, TitleFeatures
 
 
 class CatalogRow(Protocol):
@@ -63,6 +64,8 @@ class CatalogItem:
     countries: tuple[str, ...] = ()
     # Полное описание из API Иви (обогащение); в дампе синопсис урезан до ~200 символов.
     description: str = ""
+    features: TitleFeatures = TitleFeatures()
+    passages: tuple[Passage, ...] = ()
 
     @property
     def origin_countries(self) -> tuple[str, ...]:
@@ -84,7 +87,7 @@ class CatalogItem:
     @property
     def evidence_text(self) -> str:
         """Описание, по которому проверяются условия: полное из API Иви, если загружено."""
-        return self.description or self.synopsis
+        return "\n".join(dict.fromkeys(t for t in (self.description or self.synopsis, *(p.body for p in self.passages)) if t))
 
     def doc_text(self) -> str:
         """Текст для векторов: название, жанры, синопсис дампа (от него зависит кэш индекса)."""
@@ -92,7 +95,7 @@ class CatalogItem:
 
     def search_text(self) -> str:
         """Текст для BM25: то же плюс полное описание Иви."""
-        return f"{self.doc_text()} {self.description}".strip()
+        return " ".join((self.doc_text(), self.features.original_title or "", *self.features.actors, self.evidence_text)).strip()
 
 
 def load_catalog(rows: Iterable[CatalogRow], vocab: dict[str, Any]) -> list[CatalogItem]:
@@ -135,7 +138,8 @@ def catalog_fingerprint(items: list[CatalogItem]) -> str:
 def matches(item: CatalogItem, f: SearchFilters) -> bool:
     if f.content_type and item.table != f.content_type:
         return False
-    if f.title and normalize_catalog_text(f.title) not in normalize_catalog_text(item.title):
+    if f.title and not any(normalize_catalog_text(f.title) in normalize_catalog_text(name)
+                           for name in (item.title, item.features.original_title or "")):
         return False
     if f.genres and not set(f.genres) <= set(item.genres):
         return False
@@ -157,7 +161,17 @@ def matches(item: CatalogItem, f: SearchFilters) -> bool:
         return False
     if f.rating_min is not None and (item.rating is None or item.rating < f.rating_min):
         return False
-    return True
+    for limit, value in ((f.duration_max_minutes, item.features.duration_minutes),
+                         (f.season_count_max, item.features.season_count),
+                         (f.episode_count_max, item.features.episode_count)):
+        if limit is not None and (value is None or value > limit):
+            return False
+    for name in ("based_on_true_events", "short_episodes_tag", "bingeable_tag", "complexity"):
+        required = getattr(f, name)
+        if required is not None and getattr(item.features, name) != required:
+            return False
+    names = [set(normalize_catalog_text(name).split()) for name in item.features.actors]
+    return all(any(set(normalize_catalog_text(actor).split()) <= name for name in names) for actor in f.actors)
 
 
 def has_filters(f: SearchFilters) -> bool:
