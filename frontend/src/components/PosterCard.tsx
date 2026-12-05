@@ -21,7 +21,6 @@ export function PosterCard({ item }: PosterCardProps) {
     CONTENT_TYPE_LABELS[enrichedItem.content_type],
     yearsText,
     formatAge(enrichedItem.age_restriction),
-    ratingText ? `Иви ${ratingText}` : null,
   ].filter(Boolean);
 
   return (
@@ -36,16 +35,21 @@ export function PosterCard({ item }: PosterCardProps) {
 
         <p className="poster-card-meta">{metaParts.join(' · ')}</p>
 
-        {enrichedItem.ivi_url && (
-          <a
-            href={enrichedItem.ivi_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="poster-card-ext"
-          >
-            <span>Иви</span>
-            <ExternalLinkIcon width={12} height={12} />
-          </a>
+        {(ratingText || enrichedItem.ivi_url) && (
+          <div className="poster-card-links">
+            {ratingText && <span aria-label={`Рейтинг Иви ${ratingText}`}>★ {ratingText}</span>}
+            {enrichedItem.ivi_url && (
+              <a
+                href={enrichedItem.ivi_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="poster-card-ext"
+                aria-label={`${enrichedItem.title} на Иви`}
+              >
+                На Иви <ExternalLinkIcon width={12} height={12} />
+              </a>
+            )}
+          </div>
         )}
       </div>
       <WhyFits summaryReason={enrichedItem.reason} reasons={enrichedItem.reasons} />

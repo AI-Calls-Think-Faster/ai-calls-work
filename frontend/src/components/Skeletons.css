@@ -25,7 +25,7 @@
   display: grid;
   align-items: center;
   gap: 16px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.45fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr) minmax(0, 1fr);
 }
 .skeleton-best-match { grid-column: 2; grid-row: 1; }
 .skeleton-match:nth-child(2) { grid-column: 1; grid-row: 1; }

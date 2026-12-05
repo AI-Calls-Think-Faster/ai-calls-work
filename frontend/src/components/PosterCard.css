@@ -32,7 +32,7 @@
 }
 
 .poster-card-rank {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-muted);
@@ -49,9 +49,20 @@
   line-height: 1.35;
 }
 
+.poster-card-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.poster-card-links > span { white-space: nowrap; }
+
 .poster-card-ext {
   align-self: flex-start;
-  padding: 5px 0;
+  padding: 2px 0;
   color: var(--text-secondary);
   font-size: 12px;
   text-decoration: none;
