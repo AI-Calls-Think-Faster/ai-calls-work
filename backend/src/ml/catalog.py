@@ -1,4 +1,4 @@
-"""Каталог Иви из дампа SQLite и эталонная проверка фильтров `SearchFilters`.
+"""Каталог Иви для поиска (строки из PostgreSQL) и эталонная проверка фильтров `SearchFilters`.
 
 `matches` — справочная реализация фильтров в памяти: на ней работает смысловой
 отбор, пока нет SQL-слоя, и по ней же сверяется SQL, когда он появится.
@@ -13,15 +13,12 @@
 from __future__ import annotations
 
 import hashlib
-import json
-import sqlite3
+from collections.abc import Iterable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
+from src.web.repositories.catalog import CatalogRow
 from src.web.schemas.search import SearchFilters
-
-NOT_A_COUNTRY = {"Unknown", ""}
 
 
 def _norm(value: str) -> str:
@@ -60,47 +57,29 @@ class CatalogItem:
         return f"{self.title}. {', '.join(self.genres)}. {self.synopsis}".strip()
 
 
-def _list(raw: Any) -> list:
-    if raw in (None, ""):
-        return []
-    if isinstance(raw, bytes):
-        raw = raw.decode("utf-8")
-    value = json.loads(raw) if isinstance(raw, str) else raw
-    return value if isinstance(value, list) else [value]
-
-
-def load_catalog(db_path: Path, vocab: dict[str, Any]) -> list[CatalogItem]:
+def load_catalog(rows: Iterable[CatalogRow], vocab: dict[str, Any]) -> list[CatalogItem]:
+    """Строки каталога → позиции поиска с каноническими жанрами по словарю."""
     genre_index = {_norm(v): canon for canon, variants in vocab["genres"].items() for v in [canon, *variants]}
     items: list[CatalogItem] = []
-    con = sqlite3.connect(db_path)
-    try:
-        for table, year_col in (("movie", "year"), ("compilation", "years")):
-            rows = con.execute(
-                f"SELECT id, title, synopsis, {year_col}, genres, categories, age_restriction, "
-                f"origin_country, ivi_rating, poster FROM {table}"
-            )
-            for id_, title, synopsis, years, genres, categories, age, country, rating, poster in rows:
-                year_list = _list(years) if table == "compilation" else [years]
-                canon: list[str] = []
-                for g in _list(genres):
-                    c = genre_index.get(_norm(str(g)), str(g))
-                    if c not in canon:
-                        canon.append(c)
-                items.append(CatalogItem(
-                    table=table,
-                    id=int(id_),
-                    title=title or "",
-                    synopsis=synopsis or "",
-                    years=tuple(sorted(int(y) for y in year_list if y)),
-                    genres=tuple(canon),
-                    categories=tuple(str(c) for c in _list(categories)),
-                    age=int(age) if age is not None else None,
-                    country=None if (country or "") in NOT_A_COUNTRY else country,
-                    rating=float(rating) if rating is not None else None,
-                    poster=poster,
-                ))
-    finally:
-        con.close()
+    for r in rows:
+        canon: list[str] = []
+        for g in r.genres:
+            c = genre_index.get(_norm(g), g)
+            if c not in canon:
+                canon.append(c)
+        items.append(CatalogItem(
+            table=r.content_type,
+            id=r.id,
+            title=r.title,
+            synopsis=r.synopsis,
+            years=tuple(r.years),
+            genres=tuple(canon),
+            categories=tuple(r.categories),
+            age=r.age_restriction,
+            country=r.origin_country,
+            rating=r.ivi_rating,
+            poster=r.poster,
+        ))
     return items
 
 

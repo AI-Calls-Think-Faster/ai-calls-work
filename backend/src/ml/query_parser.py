@@ -1,7 +1,7 @@
 """Разбор запроса пользователя: `InputContext` → `SearchQuery`.
 
 Модель переводит свободную фразу в условия поиска. Код после неё:
-- оставляет в фильтрах только значения из словарей каталога (`data/vocab.json`),
+- оставляет в фильтрах только значения из словарей каталога (`src/ml/vocab.py`),
   жанр без пары в каталоге переносит в мягкие пожелания, а не выдумывает фильтр;
 - сам выбирает маршрут по заполненным полям, модель на него не влияет.
 """
@@ -10,23 +10,16 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass, field
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 from src.ml.llm import LLMClient
+from src.ml.vocab import load_vocab
 from src.web.schemas.context import InputContext
 from src.web.schemas.search import SearchQuery
 
 logger = logging.getLogger(__name__)
 
-VOCAB_PATH = Path(__file__).resolve().parent / "data" / "vocab.json"
 TYPE_CATEGORIES = {"Фильмы", "Сериалы"}
-
-
-@lru_cache
-def load_vocab() -> dict[str, Any]:
-    return json.loads(VOCAB_PATH.read_text(encoding="utf-8"))
 
 
 def _norm(value: str) -> str:
