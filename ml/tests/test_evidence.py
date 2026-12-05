@@ -255,3 +255,20 @@ def test_named_title_is_kept_when_description_contradicts_conditions():
     reason = next(r for r in out.items[0].reasons if r.condition_id == "s-1")
     assert reason.status == "interpreted"
     assert reason.text == "Описание Иви говорит другое — тайтл найден по названию:"
+
+
+def test_title_recognized_from_retelling_survives_strict_no():
+    # «Эксперт по крови в полиции», а в описании «судмедэксперт»: проверка говорит «нет», тайтл тот.
+    llm = FakeLLM({("movie:1", "s-1"): ("no", "Лётчики-истребители ведут воздушные бои над морем")})
+    out = run({"intent": "identify", "required_semantic": ["история про подводников"],
+               "recognized_titles": ["Небо"]}, llm)
+    assert [(t.table, t.id) for t in out.items] == [("movie", 1)] and out.clarification is None
+    (reason,) = out.items[0].reasons
+    assert reason.text == "Описание Иви говорит другое — тайтл узнан по пересказу:"
+    assert reason.evidence[0].quote == "Лётчики-истребители ведут воздушные бои над морем"
+
+
+def test_unrecognized_identify_title_with_no_is_still_dropped():
+    llm = FakeLLM({("movie:1", "s-1"): ("no", None)})
+    out = run({"intent": "identify", "required_semantic": ["история"]}, llm)
+    assert all(t.id != 1 for t in [*out.items, *out.unverified_items])
