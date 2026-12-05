@@ -51,9 +51,9 @@ def test_semantic_plus_filters_is_hybrid(vocab):
     assert q.route == "hybrid"
 
 
-def test_inverted_years_are_swapped(vocab):
+def test_inverted_years_require_clarification(vocab):
     q, _ = normalize(answer(filters={"year_from": 1999, "year_to": 1990}), vocab)
-    assert (q.filters.year_from, q.filters.year_to) == (1990, 1999)
+    assert (q.filters.year_from, q.filters.year_to) == (1999, 1990) and q.clarification
 
 
 def test_year_outside_catalog_is_kept_for_empty_result(vocab):
@@ -108,3 +108,35 @@ def test_reference_is_semantic_and_keeps_its_own_year_and_type(vocab):
     assert q.route == "semantic" and q.intent == "recommend"
     assert q.filters.title is None and q.filters.year_from is None and q.filters.content_type is None
     assert q.references[0].model_dump() == {"title": "Небо", "year": 2021, "content_type": "movie"}
+
+
+@pytest.mark.parametrize("raw_query", ["Хочу не только фильмы, но и сериалы", "Найди «Только фильмы»"])
+def test_explicit_type_guard_skips_negation_and_titles(vocab, raw_query):
+    q, _ = normalize(answer(), vocab, raw_query=raw_query)
+    assert q.filters.content_type is None
+
+
+def test_filter_groups_keep_pairs_and_route_to_filters(vocab):
+    q, _ = normalize(answer(filters={"year_from": 2016}, filter_alternatives=[
+        {"origin_country": ["Франция"], "genres": ["Комедии"]},
+        {"origin_country": ["Италия"], "genres": ["Драмы"]},
+    ]), vocab)
+    assert q.route == "filters" and q.clarification is None
+    assert [(g.origin_country, g.genres) for g in q.filter_alternatives] == [
+        (["Франция"], ["Комедии"]), (["Италия"], ["Драмы"])]
+
+
+def test_group_with_unknown_value_asks_instead_of_guessing(vocab):
+    q, _ = normalize(answer(filter_alternatives=[{"genres": ["Комедии"]}, {"genres": ["Киберпанк-нуар"]}]), vocab)
+    assert q.clarification
+
+
+def test_excluded_genre_from_vocab_is_filter_unknown_goes_to_semantic(vocab):
+    q, _ = normalize(answer(filters={"excluded_genres": ["Ужасы", "Слэшеры-про-клоунов"]}), vocab)
+    assert q.filters.excluded_genres == ["Ужасы"]
+    assert q.excluded_semantic == ["слэшеры-про-клоунов"]
+
+
+def test_explicit_only_series_sets_type_missed_by_model(vocab):
+    q, notes = normalize(answer(), vocab, raw_query="Похожее на Небо, только сериалы после 2015")
+    assert q.filters.content_type == "compilation" and notes

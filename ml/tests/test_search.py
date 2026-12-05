@@ -140,3 +140,22 @@ def _ts_fields(interface: str) -> set[str]:
 ])
 def test_contract_matches_frontend_types(model, interface):
     assert set(model.model_fields) == _ts_fields(interface)
+
+
+def test_filter_groups_are_one_condition_and_reason_names_the_matched_group():
+    out = run({"filter_alternatives": [{"genres": ["Комедии"], "origin_country": ["Франция"]},
+                                       {"genres": ["Военные"]}]}, "французская комедия или военный фильм")
+    assert {t.id for t in out.items} == {1, 2, 3}
+    cond = out.interpretation.hard_filters[-1]
+    assert (cond.id, cond.value) == ("f-alternatives", "жанр Комедии, страна Франция или жанр Военные")
+    war = next(t for t in out.items if t.id == 1)
+    assert war.reasons[-1].text == "Один из вариантов в каталоге: жанр Военные."
+
+
+def test_namesakes_by_title_get_clarification_with_options():
+    catalog = [*CATALOG, item(5, "Небо", "Сериал о курсантах лётного училища.", table="compilation", years=(2016,))]
+    service = SearchService(FakeParser({"filters": {"title": "Небо"}}), Retriever(catalog))
+    out = asyncio.run(service.search(InputContext(input_type="text", user_query="Найди Небо")))
+    assert len(out.items) == 2 and out.clarification is not None
+    assert [o.label for o in out.clarification.options] == ["Небо (фильм, 2010)", "Небо (сериал, 2016)"]
+    assert out.clarification.options[1].refined_query == "Найди именно сериал «Небо» 2016 года"

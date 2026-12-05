@@ -156,6 +156,7 @@ class SearchQuery(BaseSchemaModel):
     intent: Literal["recommend", "identify"]
     route: Literal["filters", "semantic", "hybrid"]
     filters: SearchFilters
+    filter_alternatives: list[SearchFilters] = []  # явное «или» между группами фильтров
     persons: list[str] = []
     required_semantic: list[str] = []
     excluded_semantic: list[str] = []
@@ -164,6 +165,8 @@ class SearchQuery(BaseSchemaModel):
     clarification: str | None = None
     source_phrases: list[str] = []  # исходные фразы для трассы
 ```
+
+В `SearchFilters` есть `excluded_genres` — явный запрет жанра («без ужасов»); запрет по содержанию («без насилия») остаётся в `excluded_semantic`. Тайтл проходит отбор, если выполнены `filters` и хотя бы одна группа `filter_alternatives`: «французская комедия или итальянская драма» — две группы, пары страна + жанр не смешиваются.
 
 В `SearchFilters` предлагается заменить `content_type` с имён таблиц на пользовательский тип, а для сериалов проверять год по списку `years`. Правила для «вышел» и «шёл» — в [вопросах ревью](03-review.md#вопросы-которые-влияют-на-реализацию).
 

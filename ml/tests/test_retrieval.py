@@ -174,3 +174,21 @@ def test_empty_and_unavailable_history_give_base_results():
     failed = retriever.search(q, excluded_catalog_keys={"movie:1"}, watch_history_unavailable=True)
     assert [h.item.id for h in empty.hits] == [h.item.id for h in failed.hits] == [1]
     assert (empty.trace["watch_history_status"], failed.trace["watch_history_status"]) == ("empty", "unavailable")
+
+
+def test_excluded_genre_drops_titles_with_it_and_without_genres():
+    f = SearchFilters(excluded_genres=["Ужасы"])
+    assert 3 not in [it.id for it in CATALOG if matches(it, f)]
+    assert not matches(item(9, "Без жанров", "…", genres=()), f)
+
+
+def test_filter_groups_are_or_between_groups_and_and_inside():
+    q = query("filters", filter_alternatives=[
+        SearchFilters(origin_country=["Франция"], genres=["Комедии"]), SearchFilters(genres=["Ужасы"])])
+    assert {h.item.id for h in Retriever(CATALOG).search(q, k=10).hits} == {2, 3}
+
+
+def test_exact_title_hides_titles_that_only_contain_it():
+    catalog = [*CATALOG, item(7, "Небо в алмазах", "Комедия о мечтах.", genres=("Комедии",))]
+    hits = Retriever(catalog).search(query("filters", filters={"title": "небо"}), k=10).hits
+    assert [h.item.id for h in hits] == [1]
