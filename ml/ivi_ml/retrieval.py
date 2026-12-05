@@ -41,6 +41,8 @@ SearchMode = Literal["recommend", "title", "identify"]
 CatalogKey = str | tuple[str, int]  # "movie:123" или ("movie", 123): id без таблицы неоднозначен
 RRF_K = 60  # стандартная константа RRF (Cormack et al., 2009)
 RRF_DEPTH = 200  # сколько позиций каждого списка участвует в слиянии
+# Пилотный бонус не превышает 15% веса первого места одного списка RRF.
+POSITIVE_MOOD_BONUS = 0.15 / (RRF_K + 1)
 
 # --- токенизация -------------------------------------------------------------------------
 
@@ -179,6 +181,13 @@ def search_mode(q: SearchQuery) -> SearchMode:
     return "recommend"
 
 
+def _is_positive_mood(preference: str) -> bool:
+    words = set(_WORD.findall(normalize_catalog_text(preference)))
+    if words & {"не", "без", "нет"}:
+        return False
+    return any(word.startswith(("позитивн", "жизнерадостн", "оптимистичн")) for word in words)
+
+
 def _key(key: CatalogKey) -> str:
     return key if isinstance(key, str) else f"{key[0]}:{key[1]}"
 
@@ -191,8 +200,9 @@ def _ranking(scores: np.ndarray, depth: int) -> list[int]:
 
 class Retriever:
     def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None,
-                 *, vectors: np.ndarray | None = None):
+                 *, vectors: np.ndarray | None = None, mood_valence: dict[str, float] | None = None):
         self.items = items
+        self.mood_valence = dict(mood_valence or {})
         self.index_of = {it.key: i for i, it in enumerate(items)}
         self.items_by_title: dict[str, list[CatalogItem]] = defaultdict(list)
         for item in items:
@@ -283,6 +293,21 @@ class Retriever:
                     removed += 1
         return removed
 
+    def _apply_positive_mood(self, q: SearchQuery, pool: np.ndarray, fused: dict[int, float]) -> None:
+        if not self.mood_valence or search_mode(q) != "recommend":
+            return
+        positive = [_is_positive_mood(preference) for preference in q.preferences]
+        if not any(positive):
+            return
+
+        mood_only = all(positive) and not (q.required_semantic or q.persons or q.references or q.scene)
+        # В запросе с темой или образцом настроение меняет порядок уже найденных кандидатов.
+        candidates = np.flatnonzero(pool) if mood_only else fused
+        for index in candidates:
+            score = self.mood_valence.get(self.items[index].key, 0.0)
+            if score > 0:
+                fused[index] = fused.get(index, 0.0) + score * POSITIVE_MOOD_BONUS
+
     def search(
         self, q: SearchQuery, k: int = 50, method: Method = "bm25", *,
         excluded_catalog_keys: Collection[CatalogKey] | None = None,
@@ -349,6 +374,7 @@ class Retriever:
             for r, i in enumerate(order, start=1):
                 fused[i] += 1.0 / (RRF_K + r)
                 ranks[i][name] = r
+        self._apply_positive_mood(q, pool, fused)
         best = sorted(fused, key=lambda i: (-fused[i], -(self.items[i].rating or 0)))
         if search_mode(q) == "title":
             # Пул — тайтлы с названным именем: каждый из них ответ, даже без общих слов с описанием.

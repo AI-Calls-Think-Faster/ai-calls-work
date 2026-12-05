@@ -2,7 +2,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from psycopg import Connection
 
-from src.ports.enrichment import Fact
+from src.ports.enrichment import Fact, MOOD_VALENCE_FEATURE
 
 
 class PostgresFactRepository:
@@ -24,3 +24,21 @@ class PostgresFactRepository:
                 INSERT INTO content_persons (catalog_table, catalog_id, name, role)
                 VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING
             """, (fact.table, fact.id, str(fact.value), fact.feature))
+
+    def mood_valence(self) -> dict[str, float]:
+        """Последнее значение valence по ключу каталога, с проверкой шкалы Mooduel."""
+        rows = self.connection.execute("""
+            SELECT DISTINCT ON (catalog_table, catalog_id) catalog_table, catalog_id, fact
+            FROM content_evidence
+            WHERE feature = %s
+            ORDER BY catalog_table, catalog_id, checked_at DESC NULLS LAST, id DESC
+        """, (MOOD_VALENCE_FEATURE,)).fetchall()
+        scores: dict[str, float] = {}
+        for table, item_id, value in rows:
+            try:
+                score = float(value)
+            except (TypeError, ValueError):
+                continue
+            if -1.0 <= score <= 1.0:
+                scores[f"{table}:{item_id}"] = score
+        return scores

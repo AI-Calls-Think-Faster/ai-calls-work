@@ -22,6 +22,7 @@ from src.services.embeddings import catalog_vectors
 from src.web.repositories.catalog import PostgresCatalogRepository
 from src.web.repositories.documents import PostgresDocumentRepository
 from src.web.repositories.embeddings import PostgresEmbeddingRepository
+from src.web.repositories.facts import PostgresFactRepository
 
 # Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
 # против 0,45 у gpt-oss-120b при точности 0,96 / 0,87), но ~20 с на пачку; gpt-oss — запасной,
@@ -105,9 +106,10 @@ def build_search_service(
         if not items:
             raise CatalogEmpty("Каталог ещё не загружен")
         items = with_descriptions(items, PostgresDocumentRepository(conn).descriptions())
+        mood_valence = PostgresFactRepository(conn).mood_valence()
         embedder = Embedder(s.embedding_model) if dense else None
         vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
-    retriever = Retriever(items, embedder=embedder, vectors=vectors)
+    retriever = Retriever(items, embedder=embedder, vectors=vectors, mood_valence=mood_valence)
     llm = build_llm(s, cache_dir=s.llm_cache_dir)
     check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm
     checker = EvidenceChecker(check_llm) if check else None
