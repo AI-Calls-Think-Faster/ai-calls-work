@@ -25,6 +25,7 @@
 .unverified-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: 18px;
 }
 
@@ -217,11 +218,48 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+}
+
+.unverified-missing-toggle {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+.unverified-missing-toggle:hover {
+  color: var(--text-primary);
+}
+
+.unverified-missing-toggle:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.unverified-missing-chevron {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.unverified-missing-chevron--open {
+  transform: rotate(90deg);
 }
 
 .unverified-missing-list {
-  margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;

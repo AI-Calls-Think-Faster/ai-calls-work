@@ -4,12 +4,42 @@
   gap: 8px;
 }
 
-.why-fits-heading {
+.why-fits-toggle {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+.why-fits-toggle:hover {
+  color: var(--text-primary);
+}
+
+.why-fits-toggle:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.why-fits-chevron {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.why-fits-chevron--open {
+  transform: rotate(90deg);
 }
 
 .why-fits-summary {

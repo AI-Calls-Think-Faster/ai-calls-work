@@ -13,7 +13,7 @@ import { PipelineToggle } from './components/PipelineToggle';
 import { PosterCard } from './components/PosterCard';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
-import { TopCard } from './components/TopCard';
+import { TopCarousel } from './components/TopCarousel';
 import { UnverifiedSection } from './components/UnverifiedSection';
 import { WatchHistoryModal } from './components/WatchHistoryModal';
 import { env } from './config/env';
@@ -367,19 +367,7 @@ export default function App() {
                     </h2>
                   </div>
 
-                  <div
-                    className={`top3-grid ${
-                      topItems.length === 1
-                        ? 'top3-grid--count-1'
-                        : topItems.length === 2
-                          ? 'top3-grid--count-2'
-                          : ''
-                    }`.trim()}
-                  >
-                    {topItems.map((item) => (
-                      <TopCard key={itemKey(item)} item={item} />
-                    ))}
-                  </div>
+                  <TopCarousel items={topItems} />
 
                   {moreItems.length > 0 && (
                     <>

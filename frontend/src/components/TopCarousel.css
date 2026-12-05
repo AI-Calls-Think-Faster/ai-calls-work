@@ -1,0 +1,203 @@
+.top-carousel {
+  margin-bottom: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.top-carousel-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  position: relative;
+  overflow: hidden;
+  padding: 2px 4px;
+}
+
+.top-carousel-center {
+  flex: 0 1 620px;
+  width: 100%;
+  max-width: 620px;
+  min-width: 0;
+  position: relative;
+  z-index: 3;
+}
+
+.top-carousel-side {
+  flex: 0 1 250px;
+  width: 250px;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.top-carousel-preview {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+  filter: brightness(0.62) blur(1px);
+  opacity: 0.78;
+  transform: scale(0.94);
+  transition: filter 0.2s ease, opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.top-carousel-preview:hover {
+  filter: brightness(0.88) blur(0);
+  opacity: 0.96;
+  transform: scale(0.97);
+  border-color: var(--border-bright);
+}
+
+.top-carousel-preview:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.top-carousel-preview-banner {
+  width: 100%;
+}
+
+.top-carousel-preview-banner .banner-frame {
+  border: none;
+  border-radius: 0;
+}
+
+.top-carousel-preview-rank {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  background: var(--bg-pill-dark);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-on-poster);
+}
+
+.top-carousel-preview-meta {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.top-carousel-preview-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-carousel-preview-year {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.top-carousel-ghost {
+  width: 100%;
+  height: 210px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-control);
+  background: linear-gradient(145deg, var(--bg-surface) 0%, var(--bg-surface-secondary) 100%);
+  filter: blur(1.5px);
+  opacity: 0.52;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+.top-carousel-arrow {
+  position: absolute;
+  top: 125px;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 12, 16, 0.78);
+  backdrop-filter: blur(10px);
+  color: var(--text-on-poster);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.top-carousel-arrow:hover {
+  background: var(--accent-crimson);
+  border-color: var(--accent-crimson);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.top-carousel-arrow:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.top-carousel-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+.top-carousel-arrow--prev {
+  left: -18px;
+}
+
+.top-carousel-arrow--next {
+  right: -18px;
+}
+
+.top-carousel-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.top-carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  border: none;
+  padding: 0;
+  background: var(--border-bright);
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.top-carousel-dot--active {
+  width: 22px;
+  background: var(--accent-crimson);
+}
+
+.top-carousel-dot:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (max-width: 960px) {
+  .top-carousel-side {
+    display: none;
+  }
+
+  .top-carousel-arrow--prev {
+    left: 8px;
+  }
+
+  .top-carousel-arrow--next {
+    right: 8px;
+  }
+}
