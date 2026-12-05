@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getDemoPreset, isValidDemoPresetKey } from './api/mock/mockSearch';
 import type { Modality, SearchInput } from './api/types';
 import { AuthScreen } from './components/AuthScreen';
 import { Clarification } from './components/Clarification';
@@ -14,6 +15,7 @@ import { Skeletons } from './components/Skeletons';
 import { TopCard } from './components/TopCard';
 import { UnverifiedSection } from './components/UnverifiedSection';
 import { WatchHistoryModal } from './components/WatchHistoryModal';
+import { env } from './config/env';
 import { pickNextGreeting } from './config/greetings';
 import { useDialogHistory, type SearchDialog } from './hooks/useDialogHistory';
 import { useProfile } from './hooks/useProfile';
@@ -22,15 +24,21 @@ import { useTheme } from './hooks/useTheme';
 import { itemKey } from './utils/keys';
 import './App.css';
 
+function getActiveDemoKey(): string | null {
+  if (!env.useMocks || typeof window === 'undefined') return null;
+  const demo = new URLSearchParams(window.location.search).get('demo');
+  return isValidDemoPresetKey(demo) ? demo : null;
+}
+
 export default function App() {
   const inputRef = useRef<HTMLInputElement>(null!);
   const [query, setQuery] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string>(() => pickNextGreeting());
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => !getActiveDemoKey());
   const [isPipelineOpen, setIsPipelineOpen] = useState(
-    () => typeof window === 'undefined' || window.innerWidth > 1120,
+    () => !getActiveDemoKey() && (typeof window === 'undefined' || window.innerWidth > 1120),
   );
   const [isWatchHistoryOpen, setIsWatchHistoryOpen] = useState(false);
 
@@ -38,6 +46,27 @@ export default function App() {
   const profile = useProfile();
   const dialogs = useDialogHistory();
   const search = useSearch();
+  const demoAppliedRef = useRef(false);
+
+  useEffect(() => {
+    if (demoAppliedRef.current) return;
+    const preset = getDemoPreset(getActiveDemoKey());
+    if (!preset) return;
+    demoAppliedRef.current = true;
+    setQuery(preset.query);
+    search.restore(
+      {
+        modality: 'text',
+        query: preset.query,
+        file: null,
+        linkUrl: null,
+        watchedKeys: [],
+        hasProfile: false,
+        profileId: null,
+      },
+      preset.response,
+    );
+  }, [search]);
 
   const focusSearch = useCallback(() => {
     inputRef.current?.focus();
@@ -219,12 +248,9 @@ export default function App() {
           profiles={profile.profiles}
           profileCounts={profile.profileCounts}
           watchedCount={profile.watchedItems.length}
-          notifications={profile.notifications}
-          unreadCount={profile.unreadCount}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
           onTogglePipeline={() => setIsPipelineOpen((prev) => !prev)}
           onToggleTheme={toggleTheme}
-          onMarkNotificationsRead={profile.markAllRead}
           onSwitchProfile={profile.switchProfile}
           onOpenWatchHistory={() => setIsWatchHistoryOpen(true)}
           onLogout={profile.logout}
@@ -289,12 +315,17 @@ export default function App() {
                         className="ivi-section-chevron"
                       />
                     </h2>
-                    <span className="ivi-section-count">
-                      {activeItems.length} в выдаче
-                    </span>
                   </div>
 
-                  <div className="top3-grid">
+                  <div
+                    className={`top3-grid ${
+                      topItems.length === 1
+                        ? 'top3-grid--count-1'
+                        : topItems.length === 2
+                          ? 'top3-grid--count-2'
+                          : ''
+                    }`.trim()}
+                  >
                     {topItems.map((item) => (
                       <TopCard key={itemKey(item)} item={item} />
                     ))}
@@ -311,7 +342,6 @@ export default function App() {
                             className="ivi-section-chevron"
                           />
                         </h2>
-                        <span className="ivi-section-count">{moreItems.length}</span>
                       </div>
 
                       <div className="more-grid">

@@ -1,9 +1,6 @@
 .clarify-card {
-  background: var(--grad-promo);
-  border: 1px solid var(--accent-purple-start);
-  border-radius: var(--radius-lg);
-  padding: 16px 20px;
-  margin-bottom: 22px;
+  padding: 0;
+  margin-bottom: 24px;
   animation: ivi-fade-up 0.2s ease;
 }
 
@@ -12,17 +9,6 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 12px;
-}
-
-.clarify-badge {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--accent-crimson);
 }
 
 .clarify-question {

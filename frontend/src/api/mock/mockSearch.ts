@@ -1304,6 +1304,264 @@ function scenarioGeneralMood(input: SearchInput): SearchResponse {
   };
 }
 
+function scenarioDexterBloodExpert(input: SearchInput): SearchResponse {
+  const effectiveQuery =
+    input.query.trim() ||
+    'Сериал, где главный герой – убийца и работает экспертом по крови в полиции';
+
+  const dexterItem: ResultItem = {
+    ...CATALOG_POOL.dexter2006,
+    rank: 1,
+    reason:
+      'Культовый детективный триллер о судмедэксперте полиции Майами, который тайно охотится на серийных убийц.',
+    reasons: [
+      {
+        condition_id: 'f-type',
+        condition_label: 'Тип',
+        text: 'Тип в каталоге: Сериал.',
+        status: 'confirmed',
+        evidence: [
+          {
+            source: 'catalog',
+            title: 'Карточка Иви',
+            url: CATALOG_POOL.dexter2006.ivi_url,
+            quote: 'Сериал',
+          },
+        ],
+      },
+      {
+        condition_id: 's-killer',
+        condition_label: 'главный герой – убийца',
+        text: 'Совпадение в описании Иви:',
+        status: 'confirmed',
+        evidence: [
+          {
+            source: 'catalog',
+            title: 'Описание Иви',
+            url: CATALOG_POOL.dexter2006.ivi_url,
+            quote:
+              'Психопат по имени Декстер Морган – серийный убийца, взявший правосудие в собственные руки.',
+          },
+        ],
+      },
+      {
+        condition_id: 's-blood-expert',
+        condition_label: 'работает экспертом по крови в полиции',
+        text: 'Совпадение в описании Иви:',
+        status: 'confirmed',
+        evidence: [
+          {
+            source: 'catalog',
+            title: 'Описание Иви',
+            url: CATALOG_POOL.dexter2006.ivi_url,
+            quote:
+              'Маньяк, работающий судмедэкспертом, втайне охотится на других убийц.',
+          },
+        ],
+      },
+    ],
+  };
+
+  const unverified: UnverifiedItem[] = [
+    {
+      ...CATALOG_POOL.dexterNewBlood2021,
+      reasons: [
+        {
+          condition_id: 'f-type',
+          condition_label: 'Тип',
+          text: 'Тип в каталоге: Сериал.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Карточка Иви',
+              url: CATALOG_POOL.dexterNewBlood2021.ivi_url,
+              quote: 'Сериал',
+            },
+          ],
+        },
+        {
+          condition_id: 's-killer',
+          condition_label: 'главный герой – убийца',
+          text: 'Совпадение в описании Иви:',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.dexterNewBlood2021.ivi_url,
+              quote:
+                'Долгожданное продолжение мирового хита о разборчивом убийце-психопате с личным кодексом',
+            },
+          ],
+        },
+      ],
+      missing: ['«работает экспертом по крови в полиции» — в описании Иви об этом ничего нет'],
+    },
+    {
+      ...CATALOG_POOL.mantis2017,
+      reasons: [
+        {
+          condition_id: 'f-type',
+          condition_label: 'Тип',
+          text: 'Тип в каталоге: Сериал.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Карточка Иви',
+              url: CATALOG_POOL.mantis2017.ivi_url,
+              quote: 'Сериал',
+            },
+          ],
+        },
+        {
+          condition_id: 's-killer',
+          condition_label: 'главный герой – убийца',
+          text: 'Совпадение в описании Иви:',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.mantis2017.ivi_url,
+              quote:
+                'Осуждённая серийная убийца по прозвищу Богомол помогает полиции расследовать преступления',
+            },
+          ],
+        },
+      ],
+      missing: ['«работает экспертом по крови в полиции» — в описании Иви об этом ничего нет'],
+    },
+  ];
+
+  const historyResult = applyWatchHistoryFilter([dexterItem], input, 'hybrid', true);
+  const afterFilter = Math.max(0, 864 - historyResult.excluded_watched);
+
+  return {
+    request_id: makeRequestId(`dexter:${effectiveQuery}:${(input.watchedKeys ?? []).join(',')}`),
+    query: effectiveQuery,
+    interpretation: {
+      hard_filters: [
+        {
+          id: 'f-type',
+          kind: 'filter',
+          field: 'content_type',
+          label: 'Тип',
+          value: 'Сериал',
+          source_phrase: 'Сериал',
+        },
+      ],
+      semantic_conditions: [
+        {
+          id: 's-killer',
+          kind: 'semantic',
+          field: 'plot',
+          label: 'Сюжет',
+          value: 'главный герой – убийца',
+          source_phrase: 'главный герой – убийца',
+        },
+        {
+          id: 's-blood-expert',
+          kind: 'semantic',
+          field: 'profession',
+          label: 'Профессия',
+          value: 'работает экспертом по крови в полиции',
+          source_phrase: 'работает экспертом по крови в полиции',
+        },
+      ],
+      excluded: [],
+      preferences: [],
+      assumptions: [],
+    },
+    clarification: null,
+    items: historyResult.items,
+    unverified_items: unverified,
+    empty_reason: historyResult.empty_reason,
+    trace: {
+      intent: 'recommend',
+      route: 'hybrid',
+      route_reason:
+        'Тип контента отфильтрован по каталогу, сюжетные условия проверены по описаниям Иви.',
+      filters_applied: [{ field: 'content_type', label: 'Тип', value: 'Сериал' }],
+      semantic_conditions: [
+        'главный герой – убийца',
+        'работает экспертом по крови в полиции',
+      ],
+      candidates_total: 5000,
+      candidates_after_filter: afterFilter,
+      semantic_calls: 2,
+      watch_history_status: historyResult.watch_history_status,
+      excluded_watched: historyResult.excluded_watched,
+      parser_cached: false,
+      retrieval_method: 'bm25+dense',
+      timings_ms: {
+        parse_ms: 24,
+        retrieval_ms: 46,
+        filter_ms: 12,
+        semantic_ms: 490,
+        rank_ms: 3,
+        total_ms: 562,
+      },
+    },
+    input_analysis: buildInputAnalysis(input.modality, effectiveQuery, input.file, input.linkUrl),
+  };
+}
+
+export type DemoPresetKey = 'dexter' | 'enrichment' | 'jets' | 'clarification';
+
+export function isValidDemoPresetKey(value: string | null): value is DemoPresetKey {
+  return (
+    value === 'dexter' ||
+    value === 'enrichment' ||
+    value === 'jets' ||
+    value === 'clarification'
+  );
+}
+
+export function getDemoPreset(demoKey: string | null): { query: string; response: SearchResponse } | null {
+  if (!isValidDemoPresetKey(demoKey)) return null;
+
+  const makeInput = (query: string): SearchInput => ({
+    modality: 'text',
+    query,
+    file: null,
+    linkUrl: null,
+    watchedKeys: [],
+    hasProfile: false,
+  });
+
+  if (demoKey === 'dexter') {
+    const query = 'Сериал, где главный герой – убийца и работает экспертом по крови в полиции';
+    return {
+      query,
+      response: withMockModels(scenarioDexterBloodExpert(makeInput(query))),
+    };
+  }
+
+  if (demoKey === 'enrichment') {
+    const query = 'Комедия 1990-х, действие во Франции';
+    return {
+      query,
+      response: withMockModels(scenario90sActionFrance(makeInput(query))),
+    };
+  }
+
+  if (demoKey === 'clarification') {
+    const query = 'Комедия во Франции';
+    return {
+      query,
+      response: withMockModels(scenarioAmbiguousFrance(makeInput(query))),
+    };
+  }
+
+  const query = 'Фильмы про бои на истребителях';
+  return {
+    query,
+    response: withMockModels(scenarioFighterJets(makeInput(query), 'recommend')),
+  };
+}
+
 function findDirectTitleMatches(rawQuery: string): CatalogItem[] {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return [];
@@ -1398,6 +1656,9 @@ function resolveMockScenario(input: SearchInput, q: string): SearchResponse {
   }
   if (/во франции/.test(q) && !/(действие|производ|оба варианта)/.test(q)) {
     return scenarioAmbiguousFrance(input);
+  }
+  if (/декстер|эксперт.*кров|судмедэксперт|герой.*убийц/.test(q)) {
+    return scenarioDexterBloodExpert(input);
   }
   if (/франц/.test(q) && /комед/.test(q)) {
     return scenarioFrenchComedies(input);

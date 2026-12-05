@@ -23,18 +23,16 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .why-fits-item {
   background: transparent;
   border: none;
-  border-top: 1px solid var(--border-control);
-  border-radius: 0;
-  padding: 10px 0 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
 }
 
 .why-fits-row-top {
@@ -142,9 +140,7 @@
 }
 
 .why-fits-quote {
-  border-left: 2px solid var(--accent-crimson);
-  padding-left: 9px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
-  line-height: 1.4;
+  line-height: 1.42;
 }

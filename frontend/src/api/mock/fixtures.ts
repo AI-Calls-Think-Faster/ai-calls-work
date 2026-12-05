@@ -267,6 +267,51 @@ export const CATALOG_POOL = {
     synopsis: 'Восхождение хоккеиста Валерия Харламова к Суперсерии 1972 года.',
     ivi_url: 'https://www.ivi.ru/watch/97806',
   },
+  dexter2006: {
+    table: 'compilation',
+    id: 15646,
+    title: 'Декстер',
+    content_type: 'series',
+    years: [2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013],
+    poster: null,
+    ivi_rating: 8.6,
+    age_restriction: 18,
+    genres: ['Детективы', 'Драмы', 'Криминал', 'Триллеры'],
+    origin_country: ['США'],
+    synopsis:
+      'Психопат по имени Декстер Морган – серийный убийца, взявший правосудие в собственные руки. Маньяк, работающий судмедэкспертом, втайне охотится на других убийц.',
+    ivi_url: 'https://www.ivi.ru/watch/dekster',
+  },
+  dexterNewBlood2021: {
+    table: 'compilation',
+    id: 15721,
+    title: 'Декстер: Новая кровь',
+    content_type: 'series',
+    years: [2021, 2022],
+    poster: null,
+    ivi_rating: 8.5,
+    age_restriction: 18,
+    genres: ['Драмы', 'Криминал', 'Триллеры'],
+    origin_country: ['США'],
+    synopsis:
+      'Долгожданное продолжение мирового хита о разборчивом убийце-психопате с личным кодексом.',
+    ivi_url: 'https://www.ivi.ru/watch/dekster-novaya-krov',
+  },
+  mantis2017: {
+    table: 'compilation',
+    id: 16942,
+    title: 'Богомол',
+    content_type: 'series',
+    years: [2017],
+    poster: null,
+    ivi_rating: 8.3,
+    age_restriction: 16,
+    genres: ['Детективы', 'Криминал', 'Триллеры'],
+    origin_country: ['Франция'],
+    synopsis:
+      'Осуждённая серийная убийца по прозвищу Богомол помогает полиции расследовать преступления.',
+    ivi_url: 'https://www.ivi.ru/watch/bogomol',
+  },
 } satisfies Record<string, CatalogItem>;
 
 export const CATALOG_LIST: CatalogItem[] = Object.values(CATALOG_POOL);
