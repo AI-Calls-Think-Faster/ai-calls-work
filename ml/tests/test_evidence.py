@@ -46,6 +46,14 @@ def run(data, llm, **kw):
     return asyncio.run(service.search(InputContext(input_type="text", user_query="q"), **kw))
 
 
+def test_country_line_does_not_confirm_plot_setting():
+    conds = [CheckCondition("s-1", "require", "действие во Франции")]
+    data = {"results": [{"key": "movie:3", "checks": [
+        {"condition_id": "s-1", "verdict": "yes", "quote": "Страна: Франция"}]}]}
+    verdicts, downgraded = parse_checks(data, conds, [CATALOG[2]])
+    assert downgraded == 1 and verdicts["movie:3"]["s-1"].verdict == "unknown"
+
+
 def test_quote_must_be_verbatim_up_to_case_yo_quotes_and_ellipsis():
     card = card_text(CATALOG[0])
     assert quote_in_card("летчики-истребители ведут воздушные бои", card)
