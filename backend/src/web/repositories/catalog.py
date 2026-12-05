@@ -5,48 +5,17 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import astuple, dataclass, fields
-from datetime import datetime
-from typing import Protocol
+from dataclasses import astuple, fields
 
 import psycopg
 from psycopg.rows import class_row
 
+from src.ports.catalog import CatalogImport, CatalogRepository, CatalogRow, TitlePosition
 
-@dataclass(frozen=True)
-class CatalogRow:
-    content_type: str  # movie | compilation
-    id: int
-    title: str
-    synopsis: str
-    years: list[int]
-    genres: list[str]
-    categories: list[str]
-    age_restriction: int | None
-    origin_country: list[str]
-    ivi_rating: float | None
-    poster: str | None
-
-
-@dataclass(frozen=True)
-class CatalogImport:
-    source_name: str
-    source_sha256: str
-    movies: int
-    compilations: int
-    imported_at: datetime
-
+__all__ = ["COLUMNS", "CatalogImport", "CatalogRepository", "CatalogRow", "PostgresCatalogRepository", "TitlePosition"]
 
 COLUMNS = tuple(f.name for f in fields(CatalogRow))
 _COLS = ", ".join(COLUMNS)
-TitlePosition = tuple[str, str, int]
-
-
-class CatalogRepository(Protocol):
-    def fetch_all(self) -> list[CatalogRow]: ...
-    def latest_import(self) -> CatalogImport | None: ...
-    def replace(self, rows: Iterable[CatalogRow], *, source_name: str, source_sha256: str) -> CatalogImport: ...
-    def titles(self, query: str, limit: int, after: TitlePosition | None) -> list[CatalogRow]: ...
 
 
 class PostgresCatalogRepository:

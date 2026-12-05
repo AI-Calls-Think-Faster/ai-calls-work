@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from src.web.repositories.catalog import CatalogRow
+from src.ports.catalog import CatalogRow
 
 # таблица дампа → колонка с годами
 DUMP_TABLES = {"movie": "year", "compilation": "years"}

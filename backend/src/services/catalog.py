@@ -1,5 +1,7 @@
+from collections.abc import Iterable
+
 from ivi_ml.catalog import CatalogItem
-from src.web.repositories.catalog import CatalogRow
+from src.ports.catalog import CatalogImportRepository, CatalogRow
 from src.web.schemas.catalog import CatalogCard
 
 
@@ -20,3 +22,11 @@ def search_card(item: CatalogItem) -> CatalogCard:
         age_restriction=item.age, origin_country=list(item.origin_countries),
         ivi_rating=item.rating, poster=item.poster,
     ))
+
+
+def import_catalog_if_changed(catalog: CatalogImportRepository, rows: Iterable[CatalogRow], *,
+                              source_name: str, source_sha256: str) -> None:
+    catalog.lock_import()
+    previous = catalog.latest_import()
+    if previous is None or previous.source_sha256 != source_sha256:
+        catalog.replace(rows, source_name=source_name, source_sha256=source_sha256)

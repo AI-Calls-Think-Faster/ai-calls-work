@@ -1,7 +1,7 @@
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from src.db.enrichment import RawRecord
+from src.ports.enrichment import RawRecord
 
 
 class PostgresRawRecordRepository:

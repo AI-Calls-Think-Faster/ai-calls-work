@@ -8,7 +8,7 @@ from pathlib import Path
 import psycopg
 
 from src.core.config import PostgresSettings, get_settings
-from src.web.repositories.contracts import StorageUnavailable
+from src.ports.errors import StorageUnavailable
 
 SCHEMA_SQL = Path(__file__).with_name("schema.sql")
 

@@ -1,38 +1,13 @@
-"""Adapters for raw Ivi snapshots and the team's documents.jsonl / facts.jsonl export."""
+"""Streaming, validated JSONL input for enrichment imports."""
 from collections.abc import Iterator
-from datetime import date
 from pathlib import Path
 from typing import TypeVar
 
-from ivi_ml.contracts import CatalogTable
-from pydantic import BaseModel, ConfigDict, HttpUrl, JsonValue, ValidationError
+from pydantic import BaseModel, ValidationError
 
+from src.ports.enrichment import Document, Fact, RawRecord
 
-class RawRecord(BaseModel):
-    content_type: CatalogTable
-    id: int
-    payload: dict[str, JsonValue]
-    url: HttpUrl | None = None
-
-
-class Document(BaseModel):
-    model_config = ConfigDict(extra="allow")
-    table: CatalogTable
-    id: int
-    description: str
-    source_url: HttpUrl
-    kp_id: int | None = None
-
-
-class Fact(BaseModel):
-    table: CatalogTable
-    id: int
-    feature: str
-    value: str | int | float
-    evidence: str
-    source_url: HttpUrl
-    checked_at: date
-    extracted_by: str
+__all__ = ["Document", "Fact", "RawRecord", "read_records"]
 
 
 T = TypeVar("T", bound=BaseModel)

@@ -1,21 +1,15 @@
 from datetime import datetime
-from typing import Protocol
 from uuid import UUID
 
 from psycopg.rows import dict_row
 
 from src.core.config import PostgresSettings
 from src.db import repository_connection
-from src.web.repositories.catalog import COLUMNS, CatalogRow
+from src.ports.catalog import CatalogRow
+from src.ports.history import HistoryPosition, HistoryRepository
+from src.web.repositories.catalog import COLUMNS
 
-HistoryPosition = tuple[datetime, str, int]
-
-
-class HistoryRepository(Protocol):
-    def history(self, profile: UUID, limit: int, after: HistoryPosition | None) -> list[tuple[CatalogRow, datetime]]: ...
-    def keys(self, profile: UUID) -> set[tuple[str, int]]: ...
-    def mark(self, profile: UUID, table: str, item_id: int) -> bool: ...
-    def remove(self, profile: UUID, table: str, item_id: int) -> None: ...
+__all__ = ["HistoryPosition", "HistoryRepository", "PostgresHistoryRepository"]
 
 
 class PostgresHistoryRepository:
