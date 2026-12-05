@@ -1,0 +1,334 @@
+"""Сервис поиска: InputContext + история просмотров → ядро ответа в контракте фронта.
+
+Цепочка: разбор запроса LLM (`QueryParser`) → отбор по каталогу (`Retriever`) → условия,
+причины и трасса (`SearchOutcome`). Карточки тайтлов, `request_id` и шаги разбора медиа
+добавляет бэкенд — ML отдаёт тайтлы ключом (table, id).
+
+Проверки условий фактами (Evidence Checker) здесь ещё нет. Поэтому статус `confirmed` —
+только у условий, которые выполнены полем каталога (жанр, страна, годы…), а смысловые
+условия — `interpreted`: тайтл найден по близости описания, цитата — ближайшее предложение
+синопсиса. Честная пустая выдача на смысловых запросах появится вместе с проверкой.
+"""
+from __future__ import annotations
+
+import asyncio
+import re
+import time
+from collections.abc import Collection
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from ivi_ml.catalog import CatalogItem
+from ivi_ml.contracts import (
+    Clarification,
+    Condition,
+    Evidence,
+    InputContext,
+    Interpretation,
+    RankedTitle,
+    Reason,
+    SearchOutcome,
+    SearchQuery,
+    SearchTimings,
+    SearchTrace,
+    TraceFilter,
+)
+from ivi_ml.query_parser import ParseResult
+from ivi_ml.retrieval import CatalogKey, Method, Retrieval, Retriever, tokenize
+
+DEFAULT_K = 5
+
+TABLE_LABELS = {"movie": "Фильм", "compilation": "Сериал"}
+
+ROUTE_REASONS = {
+    "filters": "Все условия — поля каталога: отбор фильтрами и сортировка по рейтингу Иви, без смыслового поиска.",
+    "semantic": "Полей каталога в запросе нет: смысловой поиск по описаниям всего каталога.",
+    "hybrid": "Поля каталога сужают выбор, внутри — смысловой поиск по описаниям.",
+}
+NO_CONDITIONS_REASON = "Условий в запросе нет: подборка по рейтингу Иви."
+
+UNCHECKED_ASSUMPTION = (
+    "Смысловые условия сопоставлены с описаниями каталога по близости текста и ещё не проверены по фактам."
+)
+
+
+class Parser(Protocol):
+    async def parse(self, ctx: InputContext) -> ParseResult: ...
+
+
+# --- условия запроса --------------------------------------------------------------------
+
+def _years_value(y_from: int | None, y_to: int | None) -> str | None:
+    if y_from is not None and y_to is not None:
+        return str(y_from) if y_from == y_to else f"{y_from}–{y_to}"
+    if y_from is not None:
+        return f"с {y_from}"
+    if y_to is not None:
+        return f"до {y_to}"
+    return None
+
+
+def filter_conditions(q: SearchQuery) -> list[Condition]:
+    """Жёсткие условия: каждое проверяется полем каталога. Порядок — как в карточке."""
+    f = q.filters
+    rows: list[tuple[str, str, str | None]] = [
+        ("title", "Название", f.title),
+        ("content_type", "Тип", TABLE_LABELS.get(f.content_type) if f.content_type else None),
+        ("genres", "Жанр", ", ".join(f.genres) or None),
+        ("categories", "Категория", ", ".join(f.categories) or None),
+        ("origin_country", "Страна", ", ".join(f.origin_country) or None),
+        ("years", "Годы", _years_value(f.year_from, f.year_to)),
+        ("age_max", "Возраст", f"до {f.age_max}+" if f.age_max is not None else None),
+        ("rating_min", "Рейтинг Иви", f"от {f.rating_min:g}" if f.rating_min is not None else None),
+    ]
+    return [
+        Condition(id=f"f-{field}", kind="filter", field=field, label=label, value=value)
+        for field, label, value in rows if value
+    ]
+
+
+def _scene_value(q: SearchQuery) -> str | None:
+    if q.scene is None:
+        return None
+    s = q.scene
+    parts = [*s.actions, *s.setting, *(x for x in [s.era] if x), *s.characters, *s.objects]
+    return ", ".join(dict.fromkeys(parts)) or (", ".join(s.quotes) or None)
+
+
+def _reference_value(q: SearchQuery) -> list[str]:
+    values = []
+    for r in q.references:
+        details = [x for x in [TABLE_LABELS.get(r.content_type or "", ""), str(r.year) if r.year else ""] if x]
+        values.append(f"{r.title} ({', '.join(details)})" if details else r.title)
+    return values
+
+
+def _source_phrase(value: str, phrases: list[str]) -> str | None:
+    """Фрагмент исходного запроса, из которого модель взяла условие: по общим основам слов."""
+    stems = set(tokenize(value))
+    if not stems:
+        return None
+    best = max(phrases, key=lambda p: len(stems & set(tokenize(p))), default=None)
+    return best if best is not None and stems & set(tokenize(best)) else None
+
+
+def build_interpretation(q: SearchQuery) -> Interpretation:
+    phrases = q.source_phrases
+    hard = filter_conditions(q)
+    for c in hard:
+        c.source_phrase = _source_phrase(c.value, phrases)
+
+    def conds(kind: str, field: str, label: str, values: list[str], prefix: str) -> list[Condition]:
+        return [
+            Condition(id=f"{prefix}-{i}", kind=kind, field=field, label=label, value=v,
+                      source_phrase=_source_phrase(v, phrases))
+            for i, v in enumerate(values, start=1)
+        ]
+
+    semantic = conds("semantic", "required_semantic", "Условие", q.required_semantic, "s")
+    semantic += conds("semantic", "persons", "Актёр или режиссёр", q.persons, "s-person")
+    scene = _scene_value(q)
+    if scene:
+        semantic.append(Condition(id="s-scene", kind="semantic", field="scene", label="Сцена из фрагмента",
+                                  value=scene, source_phrase=phrases[0] if phrases else None))
+    excluded = conds("exclude", "excluded_semantic", "Исключить", q.excluded_semantic, "x")
+    preferences = conds("preference", "preferences", "Пожелание", q.preferences, "p")
+    preferences += conds("preference", "references", "Похоже на", _reference_value(q), "p-ref")
+
+    assumptions = [UNCHECKED_ASSUMPTION] if semantic or preferences else []
+    return Interpretation(hard_filters=hard, semantic_conditions=semantic, excluded=excluded,
+                          preferences=preferences, assumptions=assumptions)
+
+
+def has_conditions(i: Interpretation) -> bool:
+    return bool(i.hard_filters or i.semantic_conditions or i.excluded or i.preferences)
+
+
+# --- причины по тайтлу ------------------------------------------------------------------
+
+_SENTENCE = re.compile(r"(?<=[.!?…])\s+")
+
+
+def best_sentence(text: str, query: str) -> tuple[str | None, int]:
+    """Предложение синопсиса с наибольшим числом общих с запросом основ слов и само это число."""
+    stems = set(tokenize(query))
+    best, best_overlap = None, 0
+    for sentence in _SENTENCE.split(text.strip()):
+        overlap = len(stems & set(tokenize(sentence)))
+        if overlap > best_overlap:
+            best, best_overlap = sentence, overlap
+    return best, best_overlap
+
+
+def _catalog_evidence(item: CatalogItem, quote: str | None) -> Evidence:
+    # У сериалов /watch/<id> на ivi.ru отдаёт 404 (проверено 04.12) — ссылку не выдумываем.
+    url = item.ivi_url if item.table == "movie" else None
+    return Evidence(source="catalog", title="Описание Иви", url=url, quote=quote)
+
+
+def years_label(years: tuple[int, ...]) -> str | None:
+    if not years:
+        return None
+    return str(years[0]) if min(years) == max(years) else f"{min(years)}–{max(years)}"
+
+
+def _field_value(item: CatalogItem, field: str) -> str | None:
+    values = {
+        "title": item.title,
+        "content_type": TABLE_LABELS[item.table],
+        "genres": ", ".join(item.genres),
+        "categories": ", ".join(item.categories),
+        "origin_country": item.country,
+        "years": years_label(item.years),
+        "age_max": f"{item.age}+" if item.age is not None else None,
+        "rating_min": f"{item.rating:g}" if item.rating is not None else None,
+    }
+    return values.get(field) or None
+
+
+def meta_summary(item: CatalogItem) -> str:
+    parts = [
+        TABLE_LABELS[item.table],
+        years_label(item.years),
+        item.country,
+        ", ".join(item.genres).lower() or None,
+    ]
+    return " · ".join(p for p in parts if p)
+
+
+def build_reasons(item: CatalogItem, interp: Interpretation) -> tuple[str, list[Reason]]:
+    """Короткая причина для карточки и причины по каждому условию."""
+    reasons: list[Reason] = []
+    for c in interp.hard_filters:
+        actual = _field_value(item, c.field)
+        reasons.append(Reason(
+            condition_id=c.id, condition_label=c.label, status="confirmed",
+            text=f"{c.label} в каталоге: {actual}." if actual else f"{c.label}: {c.value}.",
+            evidence=[Evidence(source="catalog", title="Карточка Иви", url=None, quote=actual)],
+        ))
+
+    # Короткая причина — цитата по смысловому условию; по мягкому пожеланию — только если
+    # по условиям совпадений нет: «на вечер» не должно перебивать «про айтишников».
+    best: dict[str, tuple[str | None, int]] = {"semantic": (None, 0), "preference": (None, 0)}
+    for c in [*interp.semantic_conditions, *interp.preferences]:
+        quote, overlap = best_sentence(item.synopsis, c.value)
+        if overlap > best[c.kind][1]:
+            best[c.kind] = (quote, overlap)
+        reasons.append(Reason(
+            condition_id=c.id, condition_label=c.value, status="interpreted",
+            text=(f"В описании есть совпадение с «{c.value}»; по фактам не проверено." if quote
+                  else f"Описание близко к «{c.value}» по смыслу; по фактам не проверено."),
+            evidence=[_catalog_evidence(item, quote)] if quote else [],
+        ))
+
+    summary = best["semantic"][0] or best["preference"][0] or meta_summary(item)
+    return summary, reasons
+
+
+# --- пустая выдача ----------------------------------------------------------------------
+
+def empty_reason(interp: Interpretation, trace: dict[str, Any]) -> str:
+    after_filter = trace.get("candidates_after_filter", 0)
+    if after_filter == 0:
+        labels = ", ".join(f"{c.label.lower()} {c.value}" for c in interp.hard_filters)
+        return f"В каталоге нет тайтлов, где выполнены все условия: {labels}."
+    if trace.get("watch_history_status") == "applied" and trace.get("excluded_watched", 0) >= after_filter:
+        return "Всё подходящее из каталога уже есть в вашей истории просмотров."
+    if interp.excluded and trace.get("excluded", 0):
+        return "После исключений по запросу подходящих тайтлов не осталось."
+    return "В описаниях каталога не нашлось ничего близкого к запросу."
+
+
+# --- сервис -----------------------------------------------------------------------------
+
+@dataclass
+class SearchService:
+    parser: Parser
+    retriever: Retriever
+    # rrf — гибрид BM25 и векторов (лучший по замеру 05.12, P@3 0,274); без векторов — BM25.
+    method: Method | None = None
+    k: int = DEFAULT_K
+
+    def _method(self) -> Method:
+        if self.method is not None:
+            return self.method
+        return "rrf" if self.retriever.vectors is not None else "bm25"
+
+    async def search(
+        self, ctx: InputContext, *,
+        watched_keys: Collection[CatalogKey] | None = None,
+        watch_history_unavailable: bool = False,
+        k: int | None = None,
+    ) -> SearchOutcome:
+        started = time.perf_counter()
+        parsed = await self.parser.parse(ctx)
+        parse_ms = round((time.perf_counter() - started) * 1000)
+        # Отбор — счёт на CPU (BM25, кодирование запроса): не держим цикл событий.
+        retrieval = await asyncio.to_thread(
+            self.retriever.search, parsed.query, k or self.k, self._method(),
+            excluded_catalog_keys=watched_keys, watch_history_unavailable=watch_history_unavailable,
+        )
+        return build_outcome(
+            ctx, parsed, retrieval,
+            catalog_size=len(self.retriever.items), parse_ms=parse_ms,
+            total_ms=round((time.perf_counter() - started) * 1000),
+        )
+
+
+def query_text(ctx: InputContext) -> str:
+    return ctx.user_query or ctx.extracted_text or ""
+
+
+def build_outcome(
+    ctx: InputContext, parsed: ParseResult, retrieval: Retrieval, *,
+    catalog_size: int, parse_ms: int | None = None, total_ms: int = 0,
+) -> SearchOutcome:
+    """Разбор + отбор → ответ. Чистая функция: на ней держатся тесты без LLM."""
+    q = parsed.query
+    interp = build_interpretation(q)
+    rt = retrieval.trace
+
+    clarification = Clarification(question=q.clarification) if q.clarification else None
+    # Без единого условия выдача по рейтингу ничего не говорит о запросе — только вопрос.
+    show_items = has_conditions(interp) or clarification is None
+
+    items: list[RankedTitle] = []
+    if show_items:
+        for rank, hit in enumerate(retrieval.hits, start=1):
+            summary, reasons = build_reasons(hit.item, interp)
+            items.append(RankedTitle(table=hit.item.table, id=hit.item.id, rank=rank,
+                                     reason=summary, reasons=reasons))
+
+    timings = rt.get("timings_ms", {})
+    trace = SearchTrace(
+        intent=q.intent,
+        route=q.route,
+        route_reason=ROUTE_REASONS[q.route] if has_conditions(interp) else NO_CONDITIONS_REASON,
+        filters_applied=[TraceFilter(field=c.field, label=c.label, value=c.value) for c in interp.hard_filters],
+        semantic_conditions=[c.value for c in interp.semantic_conditions],
+        candidates_total=catalog_size,
+        candidates_after_filter=rt.get("candidates_after_filter", 0),
+        semantic_calls=rt.get("semantic_calls", 0),
+        watch_history_status=rt.get("watch_history_status", "empty"),
+        excluded_watched=rt.get("excluded_watched", 0),
+        timings_ms=SearchTimings(
+            parse_ms=parse_ms,
+            retrieval_ms=timings.get("total_ms", timings.get("filter_ms")),
+            semantic_ms=timings.get("dense_ms"),
+            total_ms=total_ms,
+        ),
+    )
+    return SearchOutcome(
+        query=query_text(ctx),
+        interpretation=interp,
+        clarification=clarification,
+        items=items,
+        empty_reason=None if items or not show_items else empty_reason(interp, rt),
+        trace=trace,
+        debug={
+            "model": parsed.model, "cached": parsed.cached, "usage": parsed.usage,
+            "parser_adjustments": parsed.adjustments, "method": rt.get("method"),
+            "dense": rt.get("dense"), "semantic_text": rt.get("semantic_text"),
+            "search_query": q.model_dump(exclude_defaults=True),
+        },
+    )
