@@ -1,0 +1,7 @@
+server {
+    listen 443 ssl;
+    server_name ${FRONTEND_DOMAIN};
+    ssl_certificate /etc/letsencrypt/live/ivi-frontend/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/ivi-frontend/privkey.pem;
+    include /etc/nginx/snippets/ivi-frontend.conf;
+}
