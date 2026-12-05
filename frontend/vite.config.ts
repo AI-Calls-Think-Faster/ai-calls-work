@@ -15,6 +15,11 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true,
         },
+        "/ivi-api": {
+          target: "https://api.ivi.ru",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/ivi-api/, ""),
+        },
       },
     },
   };

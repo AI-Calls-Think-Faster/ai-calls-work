@@ -11,30 +11,30 @@ export const INTENT_LABELS: Record<Intent, { title: string; badge: string; descr
   recommend: {
     title: 'Подбор',
     badge: 'recommend',
-    description: 'Рекомендация фильмов и сериалов по критериям, жанру или настроению',
+    description: 'Рекомендация фильмов и сериалов под запрос или настроение',
   },
   identify: {
     title: 'Поиск по фрагменту',
     badge: 'identify',
-    description: 'Определение конкретного фильма по кадру, ролику или описанию сцены',
+    description: 'Определение конкретного фильма по кадру, голосу, ролику или ссылке',
   },
 };
 
 export const ROUTE_LABELS: Record<Route, { title: string; badge: string; description: string }> = {
   filters: {
-    title: 'По базе каталога',
+    title: 'Только база каталога',
     badge: 'filters',
     description: 'Точный подбор по структурированным фильтрам каталога без смысловых вызовов',
   },
   semantic: {
-    title: 'По сюжету и смыслу',
+    title: 'Поиск по смыслу и сюжету',
     badge: 'semantic',
     description: 'Смысловой поиск по сюжету, атмосфере, кадрам и описаниям сцен',
   },
   hybrid: {
-    title: 'Фильтры + смысл',
+    title: 'Фильтры базы + смысл',
     badge: 'hybrid',
-    description: 'Отбор по обязательным фильтрам, затем смысловое ранжирование',
+    description: 'Отбор по фильтрам базы каталога и смысловое ранжирование',
   },
 };
 
@@ -43,11 +43,11 @@ export const WATCH_HISTORY_STATUS_LABELS: Record<
   { title: string; hint: string }
 > = {
   applied: {
-    title: 'Учтена (исключено просмотренное)',
+    title: 'Учтена',
     hint: 'Просмотренные позиции убраны до отбора top-K',
   },
   empty: {
-    title: 'Пустая или без профиля',
+    title: 'Пуста',
     hint: 'Список просмотренного пуст или профиль не выбран',
   },
   skipped: {
@@ -55,7 +55,7 @@ export const WATCH_HISTORY_STATUS_LABELS: Record<
     hint: 'При поиске по названию или фрагменту просмотренные фильмы остаются доступны',
   },
   unavailable: {
-    title: 'Источник истории недоступен',
+    title: 'Недоступна',
     hint: 'Показана базовая выдача без исключения просмотренного',
   },
 };

@@ -1,5 +1,6 @@
 import type { UnverifiedItem } from '../api/types';
 import { CONTENT_TYPE_LABELS } from '../config/labels';
+import { useIviMedia } from '../hooks/useIviMedia';
 import { formatRating } from '../utils/format';
 import { itemKey } from '../utils/keys';
 import { formatYears } from '../utils/years';
@@ -13,6 +14,44 @@ interface UnverifiedSectionProps {
   noConfirmedItems: boolean;
 }
 
+function UnverifiedCard({ item }: { item: UnverifiedItem }) {
+  const { item: enrichedItem, requestPosterFallback } = useIviMedia(item, 'poster');
+
+  const ratingText = formatRating(enrichedItem.ivi_rating);
+  const metaParts = [
+    CONTENT_TYPE_LABELS[enrichedItem.content_type],
+    formatYears(enrichedItem.years),
+    enrichedItem.origin_country.join(', '),
+    ratingText ? `Иви ${ratingText}` : null,
+  ].filter(Boolean);
+
+  return (
+    <article className="unverified-card">
+      <div className="unverified-head">
+        <div className="unverified-poster-wrap">
+          <Poster item={enrichedItem} onImageError={requestPosterFallback} />
+        </div>
+
+        <div className="unverified-info">
+          <h3 className="unverified-title">{enrichedItem.title}</h3>
+          <p className="unverified-meta">{metaParts.join(' · ')}</p>
+
+          <div className="unverified-missing-box">
+            <div className="unverified-missing-label">Чего не хватило</div>
+            <ul className="unverified-missing-list">
+              {enrichedItem.missing.map((gap, idx) => (
+                <li key={`${idx}-${gap.slice(0, 12)}`}>{gap}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <WhyFits reasons={enrichedItem.reasons} heading="Что подтверждено" />
+    </article>
+  );
+}
+
 export function UnverifiedSection({
   items,
   noConfirmedItems,
@@ -22,7 +61,10 @@ export function UnverifiedSection({
   }
 
   return (
-    <section className="ivi-container unverified-section" aria-label="Частично подтверждённые варианты">
+    <section
+      className="ivi-container unverified-section"
+      aria-label="Частично подтверждённые варианты"
+    >
       {noConfirmedItems && (
         <div className="unverified-banner" role="status">
           <AlertIcon />
@@ -42,41 +84,9 @@ export function UnverifiedSection({
       </div>
 
       <div className="unverified-grid">
-        {items.map((item) => {
-          const ratingText = formatRating(item.ivi_rating);
-          const metaParts = [
-            CONTENT_TYPE_LABELS[item.content_type],
-            formatYears(item.years),
-            item.origin_country.join(', '),
-            ratingText ? `Иви ${ratingText}` : null,
-          ].filter(Boolean);
-
-          return (
-            <article key={itemKey(item)} className="unverified-card">
-              <div className="unverified-head">
-                <div className="unverified-poster-wrap">
-                  <Poster item={item} />
-                </div>
-
-                <div className="unverified-info">
-                  <h3 className="unverified-title">{item.title}</h3>
-                  <p className="unverified-meta">{metaParts.join(' · ')}</p>
-
-                  <div className="unverified-missing-box">
-                    <div className="unverified-missing-label">Чего не хватило</div>
-                    <ul className="unverified-missing-list">
-                      {item.missing.map((gap, idx) => (
-                        <li key={`${idx}-${gap.slice(0, 12)}`}>{gap}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-
-              <WhyFits reasons={item.reasons} heading="Что подтверждено" />
-            </article>
-          );
-        })}
+        {items.map((item) => (
+          <UnverifiedCard key={itemKey(item)} item={item} />
+        ))}
       </div>
     </section>
   );

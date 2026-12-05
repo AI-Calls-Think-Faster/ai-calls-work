@@ -72,6 +72,7 @@ export type VideoPlatform = 'TikTok' | 'YouTube Shorts' | 'VK Видео' | 'В�
 
 export interface DetectedVideoLink {
   url: string;
+  rawUrl: string;
   platform: VideoPlatform;
 }
 
@@ -102,14 +103,14 @@ export function detectVideoLink(rawText: string, allowAnyHttp = false): Detected
     for (const rule of KNOWN_VIDEO_DOMAINS) {
       if (rule.pattern.test(host)) {
         if (host.includes('youtube.com') && !parsed.pathname.includes('/shorts') && !allowAnyHttp) {
-          return { url: parsed.toString(), platform: 'YouTube Shorts' };
+          return { url: parsed.toString(), rawUrl: urlMatch[0], platform: 'YouTube Shorts' };
         }
-        return { url: parsed.toString(), platform: rule.platform };
+        return { url: parsed.toString(), rawUrl: urlMatch[0], platform: rule.platform };
       }
     }
 
     if (allowAnyHttp) {
-      return { url: parsed.toString(), platform: 'Видеоссылка' };
+      return { url: parsed.toString(), rawUrl: urlMatch[0], platform: 'Видеоссылка' };
     }
   } catch {
     return null;

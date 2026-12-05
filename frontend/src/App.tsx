@@ -90,9 +90,15 @@ export default function App() {
       const lastTurn = dialog.turns[dialog.turns.length - 1];
       if (!lastTurn) return;
       dialogs.selectDialog(dialog.id);
-      setQuery(lastTurn.query);
+      const restoredQuery =
+        lastTurn.linkUrl && !lastTurn.query.includes(lastTurn.linkUrl)
+          ? lastTurn.query
+            ? `${lastTurn.linkUrl} ${lastTurn.query}`
+            : lastTurn.linkUrl
+          : lastTurn.query;
+      setQuery(restoredQuery);
       setFile(null);
-      setLinkUrl(lastTurn.linkUrl ?? null);
+      setLinkUrl(null);
       search.restore(
         {
           modality: lastTurn.modality,
@@ -228,7 +234,7 @@ export default function App() {
 
           {isLoading && (
             <>
-              <InputPipeline analysis={null} loadingModality={loadingModality} />
+              <InputPipeline response={null} loadingModality={loadingModality} />
               <Skeletons />
             </>
           )}
@@ -253,7 +259,7 @@ export default function App() {
               )}
 
               <InputPipeline
-                analysis={data.input_analysis}
+                response={data}
                 loadingModality={null}
               />
 

@@ -10,7 +10,7 @@ import type {
   WatchHistoryEntry,
 } from './types';
 
-const WATCH_HISTORY_STORAGE_KEY = 'ivi-ai-watch-history-v2';
+const WATCH_HISTORY_STORAGE_KEY = 'ivi-ai-watch-history-v3';
 
 type StoredHistoryMap = Record<string, WatchHistoryEntry[]>;
 

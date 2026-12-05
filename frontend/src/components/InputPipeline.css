@@ -1,98 +1,160 @@
-.pipeline-card {
+.pipeline-section {
   background: transparent;
   border: none;
-  padding: 12px 0;
-  margin-bottom: 10px;
+  border-radius: 0;
+  padding-top: 2px;
+  padding-bottom: 14px;
   animation: ivi-fade-up 0.2s ease;
 }
 
-.pipeline-top {
-  display: flex;
+.pipeline-toggle {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 4px 0;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
-}
-
-.pipeline-title-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.pipeline-label {
+  gap: 6px;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.pipeline-toggle:hover {
+  color: var(--text-primary);
+}
+
+.pipeline-toggle-models {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
-.pipeline-modality-pill {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent-crimson);
-  background: transparent;
-  border: none;
-  padding: 0;
-  border-radius: 0;
+.pipeline-toggle-status {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.pipeline-toggle-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.15s ease;
+}
+
+.pipeline-toggle-chevron--open {
+  transform: rotate(180deg);
 }
 
 .pipeline-steps {
+  list-style: none;
+  margin-top: 10px;
+  max-width: 920px;
   display: flex;
-  align-items: stretch;
-  gap: 16px;
-  margin-top: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0;
 }
 
 .pipeline-step {
-  flex: 1 1 210px;
   background: transparent;
   border: none;
-  border-top: 2px solid var(--border-control);
+  border-top: 1px solid var(--border-control);
   border-radius: 0;
-  padding: 10px 0 4px;
+  padding: 10px 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
-.pipeline-step-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.pipeline-step--green {
+  border-top-color: var(--badge-green);
 }
 
-.pipeline-step-name {
+.pipeline-step--warn {
+  border-top-color: var(--status-amber);
+}
+
+.pipeline-step-title {
   font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  line-height: 1.35;
 }
 
-.pipeline-step-kind {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--accent-purple-text);
+.pipeline-step--green .pipeline-step-title {
+  color: var(--badge-green);
 }
 
-.pipeline-step-ms {
+.pipeline-step--warn .pipeline-step-title {
+  color: var(--status-amber);
+}
+
+.pipeline-step-num {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.pipeline-step--green .pipeline-step-num {
+  color: var(--badge-green);
+}
+
+.pipeline-step--warn .pipeline-step-num {
+  color: var(--status-amber);
+}
+
+.pipeline-step-model {
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
-.pipeline-step-output {
+.pipeline-step--green .pipeline-step-model {
+  color: var(--badge-green);
+}
+
+.pipeline-step-detail {
   font-size: 12px;
   color: var(--text-secondary);
-  line-height: 1.4;
+  line-height: 1.45;
+}
+
+.pipeline-step-detail--muted {
+  color: var(--text-muted);
+}
+
+.pipeline-step-facts {
+  list-style: none;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.pipeline-step-facts li {
+  padding-left: 12px;
+  border-left: 1px solid var(--border-subtle);
+  word-break: break-word;
+}
+
+.pipeline-step-time {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pipeline-step--green .pipeline-step-time {
+  color: var(--badge-green);
 }

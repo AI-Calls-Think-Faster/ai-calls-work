@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CatalogItem } from '../api/types';
 import { CONTENT_TYPE_BADGE } from '../config/labels';
 import { formatAge, formatRating } from '../utils/format';
@@ -11,6 +11,7 @@ interface PosterProps {
     'id' | 'title' | 'poster' | 'content_type' | 'ivi_rating' | 'age_restriction' | 'years'
   >;
   compact?: boolean;
+  onImageError?: () => void;
 }
 
 const COVER_TONES = [
@@ -21,8 +22,12 @@ const COVER_TONES = [
   'poster-cover--indigo',
 ] as const;
 
-export function Poster({ item, compact = false }: PosterProps) {
+export function Poster({ item, compact = false, onImageError }: PosterProps) {
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [item.poster]);
 
   const showFallback = !item.poster || imgFailed;
   const ratingText = formatRating(item.ivi_rating);
@@ -39,7 +44,10 @@ export function Poster({ item, compact = false }: PosterProps) {
           alt={item.title}
           className="poster-img"
           loading="lazy"
-          onError={() => setImgFailed(true)}
+          onError={() => {
+            setImgFailed(true);
+            onImageError?.();
+          }}
         />
       ) : (
         <div

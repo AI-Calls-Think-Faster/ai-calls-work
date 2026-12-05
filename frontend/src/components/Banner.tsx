@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { CatalogItem } from '../api/types';
 import { formatYears } from '../utils/years';
 import './Banner.css';
@@ -9,6 +9,7 @@ interface BannerProps {
     'id' | 'title' | 'banner_url' | 'poster' | 'years'
   >;
   compact?: boolean;
+  children?: ReactNode;
 }
 
 const BANNER_TONES = [
@@ -19,7 +20,7 @@ const BANNER_TONES = [
   'banner-cover--indigo',
 ] as const;
 
-export function Banner({ item, compact = false }: BannerProps) {
+export function Banner({ item, compact = false, children }: BannerProps) {
   const [bannerFailed, setBannerFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
 
@@ -66,6 +67,7 @@ export function Banner({ item, compact = false }: BannerProps) {
           )}
         </div>
       )}
+      {children}
     </div>
   );
 }
