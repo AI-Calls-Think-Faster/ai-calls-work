@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Condition, Modality, RetrievalMethod, SearchResponse } from '../api/types';
+import type { Condition, Modality, PipelineStep, RetrievalMethod, SearchResponse } from '../api/types';
 import { INTENT_LABELS, ROUTE_LABELS } from '../config/labels';
 import { formatCount, formatMs, getMediaSummary } from '../utils/format';
 import { ChevronDownIcon } from './Icons';
@@ -54,7 +54,7 @@ const LOADING_STEPS_BY_MODALITY: Record<Modality, PipelineDisplayStep[]> = {
   text: [
     { title: 'Разбор запроса', model: DEFAULT_PARSER_MODEL, detail: 'Выделяем фильтры и смысловые условия…' },
     { title: 'Выбор маршрута', model: 'правила в коде (без LLM)', detail: 'Решаем, нужен ли смысловой поиск…' },
-    { title: 'Отбор по каталогу', model: 'PostgreSQL', detail: 'Ищем подходящие фильмы и сериалы…' },
+    { title: 'Отбор по каталогу', model: 'фильтры каталога', detail: 'Ищем подходящие фильмы и сериалы…' },
   ],
 };
 
@@ -139,7 +139,7 @@ function describeRetrievalMethod(method: RetrievalMethod, embeddingModel: string
 function headerRetrievalLabel(method: RetrievalMethod, embeddingModel: string): string {
   switch (method) {
     case 'rating':
-      return 'PostgreSQL · рейтинг';
+      return 'фильтры каталога · рейтинг';
     case 'bm25':
       return 'BM25';
     case 'dense':
@@ -147,7 +147,7 @@ function headerRetrievalLabel(method: RetrievalMethod, embeddingModel: string): 
     case 'bm25+dense':
       return embeddingModel ? `BM25 + ${embeddingModel}` : 'BM25 + векторы';
     case 'none':
-      return 'PostgreSQL';
+      return 'фильтры каталога';
   }
 }
 
@@ -207,8 +207,16 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   const modality: Modality = analysis?.modality ?? 'text';
   const isMedia = modality !== 'text';
   const userQuery = response.query.trim();
-  const extracted = isMedia ? analysis?.extracted_text?.trim() || '' : '';
-  const mediaContext = isMedia ? analysis?.media_context?.trim() || '' : '';
+  // Бэкенд отдаёт разбор медиа шагами (input_analysis.steps); extracted_text и
+  // media_context — поля моков, читаем их, если шагов нет.
+  const doneStep = (kind: PipelineStep['kind']) =>
+    analysis?.steps?.find((step) => step.kind === kind && step.status === 'done');
+  const extracted = isMedia
+    ? analysis?.extracted_text?.trim() || doneStep('whisper')?.output.trim() || ''
+    : '';
+  const mediaContext = isMedia
+    ? analysis?.media_context?.trim() || doneStep('vision')?.output.trim() || ''
+    : '';
 
   const parserModel = cleanModelList(trace.models?.parser) || DEFAULT_PARSER_MODEL;
   const embeddingModel = cleanModelList(trace.models?.embedding);
@@ -217,9 +225,11 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   const visionModel = cleanModelList(trace.models?.vision);
   const retrievalMethod = resolveRetrievalMethod(response, embeddingModel);
 
-  const linkMs = trace.timings_ms.link_ms ?? analysis?.timings_ms?.link_ms;
-  const whisperMs = trace.timings_ms.whisper_ms ?? analysis?.timings_ms?.whisper_ms;
-  const visionMs = trace.timings_ms.vision_ms ?? analysis?.timings_ms?.vision_ms;
+  const linkMs = trace.timings_ms.link_ms ?? analysis?.timings_ms?.link_ms ?? doneStep('link')?.ms;
+  const whisperMs =
+    trace.timings_ms.whisper_ms ?? analysis?.timings_ms?.whisper_ms ?? doneStep('whisper')?.ms;
+  const visionMs =
+    trace.timings_ms.vision_ms ?? analysis?.timings_ms?.vision_ms ?? doneStep('vision')?.ms;
 
   // 1. Вход
   steps.push({
@@ -439,6 +449,9 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
     }
     if (checkerModel) {
       detailParts.push('Проверка смысловых условий по карточкам каталога.');
+    }
+    if (embeddingModel && retrievalMethod !== 'rating') {
+      semanticFacts.push('Кодирование запроса эмбеддером входит и во время отбора, и во время этого шага.');
     }
     if (trace.semantic_calls > 0) {
       detailParts.push(`Всего обращений к смысловым моделям: ${trace.semantic_calls} ${pluralCalls(trace.semantic_calls)}.`);
