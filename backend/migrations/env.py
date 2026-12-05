@@ -24,7 +24,9 @@ def run_offline() -> None:
 def run_online() -> None:
     engine = create_engine(database_url, poolclass=pool.NullPool)
     try:
-        with engine.connect() as connection:
+        with engine.begin() as connection:
+            # API workers and the seed command may start against the same fresh database.
+            connection.exec_driver_sql("SELECT pg_advisory_xact_lock(37021205)")
             context.configure(connection=connection)
             with context.begin_transaction():
                 context.run_migrations()

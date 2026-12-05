@@ -30,6 +30,8 @@ async def auth_error_handler(request: Request, exc: AuthError) -> JSONResponse:
 
 
 async def storage_error_handler(request: Request, exc: StorageUnavailable) -> JSONResponse:
+    if request.url.path.startswith((API_PREFIX + "/me/watch-history", API_PREFIX + "/catalog/")):
+        return JSONResponse({"detail": "Хранилище временно недоступно"}, status_code=503)
     return await auth_error_handler(request, AuthError(AuthFailure.UNAVAILABLE))
 
 

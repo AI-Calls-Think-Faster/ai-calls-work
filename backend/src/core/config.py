@@ -116,6 +116,11 @@ class Settings(BaseSettings):
     ])
     max_query_length: PositiveInt = 4000
 
+    max_upload_bytes: PositiveInt = 200 * 1024 * 1024
+    search_dense: bool = False
+    demo_profiles_enabled: bool = False
+    vocab_path: Path = BACKEND_DIR / "var" / "vocab.json"
+
     # LLM: любой OpenAI-совместимый /chat/completions, по умолчанию Groq.
     groq_api_key: SecretStr = SecretStr("")
     # Дополнительные ключи через запятую для ротации. Запас даёт только ключ другой
@@ -161,7 +166,7 @@ class Settings(BaseSettings):
                 raise ValueError("use explicit HTTP(S) origins without a path")
         return origins
 
-    @field_validator("llm_cache_dir", "index_dir")
+    @field_validator("llm_cache_dir", "index_dir", "vocab_path")
     @classmethod
     def _relative_to_backend(cls, value: Path) -> Path:
         # относительный путь из .env считаем от backend/, а не от текущей папки запуска

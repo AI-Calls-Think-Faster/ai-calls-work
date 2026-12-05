@@ -50,6 +50,7 @@ export default function App() {
         ...rawInput,
         watchedKeys: effectiveWatched,
         hasProfile: Boolean(profile.activeProfile),
+        profileId: profile.activeProfile?.id,
       };
       const result = await search.run(fullInput);
       if (result) {
@@ -100,6 +101,7 @@ export default function App() {
           linkUrl: lastTurn.linkUrl ?? null,
           watchedKeys: profile.watchedKeys,
           hasProfile: Boolean(profile.activeProfile),
+          profileId: profile.activeProfile?.id,
         },
         lastTurn.response,
       );
@@ -138,6 +140,7 @@ export default function App() {
         ...search.input,
         watchedKeys: profile.watchedKeys,
         hasProfile: Boolean(profile.activeProfile),
+        profileId: profile.activeProfile?.id,
       });
     }
   }, [profile.activeProfile, profile.watchedKeys, search, watchedSignature]);

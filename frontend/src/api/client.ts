@@ -60,6 +60,8 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     );
   }
 
+  if (response.status === 204) return null as T;
+
   let body: unknown = null;
   const contentType = response.headers.get('content-type') || '';
   if (contentType.includes('application/json')) {
@@ -93,8 +95,8 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     }
 
     throw new ApiError(
-      'server',
-      `Сервер вернул ошибку HTTP ${response.status}`,
+      response.status === 501 ? 'not_ready' : 'server',
+      typeof detail === 'string' ? detail : `Сервер вернул ошибку HTTP ${response.status}`,
       { status: response.status, detail },
     );
   }

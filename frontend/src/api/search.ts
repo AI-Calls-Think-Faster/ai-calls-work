@@ -2,10 +2,11 @@ import { env } from '../config/env';
 import { MODALITIES } from '../config/modalities';
 import type { HealthResponse } from '../types/ivi';
 import { ApiError, apiRequest } from './client';
+import { profileHeaders } from './profileSession';
 import { mockSearch } from './mock/mockSearch';
 import type { SearchInput, SearchResponse } from './types';
 
-export const MAX_QUERY_LENGTH = 4000;
+export const MAX_QUERY_LENGTH = env.maxQueryLength;
 
 /**
  * Проверка доступности бэкенда (`GET /api/v1/health` -> `{"healthy": true}`).
@@ -48,7 +49,7 @@ export async function searchCatalog(
 
     return apiRequest<SearchResponse>(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...await profileHeaders(input.profileId), 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: trimmed }),
       signal,
     });
@@ -65,7 +66,7 @@ export async function searchCatalog(
 
     return apiRequest<SearchResponse>(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...await profileHeaders(input.profileId), 'Content-Type': 'application/json' },
       body: JSON.stringify({
         url: linkUrl,
         ...(trimmed ? { query: trimmed } : {}),
@@ -90,6 +91,7 @@ export async function searchCatalog(
 
   return apiRequest<SearchResponse>(endpoint, {
     method: 'POST',
+    headers: await profileHeaders(input.profileId),
     body: form,
     signal,
   });

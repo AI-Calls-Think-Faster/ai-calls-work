@@ -4,6 +4,8 @@
 !backend/uv.lock
 !backend/src/**
 !backend/scripts/**
+!backend/alembic.ini
+!backend/migrations/**
 !backend/log-config.yaml
 !ml/pyproject.toml
 !ml/ivi_ml/**

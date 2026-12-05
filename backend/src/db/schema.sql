@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS catalog_item (
     genres          text[]    NOT NULL DEFAULT '{}',  -- как в дампе; канонические имена — в коде по vocab.json
     categories      text[]    NOT NULL DEFAULT '{}',
     age_restriction integer,
-    origin_country  text,                             -- NULL вместо «Unknown» и пустой строки дампа
+    origin_country  text[] NOT NULL DEFAULT '{}',
     ivi_rating      double precision,
     poster          text,
     PRIMARY KEY (content_type, id)

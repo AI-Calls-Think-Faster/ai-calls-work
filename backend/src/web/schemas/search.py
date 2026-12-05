@@ -1,21 +1,72 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import StringConstraints
+from pydantic import Field, HttpUrl, StringConstraints
 
-# Контракт разбора запроса принадлежит ML-пакету (ml/ivi_ml/contracts.py), здесь — реэкспорт.
-from ivi_ml.contracts import SceneDescription, SearchFilters, SearchQuery, SearchReference
+from ivi_ml.contracts import (
+    Clarification, Interpretation, RankedTitle, SceneDescription, SearchFilters, SearchQuery,
+    SearchReference, SearchTimings, SearchTrace, UnverifiedTitle,
+)
 from src.core.config import get_settings
 from src.web.schemas.base import BaseSchemaModel
+from src.web.schemas.catalog import CatalogCard
 
-__all__ = ["SceneDescription", "SearchFilters", "SearchQuery", "SearchReference", "TextSearchRequest"]
+__all__ = ["SceneDescription", "SearchFilters", "SearchQuery", "SearchReference",
+           "TextSearchRequest", "SearchResponse", "LinkSearchRequest"]
+
+QueryText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
+                                            max_length=get_settings().max_query_length)]
+SearchLimit = Annotated[int, Field(ge=1, le=20)]
 
 
 class TextSearchRequest(BaseSchemaModel):
-    query: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True,
-            min_length=1,
-            max_length=get_settings().max_query_length,
-        ),
-    ]
+    query: QueryText
+    limit: SearchLimit = 5
+
+
+class LinkSearchRequest(BaseSchemaModel):
+    url: HttpUrl
+    query: QueryText | None = None
+    limit: SearchLimit = 5
+
+
+class ResultItem(CatalogCard, RankedTitle):
+    pass
+
+
+class UnverifiedItem(CatalogCard, UnverifiedTitle):
+    pass
+
+
+class PipelineStep(BaseSchemaModel):
+    kind: Literal["link", "whisper", "vision", "llm"]
+    label: str
+    status: Literal["done", "skipped", "failed"]
+    output: str
+    ms: int | None
+
+
+class InputAnalysis(BaseSchemaModel):
+    modality: Literal["text", "image", "audio", "video", "link"]
+    steps: list[PipelineStep]
+
+
+class ResponseTimings(SearchTimings):
+    parse_ms: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    retrieval_ms: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    semantic_ms: int | None = Field(default=None, exclude_if=lambda value: value is None)
+
+
+class ResponseTrace(SearchTrace):
+    timings_ms: ResponseTimings
+
+
+class SearchResponse(BaseSchemaModel):
+    request_id: str
+    query: str
+    interpretation: Interpretation
+    clarification: Clarification | None
+    items: list[ResultItem]
+    unverified_items: list[UnverifiedItem]
+    empty_reason: str | None
+    trace: ResponseTrace
+    input_analysis: InputAnalysis | None

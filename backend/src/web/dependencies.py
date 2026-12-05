@@ -7,6 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from src.core.config import Settings
 from src.web.auth_errors import AuthError, AuthFailure
 from src.web.repositories.contracts import User
+from src.web.repositories.history import HistoryRepository
 from src.web.services.auth import AuthService
 from src.web.services.password_reset import PasswordResetService
 from src.web.services.rate_limit import AuthRateLimiter
@@ -54,3 +55,19 @@ async def get_current_user(
 
 def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def get_history_repository(request: Request) -> HistoryRepository:
+    return request.app.state.history
+
+
+HistoryStore = Annotated[HistoryRepository, Depends(get_history_repository)]
+
+
+async def optional_user(request: Request, runtime: Runtime,
+                        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> User | None:
+    if credentials is not None:
+        return await runtime.auth.current_user(credentials.credentials)
+    if "Authorization" in request.headers:
+        raise AuthError(AuthFailure.INVALID_CREDENTIALS)
+    return None

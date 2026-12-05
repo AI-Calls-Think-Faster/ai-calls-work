@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from ivi_ml.catalog import CatalogRow
+from ivi_ml.catalog import CatalogRow, country_names
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 VOCAB_PATH = DATA_DIR / "vocab.json"
@@ -41,8 +41,7 @@ def build_vocab(rows: Iterable[CatalogRow], synonyms: dict[str, list[str]], sour
     for r in rows:
         genres.update(r.genres)
         categories.update(r.categories)
-        if r.origin_country:
-            countries[r.origin_country] += 1
+        countries.update(country_names(r.origin_country))
         if r.age_restriction is not None:
             ages[r.age_restriction] += 1
         years.extend(r.years)

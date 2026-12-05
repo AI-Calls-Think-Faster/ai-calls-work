@@ -10,6 +10,8 @@ import {
   getWatchHistory,
   removeFromWatchHistory,
 } from '../api/watchHistory';
+import { env } from '../config/env';
+import { loginAccount, logoutAccount } from '../api/profileSession';
 import { itemKey } from '../utils/keys';
 
 export const DEMO_PROFILES: DemoProfile[] = [
@@ -53,7 +55,7 @@ function readCustomProfile(): DemoProfile | null {
     const raw = window.localStorage.getItem(CUSTOM_PROFILE_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DemoProfile;
-    if (parsed && parsed.id && parsed.name) {
+    if (parsed && parsed.id && parsed.name && (env.useMocks || parsed.id.startsWith('account:'))) {
       return parsed;
     }
   } catch {
@@ -208,8 +210,23 @@ export function useProfile() {
   );
 
   const loginWithCredentials = useCallback(
-    (login: string, password: string): { ok: boolean; error?: string } => {
+    async (login: string, password: string): Promise<{ ok: boolean; error?: string }> => {
       const trimmedLogin = login.trim();
+      if (!env.useMocks) {
+        try {
+          const id = await loginAccount(trimmedLogin, password);
+          const created = { id, name: trimmedLogin, initial: trimmedLogin[0].toUpperCase(),
+                            accent: '#f30745', handle: 'Пользовательский профиль' };
+          saveCustomProfile(created);
+          setCustomProfile(created);
+          setActiveProfileId(id);
+          setAuthMode('authenticated');
+          persistAuth('authenticated', id);
+          return { ok: true };
+        } catch {
+          return { ok: false, error: 'Не удалось войти. Проверьте email и пароль.' };
+        }
+      }
       if (trimmedLogin.length < 2) {
         return { ok: false, error: 'Введите логин или email (минимум 2 символа).' };
       }
@@ -246,13 +263,18 @@ export function useProfile() {
   );
 
   const logout = useCallback(() => {
+    if (!env.useMocks && customProfile) {
+      void logoutAccount().catch(() => undefined);
+      setCustomProfile(null);
+      window.localStorage.removeItem(CUSTOM_PROFILE_STORAGE_KEY);
+    }
     try {
       window.localStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // Ignore storage remove errors
     }
     setAuthMode('auth_screen');
-  }, []);
+  }, [customProfile]);
 
   const openAuthScreen = useCallback(() => {
     setAuthMode('auth_screen');

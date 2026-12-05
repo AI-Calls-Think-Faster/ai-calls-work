@@ -7,9 +7,12 @@ COPY ml/pyproject.toml /ml/pyproject.toml
 COPY ml/ivi_ml /ml/ivi_ml
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --locked --no-dev --no-editable
+ARG SEARCH_DENSE=false
+RUN if [ "$SEARCH_DENSE" = "true" ]; then uv sync --locked --no-dev --no-editable --extra ml; else uv sync --locked --no-dev --no-editable; fi
+ENV PATH="/app/.venv/bin:$PATH"
 COPY backend/src ./src
 COPY backend/scripts ./scripts
-COPY backend/log-config.yaml ./
+COPY backend/migrations ./migrations
+COPY backend/log-config.yaml backend/alembic.ini ./
 EXPOSE 8000
-CMD ["/app/.venv/bin/uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-ec", "alembic upgrade head && exec uvicorn src.main:app --host 0.0.0.0 --port 8000"]

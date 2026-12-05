@@ -1,6 +1,6 @@
 # Бэкенд поиска Иви
 
-Каркас FastAPI для поиска фильмов и сериалов по тексту, аудио и видео.
+FastAPI для поиска по каталогу Иви, авторизации и истории просмотров.
 
 ## Локальный запуск
 
@@ -43,7 +43,7 @@ SMTP-провайдер может требовать логин и пароль
 Миграция `20261205_01` добавляет таблицы авторизации. Интеграционные тесты
 поднимают временный PostgreSQL через `initdb` и `pg_ctl` и подставляют
 тестовую отправку писем. Для запуска тестов с PostgreSQL нужен обычный
-пользователь с доступом к серверным утилитам в `PATH`.
+пользователь с доступом к серверным утилитам в `PATH` и расширение pgvector для установленной версии PostgreSQL.
 
 ```bash
 uv run --locked pytest
@@ -51,55 +51,28 @@ uv run --locked pytest
 
 [Контракт авторизации и примеры JSON](../docs/ivi/09-auth-api.md)
 
-## Каталог в PostgreSQL
+## Стенд и импорт каталога
 
-Каталог Иви хранится в PostgreSQL. Дамп организаторов `ivi_aviahackathon.db` (SQLite) —
-только источник для импорта, поиск его не читает.
+Из корня репозитория подготовьте `backend/.env` по примеру. Задайте пароль базы, секреты JWT и сброса пароля, `ITMAI_API_KEY` и точный origin фронтенда в `CORS_ORIGINS`. Для локального HTTP установите `AUTH__COOKIE_SECURE=false`, для HTTPS — `true`. `DEMO_PROFILES_ENABLED=true` включает два публичных профиля с отдельными историями. Для личных пользователей доступен обычный вход.
 
 ```bash
-cp .env.example .env          # задайте свой POSTGRES__PASSWORD
-docker compose up -d db       # PostgreSQL 17 + pgvector на 127.0.0.1:5432
-uv run python scripts/import_catalog.py путь/к/ivi_aviahackathon.db
+export RELEASE_SHA=local
+export SEARCH_DENSE=true DEMO_PROFILES_ENABLED=true
+export IVI_DUMP=/absolute/path/to/ivi_aviahackathon.db
+stand() { docker compose --env-file backend/.env -f deploy/compose.dev.yaml "$@"; }
+stand build
+stand up -d --wait db
+stand run -T --rm --no-deps backend sh -ec 'cat > /tmp/catalog.db && python -m scripts.seed_search /tmp/catalog.db' < "$IVI_DUMP"
+stand up -d --wait backend frontend
 ```
 
-- Подключение — `POSTGRES__HOST`, `POSTGRES__PORT`, `POSTGRES__USER`, `POSTGRES__PASSWORD`,
-  `POSTGRES__DB` в `.env`. Те же переменные читает `compose.yaml` для контейнера.
-  Хост — `127.0.0.1`, а не `localhost`: на Windows `localhost` сначала пробует IPv6,
-  и подключение висело около двух минут.
-- Схема — [`src/db/schema.sql`](src/db/schema.sql). Две таблицы дампа сведены в одну
-  `catalog_item` с ключом `(content_type, id)`: числовой `id` повторяется между фильмами
-  и сериалами. Списки — массивы PostgreSQL, «Unknown» в стране — `NULL`.
-- Импорт заменяет каталог целиком одной транзакцией и пишет SHA-256 дампа в
-  `catalog_import`, затем пересобирает словарь парсера `ml/ivi_ml/data/vocab.json`.
-- Схему дампа знает только [`src/db/ivi_dump.py`](src/db/ivi_dump.py), колонки каталога
-  перечислены только в [`src/web/repositories/catalog.py`](src/web/repositories/catalog.py).
-- Тест хранилища (`tests/test_catalog_store.py`) работает во временной схеме и
-  пропускается, если база недоступна.
+Откройте `http://localhost:8080`. Nginx передаёт `/api/` бэкенду. Docker-сборка фронтенда использует `VITE_USE_MOCKS=false` по умолчанию. Сид применяет Alembic, импортирует каталог, собирает словарь и прогревает BGE-M3. Для первого прогрева нужны доступ к весам модели и время на CPU. Для режима BM25 выставьте `SEARCH_DENSE=false` перед сборкой и запуском. Без ключа провайдера на новом запросе API возвращает `503`.
 
-Для переопределения настроек скопируйте `.env.example` в `.env` в каталоге
-`backend`. Переменная `MAX_QUERY_LENGTH` задаёт максимальную длину `query`
-для всех трёх форматов поиска. По умолчанию лимит составляет 4000 символов.
-После изменения лимита перезапустите приложение.
+Повторный сид с тем же SHA-256 сохраняет историю импорта и правки демопрофилей. Обновление дампа сохраняет связанные записи для оставшихся ключей. После нового сида выполните `stand restart backend`, чтобы API загрузил новую версию. Том `pgdata` хранит каталог, историю, факты и векторы. Том `search_data` хранит словарь, веса и кэш LLM.
 
-## Маршруты
+Для запуска напрямую из корня используйте `backend/.venv/bin/python -m backend.main`. Локальный импорт выполняется из `backend/` командой `uv run python -m scripts.seed_search /path/to/ivi_aviahackathon.db`. При `SEARCH_DENSE=true` запускайте через `uv run --extra ml`. Путь к словарю задаёт `VOCAB_PATH`, по умолчанию `var/vocab.json` относительно `backend/`.
 
-[Контракт API и примеры для фронтенда](../docs/ivi/04-frontend-api.md)
-
-| Метод | Путь | Входные данные |
-| --- | --- | --- |
-| GET | `/api/v1/health` | Без параметров |
-| POST | `/api/v1/search/text` | JSON с обязательной строкой `query` от 1 до `MAX_QUERY_LENGTH` символов после обрезки пробелов |
-| POST | `/api/v1/search/audio` | Multipart с обязательным `file` и необязательной строкой `query` до `MAX_QUERY_LENGTH` символов |
-| POST | `/api/v1/search/video` | Multipart с обязательным `file` и необязательной строкой `query` до `MAX_QUERY_LENGTH` символов |
-
-Health возвращает `200` с JSON `{"healthy": true}`. Поисковые заглушки
-возвращают `200` с JSON `null`. Ошибки валидации возвращают `422`.
-
-В дальнейшем текст будет поступать напрямую в основную LLM. Для аудио
-Whisper подготовит расшифровку, для видео Vision Model подготовит описание,
-а Qwen сформирует контекст из текста, полученного от этих моделей. JSON от
-основной LLM будет проверяться через `SearchQuery.model_validate_json()`.
-Полученный `SearchQuery` будет передаваться сервису поиска.
+[Контракт поиска, медиа и истории](../docs/ivi/04-frontend-api.md) · [Схема PostgreSQL и импорт обогащения](../docs/ivi/11-postgres.md)
 
 ## ML
 

@@ -13,7 +13,7 @@ interface AuthScreenProps {
   onLoginWithCredentials: (
     login: string,
     password: string,
-  ) => { ok: boolean; error?: string };
+  ) => Promise<{ ok: boolean; error?: string }>;
   onContinueGuest: () => void;
 }
 
@@ -30,9 +30,9 @@ export function AuthScreen({
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = onLoginWithCredentials(login, password);
+    const res = await onLoginWithCredentials(login, password);
     if (!res.ok) {
       setError(res.error ?? 'Проверьте логин и пароль.');
       return;

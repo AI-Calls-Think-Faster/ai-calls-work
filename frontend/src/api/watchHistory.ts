@@ -1,4 +1,5 @@
 import { env } from '../config/env';
+import { profileHeaders } from './profileSession';
 import { itemKey } from '../utils/keys';
 import { apiRequest } from './client';
 import { CATALOG_LIST, CATALOG_POOL } from './mock/fixtures';
@@ -117,11 +118,17 @@ export async function getWatchHistory(
   signal?: AbortSignal,
 ): Promise<WatchHistoryEntry[]> {
   if (!env.useMocks) {
-    const res = await apiRequest<{ items: WatchHistoryEntry[] }>(
-      '/me/watch-history',
-      { method: 'GET', signal },
-    );
-    return res.items ?? [];
+    const headers = await profileHeaders(profileId);
+    const items: WatchHistoryEntry[] = [];
+    let cursor: string | null = null;
+    do {
+      const suffix: string = cursor ? '?' + new URLSearchParams({ cursor }) : '';
+      const page: { items: WatchHistoryEntry[]; next_cursor: string | null } =
+        await apiRequest('/me/watch-history' + suffix, { headers, signal });
+      items.push(...page.items);
+      cursor = page.next_cursor;
+    } while (cursor);
+    return items;
   }
 
   const store = readMockHistoryStore();
@@ -139,7 +146,7 @@ export async function addToWatchHistory(
 ): Promise<WatchHistoryEntry[]> {
   if (!env.useMocks) {
     await apiRequest<null>(`/me/watch-history/${item.table}/${item.id}`, {
-      method: 'PUT',
+      method: 'PUT', headers: await profileHeaders(profileId),
     });
     return getWatchHistory(profileId);
   }
@@ -169,7 +176,7 @@ export async function removeFromWatchHistory(
 ): Promise<WatchHistoryEntry[]> {
   if (!env.useMocks) {
     await apiRequest<null>(`/me/watch-history/${table}/${id}`, {
-      method: 'DELETE',
+      method: 'DELETE', headers: await profileHeaders(profileId),
     });
     return getWatchHistory(profileId);
   }

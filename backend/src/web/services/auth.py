@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from src.core.config import AuthSettings
 from src.core.security import AuthSecurity, generate_token, token_digest, utc_now
+from src.services.demo_profiles import DemoProfile
 from src.web.auth_errors import AuthError, AuthFailure
 from src.web.repositories.contracts import AuthStore, User
 
@@ -36,6 +37,14 @@ class AuthService:
     def _require_jwt(self) -> None:
         if not self.settings.jwt_secret.get_secret_value():
             raise AuthError(AuthFailure.UNAVAILABLE)
+
+    async def demo_access(self, profile: DemoProfile) -> str:
+        self._require_jwt()
+        async with self.store.transaction() as repos:
+            user = await repos.users.by_id(profile.user_id)
+        if user is None or user.email != profile.email or not user.is_active:
+            raise AuthError(AuthFailure.UNAVAILABLE)
+        return self.security.issue_access(user.id, user.token_version, utc_now())
 
     async def login(self, email: str, password: str) -> SessionTokens:
         self._require_jwt()

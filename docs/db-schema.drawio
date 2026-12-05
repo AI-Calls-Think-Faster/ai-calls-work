@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="PostgreSQL">
+    <mxGraphModel pageWidth="1380" pageHeight="860" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="PostgreSQL · поиск Иви" style="text;html=0;align=left;fontSize=28;fontColor=#172d44;" vertex="1" parent="1">
+          <mxGeometry x="24" y="21" width="1100" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="key" value="Карточка = (catalog_table, catalog_id) → catalog_item(content_type, id). У фильмов и сериалов могут совпадать числовые id." style="text;html=0;align=left;fontSize=17;fontColor=#33485e;" vertex="1" parent="1">
+          <mxGeometry x="24" y="55" width="1100" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="section0" value="Авторизация" style="text;html=0;align=left;fontSize=21;fontColor=#265b80;" vertex="1" parent="1">
+          <mxGeometry x="24" y="103" width="1100" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="users" value="users&#10;PK id · uuid&#10;email · unique&#10;password_hash, token_version" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="24" y="149" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="refresh_sessions" value="refresh_sessions&#10;FK user_id → users&#10;family_id, generation, token_hash" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="24" y="285" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="password_reset_challenges" value="password_reset_challenges&#10;FK user_id → users&#10;code_mac, expires_at, attempts_used" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="24" y="421" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="password_reset_grants" value="password_reset_grants&#10;FK challenge_id → password_reset_challenges&#10;token_hash, expires_at, consumed_at" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="24" y="557" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="section1" value="Каталог и профили" style="text;html=0;align=left;fontSize=21;fontColor=#265b80;" vertex="1" parent="1">
+          <mxGeometry x="474" y="103" width="1100" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog_item" value="catalog_item&#10;PK (content_type, id integer)&#10;origin_country text[], years integer[]&#10;title, synopsis, genres, poster, ivi_rating" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="474" y="149" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="watch_history" value="watch_history&#10;FK profile_id → users&#10;FK (catalog_table, catalog_id) → catalog_item&#10;PK (profile_id, catalog_table, catalog_id)" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="474" y="285" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="catalog_import" value="catalog_import&#10;PK id · serial&#10;source_sha256, imported_at&#10;movies, compilations" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="474" y="421" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="content_raw" value="content_raw&#10;FK карточка → catalog_item&#10;PK (карточка, source)&#10;payload jsonb, source_url, updated_at" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="474" y="557" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="section2" value="Обогащение" style="text;html=0;align=left;fontSize=21;fontColor=#265b80;" vertex="1" parent="1">
+          <mxGeometry x="924" y="103" width="1100" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="content_persons" value="content_persons&#10;FK карточка → catalog_item&#10;PK (карточка, name, role)" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="924" y="149" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="content_external_ids" value="content_external_ids&#10;FK карточка → catalog_item&#10;PK (карточка, source, external_id)&#10;url, confidence" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="924" y="285" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="content_evidence" value="content_evidence&#10;PK id · uuid · FK карточка → catalog_item&#10;feature, fact, quote, url&#10;checked_at, extracted_by" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="924" y="421" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="content_fragments" value="content_fragments&#10;FK карточка → catalog_item&#10;PK (карточка, kind, part_key)&#10;body, source_url" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="924" y="557" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="content_embeddings" value="content_embeddings&#10;FK фрагмент → content_fragments&#10;FK (карточка, evidence_id) → content_evidence&#10;PK (карточка, model_key, kind, part_key)&#10;text_hash, embedding vector(1024) · HNSW" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+          <mxGeometry x="924" y="693" width="432" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="search_jobs" value="search_jobs · проект на согласовании&#10;id uuid, user_id, input_type, user_query, source_url&#10;status, attempt_count, lease_expires_at&#10;result_snapshot, result_schema_version, error_code&#10;created_at, started_at, finished_at, expires_at" style="rounded=1;dashed=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#ffffff;" vertex="1" parent="1">
+          <mxGeometry x="24" y="693" width="432" height="125" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

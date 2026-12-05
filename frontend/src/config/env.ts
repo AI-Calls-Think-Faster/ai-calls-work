@@ -13,6 +13,9 @@ export const env = {
   apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, ''),
   useMocks: parseBool(import.meta.env.VITE_USE_MOCKS, true),
   mockLatencyMs: parsePositiveNumber(import.meta.env.VITE_MOCK_LATENCY_MS, 900),
-  maxUploadMb: parsePositiveNumber(import.meta.env.VITE_MAX_UPLOAD_MB, 200),
+  maxQueryLength: parsePositiveNumber(import.meta.env.VITE_MAX_QUERY_LENGTH, 4000),
+  maxUploadMb: import.meta.env.VITE_MAX_UPLOAD_BYTES
+    ? parsePositiveNumber(import.meta.env.VITE_MAX_UPLOAD_BYTES, 209715200) / (1024 * 1024)
+    : parsePositiveNumber(import.meta.env.VITE_MAX_UPLOAD_MB, 200),
   voiceMaxSeconds: Math.max(5, parsePositiveNumber(import.meta.env.VITE_VOICE_MAX_SECONDS, 60)),
 } as const;

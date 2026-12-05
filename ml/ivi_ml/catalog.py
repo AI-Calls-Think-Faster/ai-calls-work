@@ -34,9 +34,13 @@ class CatalogRow(Protocol):
     genres: list[str]
     categories: list[str]
     age_restriction: int | None
-    origin_country: str | None
+    origin_country: list[str] | str | None
     ivi_rating: float | None
     poster: str | None
+
+
+def country_names(value: list[str] | str | None) -> list[str]:
+    return value if isinstance(value, list) else [value] if value else []
 
 
 def normalize_catalog_text(value: str) -> str:
@@ -56,6 +60,11 @@ class CatalogItem:
     country: str | None
     rating: float | None
     poster: str | None
+    countries: tuple[str, ...] = ()
+
+    @property
+    def origin_countries(self) -> tuple[str, ...]:
+        return self.countries or ((self.country,) if self.country else ())
 
     @property
     def key(self) -> str:
@@ -96,7 +105,8 @@ def load_catalog(rows: Iterable[CatalogRow], vocab: dict[str, Any]) -> list[Cata
             genres=tuple(canon),
             categories=tuple(r.categories),
             age=r.age_restriction,
-            country=r.origin_country,
+            countries=tuple(country_names(r.origin_country)),
+            country=", ".join(country_names(r.origin_country)) or None,
             rating=r.ivi_rating,
             poster=r.poster,
         ))
@@ -122,7 +132,7 @@ def matches(item: CatalogItem, f: SearchFilters) -> bool:
         return False
     if f.categories and not set(f.categories) <= set(item.categories):
         return False
-    if f.origin_country and item.country not in f.origin_country:
+    if f.origin_country and set(f.origin_country).isdisjoint(item.origin_countries):
         return False
     if f.year_from is not None or f.year_to is not None:
         year = item.year
