@@ -8,7 +8,9 @@
   "movie:634073": 0,
   "compilation:10104": 1,
   "movie:218167": 0,
-  "movie:562774": 0
+  "movie:562774": 0,
+  "compilation:18423": 0,
+  "compilation:6765": 1
  },
  "Лёгкая комедия про айтишников для вечера с друзьями": {
   "movie:127028": 0,
@@ -22,7 +24,10 @@
   "movie:617163": 1,
   "movie:126876": 0,
   "movie:138452": 0,
-  "compilation:14194": 0
+  "compilation:14194": 0,
+  "movie:106155": 0,
+  "movie:459764": 0,
+  "movie:77670": 0
  },
  "Комедия 1990-х, действие во Франции": {
   "movie:33543": 0,
@@ -30,7 +35,10 @@
   "compilation:9807": 0,
   "movie:57035": 0,
   "movie:100105": 0,
-  "movie:132441": 1
+  "movie:132441": 1,
+  "movie:115540": 0,
+  "movie:19909": 0,
+  "movie:424010": 0
  },
  "Фильм с Хабенским про врачей": {
   "movie:42256": 0,
@@ -40,7 +48,10 @@
   "compilation:16499": 0,
   "movie:172776": 0,
   "compilation:20711": 0,
-  "movie:172425": 0
+  "movie:172425": 0,
+  "movie:547129": 0,
+  "movie:105725": 0,
+  "compilation:9285": 0
  },
  "Мультфильм для ребёнка 5 лет, только не страшный": {
   "compilation:12189": 1,
@@ -56,7 +67,10 @@
   "compilation:11781": 1,
   "compilation:14074": 1,
   "movie:34635": 1,
-  "compilation:17209": 1
+  "compilation:17209": 1,
+  "compilation:9990": 1,
+  "compilation:11631": 1,
+  "compilation:10274": 1
  },
  "Корейский сериал про любовь, не старше 2015 года": {
   "compilation:11977": 1,
@@ -77,7 +91,12 @@
   "compilation:19879": 0,
   "compilation:20468": 0,
   "compilation:20543": 0,
-  "movie:647273": 0
+  "movie:647273": 0,
+  "movie:155895": 0,
+  "compilation:15271": 0,
+  "movie:642926": 0,
+  "compilation:17378": 0,
+  "movie:482209": 0
  },
  "Сериал про подростков в школе": {
   "compilation:20146": 0,
@@ -89,7 +108,8 @@
   "compilation:16521": 1,
   "compilation:17625": 1,
   "compilation:17308": 1,
-  "compilation:11567": 1
+  "compilation:11567": 1,
+  "compilation:20795": 1
  },
  "Фильм про ограбление банка": {
   "compilation:18350": 1,
@@ -99,7 +119,9 @@
   "movie:668680": 0,
   "movie:172178": 1,
   "movie:81798": 1,
-  "compilation:22039": 1
+  "compilation:22039": 1,
+  "movie:212440": 1,
+  "movie:423069": 1
  },
  "Что-нибудь про космос и выживание в одиночку": {
   "compilation:19405": 0,
@@ -113,7 +135,11 @@
   "movie:214766": 0,
   "movie:520975": 0,
   "movie:219228": 0,
-  "compilation:20041": 0
+  "compilation:20041": 0,
+  "compilation:17211": 0,
+  "movie:133822": 0,
+  "compilation:20609": 0,
+  "movie:631088": 0
  },
  "Документальный фильм про животных": {
   "movie:414651": 1,
@@ -124,7 +150,8 @@
   "compilation:13242": 1,
   "movie:497933": 0,
   "movie:202773": 1,
-  "movie:682590": 0
+  "movie:682590": 0,
+  "compilation:19122": 1
  },
  "Детектив про расследование убийства в маленьком городе": {
   "compilation:14282": 0,
@@ -135,6 +162,7 @@
   "compilation:19650": 0,
   "compilation:17647": 1,
   "compilation:18670": 1,
-  "compilation:11939": 1
+  "compilation:11939": 1,
+  "compilation:19753": 1
  }
 }
