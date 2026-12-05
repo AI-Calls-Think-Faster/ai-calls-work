@@ -157,15 +157,31 @@
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
 }
 
-.top-card-banner-synopsis {
+.top-card-banner-for-you {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.top-card-banner-for-you-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--accent-crimson);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+}
+
+.top-card-banner-for-you-text {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
   line-height: 1.4;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
 }
 
 .top-card-body {

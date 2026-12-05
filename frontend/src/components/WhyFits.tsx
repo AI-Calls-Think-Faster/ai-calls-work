@@ -8,6 +8,7 @@ interface WhyFitsProps {
   summaryReason?: string;
   reasons: Reason[];
   heading?: string;
+  defaultOpen?: boolean;
 }
 
 function isRedundantTypeReason(reason: Reason): boolean {
@@ -20,8 +21,9 @@ export function WhyFits({
   summaryReason,
   reasons,
   heading = 'Почему подходит',
+  defaultOpen = false,
 }: WhyFitsProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const visibleReasons = reasons.filter((reason) => !isRedundantTypeReason(reason));
 
   if (!summaryReason && visibleReasons.length === 0) {

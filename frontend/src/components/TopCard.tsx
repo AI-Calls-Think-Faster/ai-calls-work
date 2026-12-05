@@ -5,7 +5,6 @@ import { formatAge, formatRating } from '../utils/format';
 import { formatYears } from '../utils/years';
 import { Banner } from './Banner';
 import { ExternalLinkIcon } from './Icons';
-import { WhyFits } from './WhyFits';
 import './TopCard.css';
 
 interface TopCardProps {
@@ -24,6 +23,25 @@ export function TopCard({ item }: TopCardProps) {
     enrichedItem.origin_country.join(', '),
     enrichedItem.genres.join(', '),
   ].filter(Boolean);
+
+  const visibleReasons = enrichedItem.reasons.filter((reason) => {
+    const label = reason.condition_label.trim().toLowerCase();
+    const id = (reason.condition_id ?? '').trim().toLowerCase();
+    return label !== 'тип' && id !== 'f-type' && id !== 'content_type';
+  });
+
+  const forYouText =
+    enrichedItem.reason?.trim() ||
+    visibleReasons
+      .map(
+        (reason) =>
+          reason.text?.trim() ||
+          reason.evidence.find((ev) => ev.quote)?.quote?.trim() ||
+          reason.condition_label.trim(),
+      )
+      .filter(Boolean)
+      .slice(0, 2)
+      .join(' · ');
 
   return (
     <article className="top-card">
@@ -65,8 +83,11 @@ export function TopCard({ item }: TopCardProps) {
             {metaParts.length > 0 && (
               <p className="top-card-banner-meta">{metaParts.join(' · ')}</p>
             )}
-            {enrichedItem.synopsis && (
-              <p className="top-card-banner-synopsis">{enrichedItem.synopsis}</p>
+            {forYouText && (
+              <div className="top-card-banner-for-you">
+                <span className="top-card-banner-for-you-label">Это для вас!</span>
+                <p className="top-card-banner-for-you-text">{forYouText}</p>
+              </div>
             )}
             {enrichedItem.ivi_url && (
               <a
@@ -81,13 +102,6 @@ export function TopCard({ item }: TopCardProps) {
             )}
           </div>
         </Banner>
-      </div>
-
-      <div className="top-card-body">
-        <WhyFits
-          summaryReason={enrichedItem.reason}
-          reasons={enrichedItem.reasons}
-        />
       </div>
     </article>
   );
