@@ -1,0 +1,696 @@
+[
+  {
+    "id": "C01",
+    "kind": "clarify",
+    "query": "Найди тот фильм про любовь, название забыл"
+  },
+  {
+    "id": "C02",
+    "kind": "clarify",
+    "query": "Как называется кино с актёром из того сериала?"
+  },
+  {
+    "id": "C03",
+    "kind": "clarify",
+    "query": "Ищу сериал, в котором кто-то пропал, других деталей не помню"
+  },
+  {
+    "id": "C04",
+    "kind": "clarify",
+    "query": "Найди фильм, где мужчина возвращается домой"
+  },
+  {
+    "id": "C05",
+    "kind": "clarify",
+    "query": "Тот старый фильм с поездом, как он назывался?"
+  },
+  {
+    "id": "C06",
+    "kind": "clarify",
+    "query": "Кино с актрисой из французской комедии, помнишь?"
+  },
+  {
+    "id": "C07",
+    "kind": "clarify",
+    "query": "Найди сериал, где друзья живут в городе"
+  },
+  {
+    "id": "C08",
+    "kind": "clarify",
+    "query": "Как назывался фильм, где в конце кто-то уезжает?"
+  },
+  {
+    "id": "C09",
+    "kind": "clarify",
+    "query": "Включи «Экипаж», год не помню"
+  },
+  {
+    "id": "C10",
+    "kind": "clarify",
+    "query": "Покажи «Вий», не помню экранизацию"
+  },
+  {
+    "id": "C11",
+    "kind": "clarify",
+    "query": "Найди «Золушка», любую из версий? Хочу именно ту, которую видел"
+  },
+  {
+    "id": "C12",
+    "kind": "clarify",
+    "query": "Ищу «Призрак», не помню страну"
+  },
+  {
+    "id": "C13",
+    "kind": "clarify",
+    "query": "Подбери комедию после 2020 и до 2000 одновременно"
+  },
+  {
+    "id": "C14",
+    "kind": "clarify",
+    "query": "Хочу детектив строго до 1980 и строго после 2010"
+  },
+  {
+    "id": "C15",
+    "kind": "clarify",
+    "query": "Покажи только фильмы и только сериалы одновременно"
+  },
+  {
+    "id": "C16",
+    "kind": "clarify",
+    "query": "Ищу драму 2022 года, но до 1990 года"
+  },
+  {
+    "id": "C17",
+    "kind": "clarify",
+    "query": "Тот фильм с актёром из «Кухни», забыл его имя и сюжет"
+  },
+  {
+    "id": "C18",
+    "kind": "clarify",
+    "query": "Найди кино, название не помню и о чём оно тоже"
+  },
+  {
+    "id": "F01",
+    "query": "Российские комедии 2015–2019 годов",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "origin_country": [
+        "Россия"
+      ],
+      "genres": [
+        "Комедии"
+      ],
+      "year_from": 2015,
+      "year_to": 2019
+    }
+  },
+  {
+    "id": "F02",
+    "query": "Японские полнометражные аниме 1980-х",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "origin_country": [
+        "Япония"
+      ],
+      "genres": [
+        "Аниме"
+      ],
+      "year_from": 1980,
+      "year_to": 1989
+    }
+  },
+  {
+    "id": "F03",
+    "query": "Французские драмы, вышедшие в 2000-х",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "origin_country": [
+        "Франция"
+      ],
+      "genres": [
+        "Драмы"
+      ],
+      "year_from": 2000,
+      "year_to": 2009
+    }
+  },
+  {
+    "id": "F04",
+    "query": "Турецкие сериалы 16+ или младше",
+    "kind": "filter",
+    "filters": {
+      "content_type": "compilation",
+      "categories": [
+        "Сериалы"
+      ],
+      "origin_country": [
+        "Турция"
+      ],
+      "age_max": 16
+    }
+  },
+  {
+    "id": "F05",
+    "query": "Британская документалистика с 2010 года",
+    "kind": "filter",
+    "filters": {
+      "genres": [
+        "Документальные"
+      ],
+      "origin_country": [
+        "Великобритания"
+      ],
+      "year_from": 2010
+    }
+  },
+  {
+    "id": "F06",
+    "query": "Семейные фильмы для шестилетнего ребёнка",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "genres": [
+        "Семейные"
+      ],
+      "age_max": 6
+    }
+  },
+  {
+    "id": "F07",
+    "query": "Советские комедии шестидесятых",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "genres": [
+        "Комедии"
+      ],
+      "origin_country": [
+        "СССР"
+      ],
+      "year_from": 1960,
+      "year_to": 1969
+    }
+  },
+  {
+    "id": "F08",
+    "query": "Американские боевики 1990-х с рейтингом Иви от 7,5",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "genres": [
+        "Боевики"
+      ],
+      "origin_country": [
+        "США"
+      ],
+      "year_from": 1990,
+      "year_to": 1999,
+      "rating_min": 7.5
+    }
+  },
+  {
+    "id": "F09",
+    "query": "Французские комедии, выпущенные до 1900 года",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "genres": [
+        "Комедии"
+      ],
+      "origin_country": [
+        "Франция"
+      ],
+      "year_to": 1899
+    }
+  },
+  {
+    "id": "F10",
+    "query": "Южнокорейские драмы 2050 года",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "genres": [
+        "Драмы"
+      ],
+      "origin_country": [
+        "Корея Южная"
+      ],
+      "year_from": 2050,
+      "year_to": 2050
+    }
+  },
+  {
+    "id": "F11",
+    "query": "Фильмы после 2015 года, одновременно фантастика и фэнтези, не старше 16+",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "genres": [
+        "Фантастика",
+        "Фэнтези"
+      ],
+      "year_from": 2016,
+      "age_max": 16
+    }
+  },
+  {
+    "id": "F12",
+    "query": "Итальянские фильмы 1970-х",
+    "kind": "filter",
+    "filters": {
+      "content_type": "movie",
+      "origin_country": [
+        "Италия"
+      ],
+      "year_from": 1970,
+      "year_to": 1979
+    }
+  },
+  {
+    "id": "S01",
+    "query": "Кино, где герой во время погони спасается на грузовом трамвае",
+    "kind": "recommend",
+    "judgments": {
+      "movie:103343": "no",
+      "movie:181632": "no",
+      "compilation:19917": "no",
+      "movie:172433": "no",
+      "compilation:19384": "no",
+      "compilation:20983": "no",
+      "compilation:10977": "no",
+      "movie:556323": "no"
+    }
+  },
+  {
+    "id": "S02",
+    "query": "Помоги вспомнить название. Хочу комедию о том, как на сухогрузе из клеток вырываются хищники",
+    "kind": "identify",
+    "target": "movie:19761"
+  },
+  {
+    "id": "S03",
+    "query": "Помоги вспомнить название. Французское кино о дружбе бывшего заключённого и парализованного человека, за которым он ухаживает",
+    "kind": "identify",
+    "target": "movie:109726",
+    "filters": {
+      "content_type": "movie",
+      "origin_country": [
+        "Франция"
+      ]
+    }
+  },
+  {
+    "id": "S04",
+    "query": "Помоги вспомнить название. Японский мультфильм, где ведьма превращает девушку в старуху",
+    "kind": "identify",
+    "target": "movie:100072",
+    "filters": {
+      "content_type": "movie",
+      "origin_country": [
+        "Япония"
+      ]
+    }
+  },
+  {
+    "id": "S05",
+    "query": "Помоги вспомнить название. Фильм про человека из жидкого металла, который преследует подростка",
+    "kind": "identify",
+    "target": "movie:60552"
+  },
+  {
+    "id": "S06",
+    "query": "Помоги вспомнить название. Российский сериал о молодом поваре, который хочет стать шефом и приходит в элитный ресторан",
+    "kind": "identify",
+    "target": "compilation:9108",
+    "filters": {
+      "content_type": "compilation",
+      "origin_country": [
+        "Россия"
+      ]
+    }
+  },
+  {
+    "id": "S07",
+    "query": "Помоги вспомнить название. Американский мини-сериал о ликвидации аварии советского реактора в 1986 году",
+    "kind": "identify",
+    "target": "compilation:13680",
+    "filters": {
+      "content_type": "compilation",
+      "origin_country": [
+        "США"
+      ]
+    }
+  },
+  {
+    "id": "S08",
+    "query": "Помоги вспомнить название. Французский сериал о расследованиях дуэта полицейской и сотрудницы архива с аутизмом",
+    "kind": "identify",
+    "target": "compilation:20550",
+    "filters": {
+      "content_type": "compilation",
+      "origin_country": [
+        "Франция"
+      ]
+    }
+  },
+  {
+    "id": "S09",
+    "query": "Российский детективный сериал, где бывшая выпускница становится ученицей одиночки, расследующего серийные убийства",
+    "kind": "recommend",
+    "judgments": {
+      "compilation:16603": "no",
+      "compilation:16191": "no",
+      "compilation:22735": "unknown",
+      "compilation:18734": "no",
+      "compilation:17197": "unknown",
+      "compilation:22184": "no"
+    },
+    "filters": {
+      "content_type": "compilation",
+      "origin_country": [
+        "Россия"
+      ]
+    }
+  },
+  {
+    "id": "S10",
+    "query": "Помоги вспомнить название. Российский сериал, где свадебный певец и будущий психотерапевт знакомятся на свадьбе",
+    "kind": "identify",
+    "target": "compilation:19338",
+    "filters": {
+      "content_type": "compilation",
+      "origin_country": [
+        "Россия"
+      ]
+    }
+  },
+  {
+    "id": "S11",
+    "query": "Помоги вспомнить название. Фильм о гастролях чернокожего пианиста и его водителе по югу США",
+    "kind": "identify",
+    "target": "movie:439400"
+  },
+  {
+    "id": "S12",
+    "query": "Помоги вспомнить название. История о британце, который организовал эвакуацию еврейских детей перед Второй мировой",
+    "kind": "identify",
+    "target": "movie:528488"
+  },
+  {
+    "id": "S13",
+    "query": "Помоги вспомнить название. Фильм, где собака годами ждёт хозяина на железнодорожной станции",
+    "kind": "identify",
+    "target": "movie:100108"
+  },
+  {
+    "id": "S14",
+    "query": "Помоги вспомнить название. Французское кино про учителя, который создаёт хор в школе-интернате",
+    "kind": "identify",
+    "target": "movie:100107",
+    "filters": {
+      "content_type": "movie",
+      "origin_country": [
+        "Франция"
+      ]
+    }
+  },
+  {
+    "id": "S15",
+    "query": "Мультфильм, в котором родители девочки превращаются в свиней",
+    "kind": "recommend",
+    "judgments": {
+      "compilation:17226": "no",
+      "movie:506529": "no",
+      "compilation:16437": "no",
+      "movie:573817": "no",
+      "movie:506006": "no",
+      "movie:60798": "no",
+      "movie:595354": "no",
+      "compilation:10824": "no"
+    }
+  },
+  {
+    "id": "S16",
+    "query": "Помоги вспомнить название. Японское аниме про юную ведьму с чёрным котом, которая работает в доставке",
+    "kind": "identify",
+    "target": "movie:100071",
+    "filters": {
+      "content_type": "movie",
+      "origin_country": [
+        "Япония"
+      ]
+    }
+  },
+  {
+    "id": "S17",
+    "query": "Ужастик, где герои оказываются заперты на изолированной научной станции",
+    "kind": "recommend",
+    "judgments": {
+      "movie:110323": "no",
+      "movie:613573": "no",
+      "compilation:17712": "no",
+      "movie:652411": "no",
+      "movie:517199": "no",
+      "movie:193390": "no"
+    },
+    "filters": {
+      "genres": [
+        "Ужасы"
+      ]
+    }
+  },
+  {
+    "id": "S18",
+    "query": "Судебная история о герое, которого обвиняют в преступлении, совершённом другим",
+    "kind": "recommend",
+    "judgments": {
+      "compilation:19804": "yes",
+      "movie:585090": "no",
+      "movie:540613": "yes",
+      "compilation:16440": "unknown",
+      "compilation:14273": "no",
+      "compilation:18646": "unknown",
+      "movie:297961": "yes",
+      "compilation:19412": "no",
+      "compilation:17473": "yes"
+    }
+  },
+  {
+    "id": "S19",
+    "query": "Спортивная история о тренере, который собирает команду из тех, в кого никто не верит",
+    "kind": "recommend",
+    "judgments": {
+      "movie:235587": "no",
+      "compilation:18076": "no",
+      "movie:590018": "yes",
+      "compilation:17830": "yes",
+      "movie:592052": "no",
+      "movie:171073": "yes"
+    }
+  },
+  {
+    "id": "S20",
+    "query": "Страшное кино про привидение в старом отеле",
+    "kind": "recommend",
+    "judgments": {
+      "movie:174722": "no",
+      "compilation:15670": "no",
+      "compilation:18245": "yes",
+      "compilation:13698": "yes"
+    }
+  },
+  {
+    "id": "S21",
+    "query": "Приключения, где говорящие животные отправляются вместе в дорогу",
+    "kind": "recommend",
+    "judgments": {
+      "compilation:15135": "no",
+      "movie:438277": "yes",
+      "compilation:9446": "yes",
+      "movie:532693": "yes",
+      "movie:634080": "yes",
+      "compilation:18473": "unknown",
+      "compilation:13717": "unknown"
+    }
+  },
+  {
+    "id": "S22",
+    "query": "Японская история, где путешествия во времени помогают спасти близкого",
+    "kind": "recommend",
+    "judgments": {
+      "compilation:20104": "no",
+      "compilation:17677": "no",
+      "compilation:19917": "no",
+      "compilation:19597": "no",
+      "compilation:21566": "no"
+    },
+    "filters": {
+      "origin_country": [
+        "Япония"
+      ]
+    }
+  },
+  {
+    "id": "S23",
+    "query": "Драма про дружбу или любовь пожилых людей в доме престарелых",
+    "kind": "recommend",
+    "judgments": {
+      "movie:574006": "no",
+      "compilation:8448": "no",
+      "movie:209687": "no",
+      "movie:172245": "no",
+      "movie:538198": "no",
+      "movie:595833": "no"
+    }
+  },
+  {
+    "id": "S24",
+    "query": "Российская комедия об отношениях коллег в офисе",
+    "kind": "recommend",
+    "judgments": {
+      "compilation:20130": "unknown",
+      "compilation:19516": "no",
+      "movie:77670": "no",
+      "compilation:15484": "yes",
+      "movie:492457": "no"
+    },
+    "filters": {
+      "origin_country": [
+        "Россия"
+      ],
+      "genres": [
+        "Комедии"
+      ]
+    }
+  },
+  {
+    "id": "S25",
+    "query": "Детективная история про детей, которые расследуют тайну в маленьком городе, до 12+",
+    "kind": "recommend",
+    "judgments": {
+      "compilation:22688": "no",
+      "compilation:11577": "unknown",
+      "movie:446287": "no",
+      "movie:584063": "unknown",
+      "compilation:18259": "no",
+      "compilation:17515": "no",
+      "compilation:15701": "no",
+      "movie:523260": "no"
+    },
+    "filters": {
+      "age_max": 12
+    }
+  },
+  {
+    "id": "S26",
+    "query": "Фантастика, где женщина-учёная расшифровывает загадочный сигнал из космоса",
+    "kind": "recommend",
+    "judgments": {
+      "movie:647272": "unknown",
+      "movie:190665": "no",
+      "movie:666141": "no",
+      "compilation:11955": "no",
+      "movie:526132": "no",
+      "movie:271833": "no"
+    }
+  },
+  {
+    "id": "S27",
+    "query": "Романтическая история о двух людях, которые влюбляются через письма",
+    "kind": "recommend",
+    "judgments": {
+      "compilation:18382": "no",
+      "compilation:17883": "no",
+      "movie:106069": "yes",
+      "compilation:19592": "unknown",
+      "compilation:22790": "no",
+      "movie:419366": "yes",
+      "compilation:16415": "no"
+    }
+  },
+  {
+    "id": "S28",
+    "query": "История о рок-группе, которая пытается воссоединиться после долгого перерыва",
+    "kind": "recommend",
+    "judgments": {
+      "movie:51629": "no",
+      "movie:105779": "no",
+      "movie:495658": "no",
+      "compilation:19750": "no",
+      "movie:126233": "no",
+      "movie:537391": "no",
+      "compilation:7544": "no",
+      "compilation:18878": "no"
+    }
+  },
+  {
+    "id": "I01",
+    "kind": "identify",
+    "query": "Сериал где сержант Доакс следит за Декстером",
+    "target": "compilation:15646"
+  },
+  {
+    "id": "D01",
+    "kind": "filter",
+    "query": "Фильм до 1,5 часов",
+    "filters": {
+      "duration_max_minutes": 90
+    }
+  },
+  {
+    "id": "D02",
+    "kind": "filter",
+    "query": "Фильмы на реальных событиях",
+    "filters": {
+      "based_on_true_events": true
+    }
+  },
+  {
+    "id": "D03",
+    "kind": "filter",
+    "query": "Короткий сериал на вечер",
+    "filters": {
+      "content_type": "compilation",
+      "bingeable_tag": true
+    }
+  },
+  {
+    "id": "D04",
+    "kind": "filter",
+    "query": "Сериалы максимум из восьми серий",
+    "filters": {
+      "content_type": "compilation",
+      "episode_count_max": 8
+    }
+  },
+  {
+    "id": "D05",
+    "kind": "filter",
+    "query": "Фильм с простым сюжетом до часа",
+    "filters": {
+      "complexity": "simple",
+      "duration_max_minutes": 60
+    }
+  },
+  {
+    "id": "D06",
+    "kind": "filter",
+    "query": "Сериал не длиннее двух сезонов",
+    "filters": {
+      "content_type": "compilation",
+      "season_count_max": 2
+    }
+  },
+  {
+    "id": "D07",
+    "kind": "filter",
+    "query": "Сериал с короткими сериями",
+    "filters": {
+      "short_episodes_tag": true,
+      "content_type": "compilation"
+    }
+  }
+]
