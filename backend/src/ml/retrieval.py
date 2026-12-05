@@ -1,0 +1,240 @@
+"""Отбор кандидатов по `SearchQuery`: фильтры каталога → BM25 и плотные векторы → RRF.
+
+Маршрут из парсера:
+- `filters` — только фильтры, сортировка по рейтингу Иви, ноль смысловых вызовов;
+- `semantic` и `hybrid` — смысловой поиск по пулу, который оставили фильтры
+  (у `semantic` пул — весь каталог).
+
+Плотные векторы необязательны: без модели эмбеддингов отбор идёт только по BM25,
+и трасса это показывает (`dense: off`).
+
+Метод по умолчанию — BM25. Замер 05.12.2026 (scripts/retrieval_probe.py, 12 запросов)
+не выполнил заранее зафиксированный критерий перехода на RRF; `dense` и `rrf` включаются
+явно через `method`.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import time
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from functools import lru_cache
+from math import log
+from pathlib import Path
+from typing import Any, Literal
+
+import numpy as np
+
+from src.ml.catalog import CatalogItem, catalog_fingerprint, has_filters, matches
+from src.web.schemas.search import SearchQuery
+
+logger = logging.getLogger(__name__)
+
+Method = Literal["bm25", "dense", "rrf"]
+RRF_K = 60  # стандартная константа RRF (Cormack et al., 2009)
+RRF_DEPTH = 200  # сколько позиций каждого списка участвует в слиянии
+
+# --- токенизация -------------------------------------------------------------------------
+
+_WORD = re.compile(r"[0-9a-zа-я]+")
+_STOP = frozenset(
+    "и в во не что он на я с со как а то все она так его но да ты к у же вы за бы по только ее мне "
+    "было вот от меня еще нет о из ему теперь когда даже ну вдруг ли если уже или ни быть был него "
+    "до вас нибудь опять уж вам ведь там потом себя ничего ей может они тут где есть надо ней для мы "
+    "тебя их чем была сам чтоб без будто чего раз тоже себе под будет ж тогда кто этот того потому "
+    "этого какой совсем ним здесь этом один почти мой тем чтобы нее сейчас были куда зачем всех "
+    "никогда можно при наконец два об другой хоть после над больше тот через эти нас про всего них "
+    "какая много разве три эту моя впрочем хорошо свою этой перед иногда лучше чуть том нельзя такой "
+    "им более всегда конечно всю между фильм фильмы фильма фильме кино сериал сериалы сериала "
+    "про где который которая которые".split()
+)
+
+
+@lru_cache(maxsize=1)
+def _stemmer():
+    import snowballstemmer
+
+    return snowballstemmer.stemmer("russian")
+
+
+def tokenize(text: str) -> list[str]:
+    words = [w for w in _WORD.findall(text.lower().replace("ё", "е")) if w not in _STOP and len(w) > 1]
+    return _stemmer().stemWords(words)
+
+
+# --- BM25 --------------------------------------------------------------------------------
+
+class Bm25Index:
+    def __init__(self, docs: list[str], k1: float = 1.5, b: float = 0.75):
+        self.k1, self.b = k1, b
+        self.doc_tokens = [tokenize(d) for d in docs]
+        self.doc_sets = [set(t) for t in self.doc_tokens]
+        self.lengths = np.array([len(t) for t in self.doc_tokens], dtype=np.float32)
+        self.avgdl = float(self.lengths.mean()) if len(docs) else 0.0
+        self.postings: dict[str, list[tuple[int, int]]] = defaultdict(list)
+        for i, toks in enumerate(self.doc_tokens):
+            for term, tf in Counter(toks).items():
+                self.postings[term].append((i, tf))
+        n = len(docs)
+        self.idf = {t: log(1 + (n - len(p) + 0.5) / (len(p) + 0.5)) for t, p in self.postings.items()}
+
+    def scores(self, query: str, pool: np.ndarray) -> np.ndarray:
+        """BM25 для всех документов; вне пула — -inf."""
+        out = np.zeros(len(self.doc_tokens), dtype=np.float32)
+        for term in set(tokenize(query)):
+            idf = self.idf.get(term)
+            if idf is None:
+                continue
+            for i, tf in self.postings[term]:
+                denom = tf + self.k1 * (1 - self.b + self.b * self.lengths[i] / self.avgdl)
+                out[i] += idf * tf * (self.k1 + 1) / denom
+        out[~pool] = -np.inf
+        return out
+
+
+# --- плотные векторы ---------------------------------------------------------------------
+
+class Embedder:
+    """bge-m3 через transformers: CLS-пулинг и L2-нормировка, как в оригинальной модели."""
+
+    def __init__(self, model_name: str = "BAAI/bge-m3", max_length: int = 256, device: str | None = None):
+        import torch
+        from transformers import AutoModel, AutoTokenizer
+
+        self.model_name = model_name
+        self.max_length = max_length
+        self._torch = torch
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+        self.model = AutoModel.from_pretrained(model_name).to(self.device).eval()
+
+    def encode(self, texts: list[str], batch_size: int = 32) -> np.ndarray:
+        torch = self._torch
+        chunks = []
+        with torch.inference_mode():
+            for start in range(0, len(texts), batch_size):
+                batch = self.tokenizer(
+                    texts[start:start + batch_size], padding=True, truncation=True,
+                    max_length=self.max_length, return_tensors="pt",
+                ).to(self.device)
+                cls = self.model(**batch).last_hidden_state[:, 0]
+                chunks.append(torch.nn.functional.normalize(cls, dim=-1).float().cpu().numpy())
+        return np.concatenate(chunks) if chunks else np.zeros((0, 0), dtype=np.float32)
+
+
+def load_or_build_vectors(items: list[CatalogItem], embedder: Embedder, index_dir: Path) -> np.ndarray:
+    slug = embedder.model_name.replace("/", "__")
+    path = index_dir / f"{slug}-{catalog_fingerprint(items)}.npy"
+    if path.exists():
+        return np.load(path)
+    started = time.perf_counter()
+    vectors = embedder.encode([it.doc_text() for it in items]).astype(np.float16)
+    index_dir.mkdir(parents=True, exist_ok=True)
+    np.save(path, vectors)
+    logger.info("эмбеддинги каталога: %d позиций за %.0f с → %s", len(items), time.perf_counter() - started, path)
+    return vectors
+
+
+# --- отбор -------------------------------------------------------------------------------
+
+@dataclass
+class Hit:
+    item: CatalogItem
+    score: float
+    ranks: dict[str, int] = field(default_factory=dict)  # место в списке каждого метода, с 1
+
+
+@dataclass
+class Retrieval:
+    hits: list[Hit]
+    trace: dict[str, Any]
+
+
+def semantic_text(q: SearchQuery) -> str:
+    parts = [*q.required_semantic, *q.persons, *q.preferences]
+    if q.scene is not None:
+        s = q.scene
+        parts += [*s.setting, *(x for x in [s.era] if x), *s.characters, *s.actions, *s.objects, *s.quotes]
+    return ". ".join(p for p in parts if p)
+
+
+def _ranking(scores: np.ndarray, depth: int) -> list[int]:
+    finite = np.flatnonzero(np.isfinite(scores))
+    order = finite[np.argsort(-scores[finite], kind="stable")]
+    return order[:depth].tolist()
+
+
+class Retriever:
+    def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None):
+        self.items = items
+        self.bm25 = Bm25Index([it.doc_text() for it in items])
+        self.embedder = embedder
+        self.vectors: np.ndarray | None = None
+        if embedder is not None:
+            self.vectors = load_or_build_vectors(items, embedder, index_dir or Path("var/index"))
+
+    def _pool(self, q: SearchQuery) -> np.ndarray:
+        return np.array([matches(it, q.filters) for it in self.items], dtype=bool)
+
+    def _excluded(self, q: SearchQuery, pool: np.ndarray) -> int:
+        """Убирает из пула позиции, где встречаются все основы исключённой фразы (жанр «Ужасы» тоже)."""
+        removed = 0
+        for phrase in q.excluded_semantic:
+            stems = set(tokenize(phrase))
+            if not stems:
+                continue
+            for i in np.flatnonzero(pool):
+                if stems <= self.bm25.doc_sets[i]:
+                    pool[i] = False
+                    removed += 1
+        return removed
+
+    def search(self, q: SearchQuery, k: int = 50, method: Method = "bm25") -> Retrieval:
+        started = time.perf_counter()
+        timings: dict[str, int] = {}
+        pool = self._pool(q) if has_filters(q.filters) else np.ones(len(self.items), dtype=bool)
+        trace: dict[str, Any] = {
+            "intent": q.intent, "route": q.route,
+            "candidates_after_filter": int(pool.sum()), "semantic_calls": 0,
+            "dense": "on" if self.vectors is not None else "off",
+        }
+        trace["excluded"] = self._excluded(q, pool)
+        timings["filter_ms"] = round((time.perf_counter() - started) * 1000)
+
+        text = semantic_text(q)
+        if q.route == "filters" or not text:
+            idx = np.flatnonzero(pool)
+            idx = sorted(idx, key=lambda i: -(self.items[i].rating or 0))[:k]
+            trace["method"] = "rating"
+            trace["timings_ms"] = timings
+            return Retrieval([Hit(self.items[i], self.items[i].rating or 0.0) for i in idx], trace)
+
+        rankings: dict[str, list[int]] = {}
+        t0 = time.perf_counter()
+        if method in ("bm25", "rrf"):
+            scores = self.bm25.scores(text, pool)
+            scores[scores <= 0] = -np.inf  # без общих основ с запросом — не совпадение, а шум для RRF
+            rankings["bm25"] = _ranking(scores, RRF_DEPTH)
+        timings["bm25_ms"] = round((time.perf_counter() - t0) * 1000)
+        if method in ("dense", "rrf") and self.vectors is not None:
+            t0 = time.perf_counter()
+            qvec = self.embedder.encode([text])[0]
+            sims = self.vectors.astype(np.float32) @ qvec
+            sims[~pool] = -np.inf
+            rankings["dense"] = _ranking(sims, RRF_DEPTH)
+            trace["semantic_calls"] = 1
+            timings["dense_ms"] = round((time.perf_counter() - t0) * 1000)
+
+        fused: dict[int, float] = defaultdict(float)
+        ranks: dict[int, dict[str, int]] = defaultdict(dict)
+        for name, order in rankings.items():
+            for r, i in enumerate(order, start=1):
+                fused[i] += 1.0 / (RRF_K + r)
+                ranks[i][name] = r
+        best = sorted(fused, key=lambda i: (-fused[i], -(self.items[i].rating or 0)))[:k]
+        trace["method"] = "+".join(rankings) or "none"
+        trace["semantic_text"] = text
+        timings["total_ms"] = round((time.perf_counter() - started) * 1000)
+        trace["timings_ms"] = timings
+        return Retrieval([Hit(self.items[i], fused[i], ranks[i]) for i in best], trace)

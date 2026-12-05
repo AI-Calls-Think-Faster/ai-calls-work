@@ -1,0 +1,140 @@
+{
+ "Фильмы про бои на истребителях": {
+  "movie:133519": 0,
+  "movie:573916": 1,
+  "movie:602349": 1,
+  "compilation:10105": 1,
+  "movie:471210": 1,
+  "movie:634073": 0,
+  "compilation:10104": 1,
+  "movie:218167": 0,
+  "movie:562774": 0
+ },
+ "Лёгкая комедия про айтишников для вечера с друзьями": {
+  "movie:127028": 0,
+  "movie:51630": 0,
+  "compilation:20802": 0,
+  "compilation:20146": 0,
+  "movie:172245": 0,
+  "compilation:15716": 0,
+  "movie:606387": 1,
+  "movie:211979": 0,
+  "movie:617163": 1,
+  "movie:126876": 0,
+  "movie:138452": 0,
+  "compilation:14194": 0
+ },
+ "Комедия 1990-х, действие во Франции": {
+  "movie:33543": 0,
+  "movie:100104": 0,
+  "compilation:9807": 0,
+  "movie:57035": 0,
+  "movie:100105": 0,
+  "movie:132441": 1
+ },
+ "Фильм с Хабенским про врачей": {
+  "movie:42256": 0,
+  "movie:550683": 0,
+  "movie:623215": 0,
+  "compilation:9983": 0,
+  "compilation:16499": 0,
+  "movie:172776": 0,
+  "compilation:20711": 0,
+  "movie:172425": 0
+ },
+ "Мультфильм для ребёнка 5 лет, только не страшный": {
+  "compilation:12189": 1,
+  "compilation:15366": 1,
+  "movie:131998": 1,
+  "compilation:21024": 1,
+  "compilation:19083": 1,
+  "compilation:19760": 1,
+  "compilation:10117": 1,
+  "compilation:10652": 1,
+  "compilation:17346": 1,
+  "compilation:18080": 1,
+  "compilation:11781": 1,
+  "compilation:14074": 1,
+  "movie:34635": 1,
+  "compilation:17209": 1
+ },
+ "Корейский сериал про любовь, не старше 2015 года": {
+  "compilation:11977": 1,
+  "compilation:19584": 1,
+  "compilation:18156": 1,
+  "compilation:22790": 1,
+  "compilation:13673": 1,
+  "compilation:18162": 1
+ },
+ "Фильм, где герой прыгает с поезда в пустыне": {
+  "compilation:18416": 0,
+  "compilation:19917": 0,
+  "compilation:17149": 0,
+  "movie:172433": 0,
+  "movie:100051": 0,
+  "movie:587012": 0,
+  "movie:586466": 0,
+  "compilation:19879": 0,
+  "compilation:20468": 0,
+  "compilation:20543": 0,
+  "movie:647273": 0
+ },
+ "Сериал про подростков в школе": {
+  "compilation:20146": 0,
+  "compilation:18402": 1,
+  "compilation:18373": 1,
+  "compilation:14904": 1,
+  "compilation:9244": 1,
+  "compilation:19358": 1,
+  "compilation:16521": 1,
+  "compilation:17625": 1,
+  "compilation:17308": 1,
+  "compilation:11567": 1
+ },
+ "Фильм про ограбление банка": {
+  "compilation:18350": 1,
+  "movie:561944": 1,
+  "movie:622539": 1,
+  "movie:531605": 1,
+  "movie:668680": 0,
+  "movie:172178": 1,
+  "movie:81798": 1,
+  "compilation:22039": 1
+ },
+ "Что-нибудь про космос и выживание в одиночку": {
+  "compilation:19405": 0,
+  "compilation:13242": 0,
+  "compilation:13816": 0,
+  "movie:652411": 0,
+  "movie:496579": 0,
+  "compilation:17489": 0,
+  "movie:157236": 0,
+  "movie:520278": 1,
+  "movie:214766": 0,
+  "movie:520975": 0,
+  "movie:219228": 0,
+  "compilation:20041": 0
+ },
+ "Документальный фильм про животных": {
+  "movie:414651": 1,
+  "movie:691949": 0,
+  "movie:536281": 1,
+  "movie:691950": 0,
+  "compilation:14025": 1,
+  "compilation:13242": 1,
+  "movie:497933": 0,
+  "movie:202773": 1,
+  "movie:682590": 0
+ },
+ "Детектив про расследование убийства в маленьком городе": {
+  "compilation:14282": 0,
+  "compilation:12698": 1,
+  "compilation:14927": 1,
+  "compilation:17197": 1,
+  "compilation:16166": 1,
+  "compilation:19650": 0,
+  "compilation:17647": 1,
+  "compilation:18670": 1,
+  "compilation:11939": 1
+ }
+}

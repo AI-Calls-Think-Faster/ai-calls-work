@@ -1,0 +1,398 @@
+{
+ "Фильмы про бои на истребителях": {
+  "model": "openai/gpt-oss-120b",
+  "query": {
+   "intent": "recommend",
+   "route": "semantic",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "бои на истребителях"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Фильмы про бои на истребителях"
+   ]
+  }
+ },
+ "Лёгкая комедия про айтишников для вечера с друзьями": {
+  "model": "openai/gpt-oss-120b",
+  "query": {
+   "intent": "recommend",
+   "route": "hybrid",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [
+     "Комедии"
+    ],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "айтишники"
+   ],
+   "excluded_semantic": [],
+   "preferences": [
+    "лёгкая",
+    "для вечера с друзьями"
+   ],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Лёгкая комедия про айтишников для вечера с друзьями"
+   ]
+  }
+ },
+ "Комедия 1990-х, действие во Франции": {
+  "model": "openai/gpt-oss-120b",
+  "query": {
+   "intent": "recommend",
+   "route": "hybrid",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [
+     "Комедии"
+    ],
+    "categories": [],
+    "origin_country": [],
+    "year_from": 1990,
+    "year_to": 1999,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "действие во Франции"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Комедия",
+    "1990-х",
+    "действие во Франции"
+   ]
+  }
+ },
+ "Фильм с Хабенским про врачей": {
+  "model": "openai/gpt-oss-120b",
+  "query": {
+   "intent": "recommend",
+   "route": "semantic",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [
+    "Хабенский"
+   ],
+   "required_semantic": [
+    "про врачей"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Фильм с Хабенским про врачей"
+   ]
+  }
+ },
+ "Мультфильм для ребёнка 5 лет, только не страшный": {
+  "model": "openai/gpt-oss-120b",
+  "query": {
+   "intent": "recommend",
+   "route": "hybrid",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [],
+    "categories": [
+     "Мультфильмы"
+    ],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": 6,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [],
+   "excluded_semantic": [
+    "ужасы"
+   ],
+   "preferences": [
+    "детский"
+   ],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Мультфильм",
+    "для ребёнка 5 лет",
+    "только не страшный"
+   ]
+  }
+ },
+ "Корейский сериал про любовь, не старше 2015 года": {
+  "model": "openai/gpt-oss-20b",
+  "query": {
+   "intent": "recommend",
+   "route": "hybrid",
+   "filters": {
+    "title": null,
+    "content_type": "compilation",
+    "genres": [
+     "Романтика"
+    ],
+    "categories": [],
+    "origin_country": [
+     "Южная Корея"
+    ],
+    "year_from": 2015,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "про любовь"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Корейский сериал про любовь, не старше 2015 года"
+   ]
+  }
+ },
+ "Фильм, где герой прыгает с поезда в пустыне": {
+  "model": "qwen/qwen3.8-27b",
+  "query": {
+   "intent": "identify",
+   "route": "semantic",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "герой прыгает с поезда",
+    "пустыня"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": {
+    "setting": [
+     "пустыня"
+    ],
+    "era": null,
+    "characters": [
+     "герой"
+    ],
+    "actions": [
+     "прыжок с поезда"
+    ],
+    "objects": [
+     "поезд",
+     "пустыня"
+    ],
+    "quotes": []
+   },
+   "clarification": null,
+   "source_phrases": [
+    "герой прыгает с поезда",
+    "в пустыне"
+   ]
+  }
+ },
+ "Сериал про подростков в школе": {
+  "model": "openai/gpt-oss-20b",
+  "query": {
+   "intent": "recommend",
+   "route": "hybrid",
+   "filters": {
+    "title": null,
+    "content_type": "compilation",
+    "genres": [],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "подростков в школе"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Сериал про подростков в школе"
+   ]
+  }
+ },
+ "Фильм про ограбление банка": {
+  "model": "openai/gpt-oss-20b",
+  "query": {
+   "intent": "recommend",
+   "route": "semantic",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "ограбление банка"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Фильм про ограбление банка"
+   ]
+  }
+ },
+ "Что-нибудь про космос и выживание в одиночку": {
+  "model": "qwen/qwen3.8-27b",
+  "query": {
+   "intent": "recommend",
+   "route": "semantic",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "космос",
+    "выживание в одиночку"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "про космос",
+    "выживание в одиночку"
+   ]
+  }
+ },
+ "Документальный фильм про животных": {
+  "model": "openai/gpt-oss-120b",
+  "query": {
+   "intent": "recommend",
+   "route": "hybrid",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [
+     "Документальные"
+    ],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "про животных"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Документальный фильм про животных"
+   ]
+  }
+ },
+ "Детектив про расследование убийства в маленьком городе": {
+  "model": "qwen/qwen3.8-27b",
+  "query": {
+   "intent": "recommend",
+   "route": "hybrid",
+   "filters": {
+    "title": null,
+    "content_type": null,
+    "genres": [
+     "Детективы"
+    ],
+    "categories": [],
+    "origin_country": [],
+    "year_from": null,
+    "year_to": null,
+    "age_max": null,
+    "rating_min": null
+   },
+   "persons": [],
+   "required_semantic": [
+    "расследование убийства",
+    "маленький город"
+   ],
+   "excluded_semantic": [],
+   "preferences": [],
+   "scene": null,
+   "clarification": null,
+   "source_phrases": [
+    "Детектив",
+    "расследование убийства",
+    "маленький город"
+   ]
+  }
+ }
+}
