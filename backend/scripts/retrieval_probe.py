@@ -4,10 +4,10 @@
 
 Каталог читается из PostgreSQL (`POSTGRES__*`), модель векторов — `EMBEDDING_MODEL`.
 
-1. Запросы разбираются парсером один раз и замораживаются в eval/retrieval-queries.json:
+1. Запросы разбираются парсером один раз и замораживаются в ml/eval/retrieval-queries.json:
    метрика не плавает вместе с ответами LLM. Пересобрать — `--reparse`.
 2. Топ-k каждого метода сливается в общий пул без пометки метода, перемешанный по
-   хэшу ключа: var/retrieval-pool.json. Его размечают вслепую в eval/retrieval-labels.json
+   хэшу ключа: var/retrieval-pool.json. Его размечают вслепую в ml/eval/retrieval-labels.json
    как {"запрос": {"movie:123": 1 | 0}}.
 3. Если разметка есть, печатается P@k по каждому методу и запросу; неразмеченные
    позиции показываются отдельно, а не считаются нерелевантными.
@@ -26,15 +26,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.core.config import get_settings  # noqa: E402
 from src.db import connect  # noqa: E402
-from src.ml.catalog import load_catalog  # noqa: E402
-from src.ml.retrieval import Embedder, Retriever  # noqa: E402
-from src.ml.vocab import load_vocab  # noqa: E402
+from ivi_ml.catalog import load_catalog  # noqa: E402
+from ivi_ml.retrieval import Embedder, Retriever  # noqa: E402
+from ivi_ml.vocab import load_vocab  # noqa: E402
 from src.web.repositories.catalog import fetch_catalog  # noqa: E402
 from src.web.schemas.search import SearchQuery  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
-QUERIES_PATH = BACKEND / "eval" / "retrieval-queries.json"
-LABELS_PATH = BACKEND / "eval" / "retrieval-labels.json"
+EVAL = BACKEND.parent / "ml" / "eval"  # контрольные запросы и разметка — у ML-пакета
+QUERIES_PATH = EVAL / "retrieval-queries.json"
+LABELS_PATH = EVAL / "retrieval-labels.json"
 
 # Зафиксированы до первого прогона (05.12.2026): смысловые запросы контрольной выборки
 # из docs/ivi/03-review.md, запросы прошлого замера парсера и новые перефразировки.
@@ -55,7 +56,7 @@ QUERIES = [
 
 
 async def parse_all(pause: float) -> dict[str, dict]:
-    from src.ml import get_query_parser
+    from src.services.ml import get_query_parser
     from src.web.schemas.context import InputContext
 
     parser = get_query_parser()

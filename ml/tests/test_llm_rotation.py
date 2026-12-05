@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from src.ml.llm import AUTH_COOLDOWN_S, LLMAuthError, LLMClient, LLMUnavailable, Provider
+from ivi_ml.llm import AUTH_COOLDOWN_S, LLMAuthError, LLMClient, LLMUnavailable, Provider
 
 MODELS = ("big", "small", "spare")
 

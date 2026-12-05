@@ -1,10 +1,13 @@
-"""ML-часть поиска: LLM-клиент с ротацией моделей и разбор запроса."""
+"""Подключение ML-пакета `ivi_ml` к настройкам бэкенда.
+
+ML не читает `Settings` сам: ключи, адреса и пути передаются отсюда явно.
+"""
 from functools import lru_cache
 from pathlib import Path
 
+from ivi_ml.llm import LLMClient, Provider
+from ivi_ml.query_parser import QueryParser
 from src.core.config import Settings, get_settings
-from src.ml.llm import LLMClient, Provider
-from src.ml.query_parser import QueryParser
 
 
 def build_llm(s: Settings, *, models: tuple[str, ...] | None = None, cache_dir: Path | None = None) -> LLMClient:

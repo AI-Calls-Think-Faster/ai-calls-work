@@ -10,8 +10,8 @@ import uuid
 import pytest
 
 from src.db.ivi_dump import read_dump
-from src.ml.catalog import load_catalog
-from src.ml.vocab import build_vocab
+from ivi_ml.catalog import load_catalog
+from ivi_ml.vocab import build_vocab
 from src.web.repositories.catalog import CatalogRow
 
 DUMP_SCHEMA = """

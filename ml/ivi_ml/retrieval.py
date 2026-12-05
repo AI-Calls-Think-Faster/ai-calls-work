@@ -13,7 +13,7 @@
 рекомендации. Поиск конкретного названия (`filters.title`) и `identify` идут по всему
 допустимому каталогу, чтобы просмотренное можно было найти и пересмотреть.
 
-Метод по умолчанию — BM25. Замер 05.12.2026 (scripts/retrieval_probe.py, 12 запросов)
+Метод по умолчанию — BM25. Замер 05.12.2026 (backend/scripts/retrieval_probe.py, 12 запросов)
 не выполнил заранее зафиксированный критерий перехода на RRF; `dense` и `rrf` включаются
 явно через `method`.
 """
@@ -31,9 +31,8 @@ from typing import Any, Collection, Literal
 
 import numpy as np
 
-from src.core.config import get_settings
-from src.ml.catalog import CatalogItem, catalog_fingerprint, has_filters, matches, normalize_catalog_text
-from src.web.schemas.search import SearchQuery
+from ivi_ml.catalog import CatalogItem, catalog_fingerprint, has_filters, matches, normalize_catalog_text
+from ivi_ml.contracts import SearchQuery
 
 logger = logging.getLogger(__name__)
 
@@ -201,7 +200,9 @@ class Retriever:
         self.embedder = embedder
         self.vectors: np.ndarray | None = None
         if embedder is not None:
-            self.vectors = load_or_build_vectors(items, embedder, index_dir or get_settings().index_dir)
+            if index_dir is None:
+                raise ValueError("для плотных векторов нужен index_dir — папка кэша векторов каталога")
+            self.vectors = load_or_build_vectors(items, embedder, index_dir)
 
     def _pool(self, q: SearchQuery) -> np.ndarray:
         return np.array([matches(it, q.filters) for it in self.items], dtype=bool)

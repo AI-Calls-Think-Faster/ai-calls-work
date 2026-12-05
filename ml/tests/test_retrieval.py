@@ -4,11 +4,11 @@ import pytest
 
 pytest.importorskip("snowballstemmer")
 
-from src.ml.catalog import CatalogItem, matches  # noqa: E402
-from src.ml.query_parser import normalize  # noqa: E402
-from src.ml.retrieval import Retriever, semantic_text, tokenize  # noqa: E402
-from src.ml.vocab import load_vocab  # noqa: E402
-from src.web.schemas.search import SceneDescription, SearchFilters, SearchQuery  # noqa: E402
+from ivi_ml.catalog import CatalogItem, matches  # noqa: E402
+from ivi_ml.contracts import SceneDescription, SearchFilters, SearchQuery  # noqa: E402
+from ivi_ml.query_parser import normalize  # noqa: E402
+from ivi_ml.retrieval import Retriever, semantic_text, tokenize  # noqa: E402
+from ivi_ml.vocab import load_vocab  # noqa: E402
 
 
 def item(id_, title, synopsis, *, table="movie", years=(2010,), genres=("Драмы",), cats=("Фильмы",),

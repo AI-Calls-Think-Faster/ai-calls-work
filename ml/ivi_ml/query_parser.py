@@ -1,7 +1,7 @@
 """Разбор запроса пользователя: `InputContext` → `SearchQuery`.
 
 Модель переводит свободную фразу в условия поиска. Код после неё:
-- оставляет в фильтрах только значения из словарей каталога (`src/ml/vocab.py`),
+- оставляет в фильтрах только значения из словарей каталога (`ivi_ml/vocab.py`),
   жанр без пары в каталоге переносит в мягкие пожелания, а не выдумывает фильтр;
 - сам выбирает маршрут по заполненным полям, модель на него не влияет.
 """
@@ -12,10 +12,10 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any
 
-from src.ml.llm import LLMClient
-from src.ml.vocab import load_vocab
-from src.web.schemas.context import InputContext
-from src.web.schemas.search import SearchQuery
+from ivi_ml.llm import LLMClient
+from ivi_ml.vocab import load_vocab
+from ivi_ml.contracts import InputContext
+from ivi_ml.contracts import SearchQuery
 
 logger = logging.getLogger(__name__)
 

@@ -2,10 +2,10 @@
 
     python scripts/build_vocab.py
 
-Пишет `src/ml/data/vocab.json`: жанры (каноническое имя → варианты написания),
+Пишет `ml/ivi_ml/data/vocab.json`: жанры (каноническое имя → варианты написания),
 категории, страны, возрастные рейтинги и диапазон лет. Парсер выбирает фильтры только
 из этих значений, поиск раскрывает каноническое имя жанра во все его варианты.
-Синонимы жанров — в `src/ml/data/genre_synonyms.json`.
+Синонимы жанров — в `ml/ivi_ml/data/genre_synonyms.json`.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import psycopg
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.db import connect  # noqa: E402
-from src.ml.vocab import VOCAB_PATH, build_vocab, load_genre_synonyms  # noqa: E402
+from ivi_ml.vocab import VOCAB_PATH, build_vocab, load_genre_synonyms  # noqa: E402
 from src.web.repositories.catalog import fetch_catalog, latest_import  # noqa: E402
 
 
