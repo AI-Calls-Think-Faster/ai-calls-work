@@ -1,18 +1,15 @@
-"""Каталог: чтение дампа организаторов, словарь парсера и хранение в PostgreSQL.
-
-Тест с базой идёт во временной схеме и пропускается, если PostgreSQL из backend/.env
-недоступен (`docker compose up -d db`).
-"""
+"""Каталог: чтение дампа организаторов, словарь парсера и хранение в PostgreSQL."""
 import json
 import sqlite3
 import uuid
 
 import pytest
 
-from src.db.ivi_dump import read_dump
 from ivi_ml.catalog import load_catalog
 from ivi_ml.vocab import build_vocab
-from src.web.repositories.catalog import CatalogRow
+from src.db import apply_schema, connect
+from src.db.ivi_dump import read_dump
+from src.web.repositories.catalog import CatalogRow, fetch_catalog, latest_import, replace_catalog
 
 DUMP_SCHEMA = """
 CREATE TABLE movie (id INT4, title TEXT, synopsis TEXT, "year" INT4, genres BLOB, categories BLOB,
@@ -66,16 +63,8 @@ def test_catalog_items_get_canonical_genres():
     assert it.genres == ("Комедии",) and it.key == "movie:1" and it.year == 2001
 
 
-def test_postgres_roundtrip_keeps_composite_key(dump):
-    psycopg = pytest.importorskip("psycopg")
-    from src.core.config import get_settings
-    from src.db import apply_schema, connect
-    from src.web.repositories.catalog import fetch_catalog, latest_import, replace_catalog
-
-    try:
-        conn = connect(get_settings().postgres.model_copy(update={"connect_timeout_s": 2}), autocommit=True)
-    except psycopg.OperationalError:
-        pytest.skip("PostgreSQL из backend/.env недоступен")
+def test_postgres_roundtrip_keeps_composite_key(dump, postgres):
+    conn = connect(postgres, autocommit=True)
     schema = f"test_{uuid.uuid4().hex[:8]}"
     try:
         conn.execute(f"CREATE SCHEMA {schema}")
