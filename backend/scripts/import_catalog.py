@@ -4,7 +4,7 @@
 
 Подключение — из `POSTGRES__*` в backend/.env. Каталог заменяется целиком одной
 транзакцией, в `catalog_import` остаётся SHA-256 дампа. Затем из базы
-пересобирается `src/ml/data/vocab.json` (то же делает `scripts/build_vocab.py`).
+пересобирается `ml/ivi_ml/data/vocab.json` (то же делает `scripts/build_vocab.py`).
 """
 from __future__ import annotations
 

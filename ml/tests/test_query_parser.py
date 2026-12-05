@@ -1,7 +1,7 @@
 """Нормализация ответа парсера и выбор маршрута — без сети."""
 import pytest
 
-from src.ml.query_parser import PARSER_SCHEMA, build_system_prompt, load_vocab, normalize
+from ivi_ml.query_parser import PARSER_SCHEMA, build_system_prompt, load_vocab, normalize
 
 
 def answer(**overrides):

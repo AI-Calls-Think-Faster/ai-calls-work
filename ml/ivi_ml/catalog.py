@@ -15,10 +15,28 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Protocol
 
-from src.web.repositories.catalog import CatalogRow
-from src.web.schemas.search import SearchFilters
+from ivi_ml.contracts import SearchFilters
+
+
+class CatalogRow(Protocol):
+    """Строка каталога, которую отдаёт хранилище бэкенда (`src/web/repositories/catalog.py`).
+
+    ML не знает о базе: подходит любой объект с этими полями.
+    """
+
+    content_type: str  # movie | compilation
+    id: int
+    title: str
+    synopsis: str
+    years: list[int]
+    genres: list[str]
+    categories: list[str]
+    age_restriction: int | None
+    origin_country: str | None
+    ivi_rating: float | None
+    poster: str | None
 
 
 def _norm(value: str) -> str:

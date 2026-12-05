@@ -139,9 +139,9 @@ flowchart LR
 
 ### Парсер и контракт `SearchQuery`
 
-На вход парсеру приходит [`InputContext`](../../backend/src/web/schemas/context.py): исходный запрос, извлечённый текст и описание медиа. В `input_type` предлагается добавить `image` и `link`. Для `identify` по кадру результат поиска по изображениям идёт мимо парсера прямо в отбор, а описание сцены от VLM попадает в `media_context`.
+На вход парсеру приходит [`InputContext`](../../ml/ivi_ml/contracts.py): исходный запрос, извлечённый текст и описание медиа. В `input_type` предлагается добавить `image` и `link`. Для `identify` по кадру результат поиска по изображениям идёт мимо парсера прямо в отбор, а описание сцены от VLM попадает в `media_context`.
 
-Основа выхода — схема из [`backend/src/web/schemas/search.py`](../../backend/src/web/schemas/search.py). Предлагаемые добавления:
+Основа выхода — схема из [`ml/ivi_ml/contracts.py`](../../ml/ivi_ml/contracts.py). Предлагаемые добавления:
 
 ```python
 class SceneDescription(BaseSchemaModel):

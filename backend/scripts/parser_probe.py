@@ -19,9 +19,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.core.config import get_settings  # noqa: E402
-from src.ml import build_llm  # noqa: E402
-from src.ml.llm import LLMUnavailable  # noqa: E402
-from src.ml.query_parser import QueryParser  # noqa: E402
+from src.services.ml import build_llm  # noqa: E402
+from ivi_ml.llm import LLMUnavailable  # noqa: E402
+from ivi_ml.query_parser import QueryParser  # noqa: E402
 from src.web.schemas.context import InputContext  # noqa: E402
 
 QUERIES = [

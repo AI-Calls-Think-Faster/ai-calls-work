@@ -6,22 +6,18 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi",
     "httpx",
-    "numpy",
+    "ivi-ml",
     "psycopg[binary]>=3.2",
     "pydantic>=2,<3",
     "pydantic-settings",
     "python-multipart",
     "pyyaml",
-    "snowballstemmer",
     "uvicorn",
 ]
 
 [project.optional-dependencies]
 # Плотные векторы bge-m3. Без них смысловой отбор идёт только по BM25.
-ml = [
-    "torch",
-    "transformers>=4.44",
-]
+ml = ["ivi-ml[dense]"]
 
 [dependency-groups]
 dev = ["pytest"]
@@ -42,3 +38,5 @@ explicit = true
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }
+# ML — отдельный пакет в корне репозитория (ml/), бэкенд ставит его редактируемым.
+ivi-ml = { path = "../ml", editable = true }

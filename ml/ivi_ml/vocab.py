@@ -1,6 +1,6 @@
 """Словари каталога для парсера: жанры, категории, страны, возрастные рейтинги, годы.
 
-`data/vocab.json` собирается из каталога в PostgreSQL (`scripts/build_vocab.py`) и лежит
+`data/vocab.json` собирается из каталога в PostgreSQL (`backend/scripts/build_vocab.py`) и лежит
 в репозитории: парсеру и тестам не нужна база. Жанры сводятся к каноническим именам
 по `data/genre_synonyms.json`.
 """
@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from src.web.repositories.catalog import CatalogRow
+from ivi_ml.catalog import CatalogRow
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 VOCAB_PATH = DATA_DIR / "vocab.json"
