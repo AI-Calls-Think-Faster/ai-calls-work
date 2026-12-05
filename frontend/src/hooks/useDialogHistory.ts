@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Modality, SearchResponse } from '../api/types';
+import { env } from '../config/env';
 
 export interface SearchDialogTurn {
   query: string;
@@ -16,16 +17,30 @@ export interface SearchDialog {
   turns: SearchDialogTurn[];
 }
 
-const DIALOGS_STORAGE_KEY = 'ivi-ai-dialogs-v1';
+const LEGACY_DIALOGS_KEY = 'ivi-ai-dialogs-v1';
+// Диалоги API и моков хранятся раздельно: ответ мока не должен всплыть в истории стенда.
+const DIALOGS_STORAGE_KEY = env.useMocks ? LEGACY_DIALOGS_KEY : 'ivi-ai-dialogs-api-v1';
+const API_REQUEST_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const MAX_DIALOGS = 30;
 
 function readInitialDialogs(): SearchDialog[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(DIALOGS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as SearchDialog[];
-    return Array.isArray(parsed) ? parsed : [];
+    if (raw !== null) {
+      const parsed = JSON.parse(raw) as SearchDialog[];
+      return Array.isArray(parsed) ? parsed : [];
+    }
+    if (env.useMocks) return [];
+    // Прежние версии писали ответы API и моков под один ключ; у ответов API request_id — UUID.
+    const legacy = JSON.parse(window.localStorage.getItem(LEGACY_DIALOGS_KEY) ?? '[]') as SearchDialog[];
+    if (!Array.isArray(legacy)) return [];
+    return legacy.flatMap((dialog) => {
+      const turns = dialog.turns.filter((turn) => API_REQUEST_ID.test(turn.response?.request_id ?? ''));
+      if (turns.length === 0) return [];
+      const title = turns[0] === dialog.turns[0] ? dialog.title : turns[0].query || 'Поиск по фрагменту';
+      return [{ ...dialog, title, turns }];
+    });
   } catch {
     return [];
   }
