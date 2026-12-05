@@ -1,13 +1,14 @@
 """Разбор медиа без сети и без моделей: отбор кадров, фильтр Whisper, контекст для парсера."""
 import asyncio
 import importlib.util
+import types
 
 import numpy as np
 import pytest
 
 from ivi_ml.llm import LLMResult
 from ivi_ml.media import (
-    MediaAnalyzer, MediaError, Scene, Transcript, WhisperClient, _ytdlp_error, looks_like_song, media_context,
+    MediaAnalyzer, MediaError, Scene, Transcript, WhisperClient, _ytdlp_error, download_link, looks_like_song, media_context,
     select_frames,
 )
 
@@ -107,6 +108,52 @@ def test_empty_media_asks_for_words():
 def test_youtube_bot_check_explained():
     err = _ytdlp_error("ERROR: [youtube] x: Sign in to confirm you’re not a bot.")
     assert "YouTube" in str(err) and err.status == 502
+
+
+def fake_ytdlp(seen):
+    """yt_dlp без сети: запоминает опции и «скачивает» файл по outtmpl; cookies дописывает, как настоящий."""
+    class DownloadError(Exception):
+        pass
+
+    class YoutubeDL:
+        def __init__(self, opts):
+            self.opts = opts
+            seen.append(opts)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            if self.opts.get("cookiefile"):
+                with open(self.opts["cookiefile"], "a", encoding="utf-8") as jar:
+                    jar.write("# rotated\n")
+
+        def extract_info(self, url, download):
+            if download:
+                with open(self.opts["outtmpl"].replace("%(ext)s", "mp4"), "wb") as f:
+                    f.write(b"x")
+            return {"title": "Shorts", "duration": 30, "extractor_key": "Youtube", "acodec": "mp4a"}
+
+    return types.SimpleNamespace(YoutubeDL=YoutubeDL, utils=types.SimpleNamespace(DownloadError=DownloadError))
+
+
+def test_download_uses_copy_of_cookies(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setitem(__import__("sys").modules, "yt_dlp", fake_ytdlp(seen))
+    cookies = tmp_path / "ytdlp-cookies.txt"
+    cookies.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
+    work = tmp_path / "req"
+    work.mkdir()
+    dl = download_link("https://youtube.com/shorts/x", work, cookies=cookies)
+    assert dl.video.name == "video.mp4" and dl.audio is None
+    assert {o["cookiefile"] for o in seen} == {str(work / "cookies.txt")}
+    assert cookies.read_text(encoding="utf-8") == "# Netscape HTTP Cookie File\n"  # исходник не тронут
+
+    seen.clear()
+    other = tmp_path / "req2"
+    other.mkdir()
+    download_link("https://vt.tiktok.com/x", other, cookies=tmp_path / "missing.txt")
+    assert all("cookiefile" not in o for o in seen)
 
 
 @pytest.mark.skipif(not HAS_PIL, reason="нет Pillow")

@@ -24,7 +24,7 @@ dependencies = [
     "pyyaml",
     "uvicorn",
     # Ролики TikTok / YouTube / VK по ссылке. Площадки меняются — обновлять перед демо.
-    "yt-dlp[default]",
+    "yt-dlp[default,deno]",
 ]
 
 [project.optional-dependencies]

@@ -102,10 +102,12 @@ def _platform(info: dict) -> str:
     return info.get("extractor_key") or "сайт"
 
 
-def _ytdlp_error(text: str) -> MediaError:
+def _ytdlp_error(text: str, *, cookies: bool = False) -> MediaError:
     low = text.lower()
     if "not a bot" in low:
         # YouTube не пускает адреса дата-центров без входа в аккаунт (замер 05.12 с VPS).
+        if cookies:
+            logger.warning("yt-dlp: YouTube не принял cookies — их пора выгрузить заново")
         return MediaError("YouTube не отдаёт ролик нашему серверу (просит вход). "
                           "Загрузите видеофайл или скриншот — разберём так же.", status=502)
     if "private" in low or "login" in low or "sign in" in low or "cookies" in low:
@@ -118,18 +120,31 @@ def _ytdlp_error(text: str) -> MediaError:
 
 
 def download_link(url: str, workdir: Path, *, max_duration_s: int = MAX_DURATION_S,
-                  max_bytes: int = MAX_DOWNLOAD_BYTES) -> Download:
+                  max_bytes: int = MAX_DOWNLOAD_BYTES, cookies: Path | None = None) -> Download:
     """Ролик по ссылке через yt-dlp. Склейка не нужна: видео идёт на кадры, звук — в Whisper,
-    поэтому без ffmpeg-merge качаем видео ≤720p, а звук — отдельно, только если его нет в файле."""
+    поэтому без ffmpeg-merge качаем видео ≤720p, а звук — отдельно, только если его нет в файле.
+
+    `cookies` — файл cookies в формате Netscape (YouTube пускает дата-центр только со входом).
+    yt-dlp дописывает файл при выходе, поэтому работаем с копией в папке запроса: параллельные
+    запросы не портят общий файл, а сам файл остаётся таким, каким его положил оператор."""
     import yt_dlp
 
-    base = {"quiet": True, "no_warnings": True, "noplaylist": True, "socket_timeout": 15,
+    base = {"quiet": True, "no_warnings": True, "noprogress": True, "noplaylist": True, "socket_timeout": 15,
             "max_filesize": max_bytes, "retries": 2, "ffmpeg_location": ffmpeg_exe()}
+    use_cookies = cookies is not None and cookies.is_file()
+    if use_cookies:
+        jar = workdir / "cookies.txt"
+        jar.write_bytes(cookies.read_bytes())
+        base["cookiefile"] = str(jar)
+
+    def failed(error: Exception) -> MediaError:
+        return _ytdlp_error(str(error), cookies=use_cookies)
+
     try:
         with yt_dlp.YoutubeDL(base) as ydl:
             info = ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadError as error:
-        raise _ytdlp_error(str(error)) from error
+        raise failed(error) from error
     if info.get("_type") == "playlist":
         raise MediaError("Это ссылка на плейлист или канал, а нужна ссылка на один ролик.")
     duration = info.get("duration")
@@ -142,7 +157,7 @@ def download_link(url: str, workdir: Path, *, max_duration_s: int = MAX_DURATION
             with yt_dlp.YoutubeDL(opts) as ydl:
                 got = ydl.extract_info(url, download=True)
         except yt_dlp.utils.DownloadError as error:
-            raise _ytdlp_error(str(error)) from error
+            raise failed(error) from error
         files = sorted(workdir.glob(f"{stem}.*"))
         if not files:
             raise MediaError("Площадка не отдала файл ролика.", status=502)
@@ -579,11 +594,13 @@ class MediaAnalyzer:
     """Медиа → `InputContext` для того же конвейера, что и текст, плюс шаги для трассы."""
 
     def __init__(self, *, vision: LLMClient | None, whisper: WhisperClient | None,
-                 embedder: Embed | None = None, max_duration_s: int = MAX_DURATION_S):
+                 embedder: Embed | None = None, max_duration_s: int = MAX_DURATION_S,
+                 cookies: Path | None = None):
         self.vision = vision
         self.whisper = whisper
         self.embedder = embedder
         self.max_duration_s = max_duration_s
+        self.cookies = cookies
 
     # каждая ветка возвращает (шаг, результат) и не роняет весь разбор: нет звука — есть кадры
     async def _speech(self, audio: Path | None) -> tuple[Step, Transcript | None]:
@@ -671,7 +688,8 @@ class MediaAnalyzer:
         with tempfile.TemporaryDirectory(prefix="ivi-link-") as tmp:
             workdir = Path(tmp)
             started = time.perf_counter()
-            dl = await asyncio.to_thread(download_link, url, workdir, max_duration_s=self.max_duration_s)
+            dl = await asyncio.to_thread(download_link, url, workdir, max_duration_s=self.max_duration_s,
+                                           cookies=self.cookies)
             link_ms = round((time.perf_counter() - started) * 1000)
             size_mb = dl.video.stat().st_size / 1024 / 1024
             dur = f", {dl.duration_s:.0f} с" if dl.duration_s else ""

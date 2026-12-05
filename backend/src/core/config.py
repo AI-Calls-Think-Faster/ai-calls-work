@@ -158,6 +158,9 @@ class Settings(BaseSettings):
     # CLIP для отбора разных кадров; файл скачивается при первом старте, если его нет.
     media_clip_enabled: bool = True
     media_clip_path: Path = BACKEND_DIR / "var" / "models" / "clip-vit-b32-vision-quantized.onnx"
+    # Cookies аккаунта YouTube (Netscape): с IP дата-центра YouTube отдаёт ролик только со входом.
+    # Файла нет — ссылки YouTube получают понятную 502, остальные площадки работают без него.
+    media_ytdlp_cookies: Path = BACKEND_DIR / "var" / "secrets" / "ytdlp-cookies.txt"
 
     # Смысловой отбор: модель плотных векторов и папка их кэша по каталогу.
     embedding_model: str = "BAAI/bge-m3"
@@ -176,7 +179,8 @@ class Settings(BaseSettings):
                 raise ValueError("use explicit HTTP(S) origins without a path")
         return origins
 
-    @field_validator("llm_cache_dir", "index_dir", "vocab_path", "media_clip_path")
+    @field_validator("llm_cache_dir", "index_dir", "vocab_path", "media_clip_path",
+                     "media_ytdlp_cookies")
     @classmethod
     def _relative_to_backend(cls, value: Path) -> Path:
         # относительный путь из .env считаем от backend/, а не от текущей папки запуска

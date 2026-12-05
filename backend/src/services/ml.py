@@ -58,7 +58,7 @@ def build_media_analyzer(s: Settings) -> MediaAnalyzer:
     whisper = WhisperClient(base_url=s.llm_base_url, api_keys=s.llm_api_keys, model=s.media_whisper_model)
     embedder = ClipEmbedder(s.media_clip_path) if s.media_clip_enabled else None
     return MediaAnalyzer(vision=vision, whisper=whisper, embedder=embedder,
-                         max_duration_s=s.media_max_duration_s)
+                         max_duration_s=s.media_max_duration_s, cookies=s.media_ytdlp_cookies)
 
 
 class CatalogEmpty(RuntimeError):
