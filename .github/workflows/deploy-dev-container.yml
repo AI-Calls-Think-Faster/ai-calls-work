@@ -1,0 +1,167 @@
+name: Deploy a dev container
+
+on:
+  workflow_call:
+    inputs:
+      container:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+
+      connection:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      revision: ${{ steps.tag.outputs.revision }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release tag
+        id: tag
+        env:
+          VERSION: ${{ inputs.version }}
+          SERVICE: ${{ inputs.container }}
+          CONNECTION: ${{ inputs.connection }}
+          DISPATCH_REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          [[ "$DISPATCH_REF" == "refs/heads/$DEFAULT_BRANCH" ]] || {
+            echo "::error::Run this workflow from the default branch."
+            exit 1
+          }
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$ ]] || {
+            echo "::error::Enter a release tag such as v0.1.0."
+            exit 1
+          }
+          case "$CONNECTION" in runner|ssh) ;; *) exit 1 ;; esac
+          case "$SERVICE" in backend|frontend|db) ;; *) exit 1 ;; esac
+          revision=$(git rev-parse --verify "refs/tags/$VERSION^{commit}") || {
+            echo "::error::Release tag does not exist."
+            exit 1
+          }
+          git merge-base --is-ancestor "$revision" HEAD || {
+            echo "::error::The tag must point to a commit in the default branch."
+            exit 1
+          }
+          git cat-file -e "$revision:deploy/compose.dev.yaml" || {
+            echo "::error::This tag predates the dev Compose configuration."
+            exit 1
+          }
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "Selected $SERVICE from $VERSION ($revision)."
+
+  deploy:
+    name: Deploy ${{ inputs.container }}
+    needs: resolve
+    runs-on: ${{ fromJSON(inputs.connection == 'ssh' && '"ubuntu-latest"' || '{"group":"ivi-dev","labels":["self-hosted","linux","ivi-dev"]}') }}
+    environment: dev
+    timeout-minutes: 30
+    concurrency:
+      group: ivi-dev
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.resolve.outputs.revision }}
+          persist-credentials: false
+      - name: Connect to dev Docker over SSH
+        if: inputs.connection == 'ssh'
+        env:
+          DEV_SSH_HOST: ${{ vars.DEV_SSH_HOST }}
+          DEV_SSH_PORT: ${{ vars.DEV_SSH_PORT || '22' }}
+          DEV_SSH_USER: ${{ vars.DEV_SSH_USER }}
+          DEV_SSH_KNOWN_HOSTS: ${{ vars.DEV_SSH_KNOWN_HOSTS }}
+          DEV_SSH_PRIVATE_KEY: ${{ secrets.DEV_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$DEV_SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ||
+                ! "$DEV_SSH_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ||
+                ! "$DEV_SSH_PORT" =~ ^[1-9][0-9]{0,4}$ ]] ||
+             (( DEV_SSH_PORT > 65535 )); then
+            echo "::error::Configure DEV_SSH_HOST, DEV_SSH_USER and DEV_SSH_PORT in dev."
+            exit 1
+          fi
+          if [[ -z "$DEV_SSH_PRIVATE_KEY" || -z "$DEV_SSH_KNOWN_HOSTS" ]]; then
+            echo "::error::Configure DEV_SSH_PRIVATE_KEY and DEV_SSH_KNOWN_HOSTS in dev."
+            exit 1
+          fi
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEV_SSH_PRIVATE_KEY" > ~/.ssh/ivi-dev-key
+          printf '%s\n' "$DEV_SSH_KNOWN_HOSTS" > ~/.ssh/ivi-dev-known-hosts
+          cat >> ~/.ssh/config <<EOF
+          Host ivi-dev-deploy
+            HostName $DEV_SSH_HOST
+            User $DEV_SSH_USER
+            Port $DEV_SSH_PORT
+            IdentityFile ~/.ssh/ivi-dev-key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/ivi-dev-known-hosts
+            GlobalKnownHostsFile /dev/null
+            ConnectTimeout 15
+            ControlMaster auto
+            ControlPath ~/.ssh/ivi-dev-%C
+            ControlPersist 60s
+          EOF
+          docker context create ivi-dev-ssh --docker host=ssh://ivi-dev-deploy
+          docker --context ivi-dev-ssh info --format 'Connected to Docker Engine {{.ServerVersion}}'
+          echo "DOCKER_CONTEXT=ivi-dev-ssh" >> "$GITHUB_ENV"
+      - name: Deploy selected container
+        env:
+          SERVICE: ${{ inputs.container }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.revision }}
+          POSTGRES__USER: ${{ vars.POSTGRES__USER || 'ivi' }}
+          POSTGRES__DB: ${{ vars.POSTGRES__DB || 'ivi' }}
+          POSTGRES__PASSWORD: ${{ secrets.POSTGRES__PASSWORD }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ITMAI_API_KEY: ${{ secrets.ITMAI_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://api.groq.com/openai/v1' }}
+          VITE_USE_MOCKS: ${{ vars.VITE_USE_MOCKS || 'true' }}
+          FRONTEND_PORT: ${{ vars.FRONTEND_PORT || '8080' }}
+          FRONTEND_DOMAIN: ${{ vars.FRONTEND_DOMAIN }}
+          FRONTEND_CERT_NAME: ${{ vars.FRONTEND_CERT_NAME }}
+          FRONTEND_HTTPS_PORT: ${{ vars.FRONTEND_HTTPS_PORT || '443' }}
+        run: |
+          set -euo pipefail
+          if [[ "$SERVICE" != frontend && -z "$POSTGRES__PASSWORD" ]]; then
+            echo "::error::Configure POSTGRES__PASSWORD in the dev environment."
+            exit 1
+          fi
+          compose=(docker compose --project-name ivi-dev --file deploy/compose.dev.yaml)
+          if [[ "$SERVICE" == frontend && -n "$FRONTEND_DOMAIN" ]]; then
+            label='[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'
+            if [[ ! "$FRONTEND_DOMAIN" =~ ^$label(\.$label)+$ || ${#FRONTEND_DOMAIN} -gt 253 ]]; then
+              echo "::error::Set FRONTEND_DOMAIN to a hostname such as dev.example.com."
+              exit 1
+            fi
+            if [[ -n "$FRONTEND_CERT_NAME" && ! "$FRONTEND_CERT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]; then
+              echo "::error::Set FRONTEND_CERT_NAME to the certificate directory name."
+              exit 1
+            fi
+            if [[ ! -f deploy/compose.dev.tls.yaml ]]; then
+              echo "::error::This tag predates HTTPS support. Select a compatible tag."
+              exit 1
+            fi
+            compose+=(--file deploy/compose.dev.tls.yaml)
+          fi
+          "${compose[@]}" build "$SERVICE"
+          if [[ "$SERVICE" == frontend && -n "$FRONTEND_DOMAIN" ]]; then
+            "${compose[@]}" run --rm --no-deps frontend nginx -t
+          fi
+          "${compose[@]}" up --detach --no-deps --no-build --pull never --wait --wait-timeout 120 "$SERVICE"
+          "${compose[@]}" ps "$SERVICE"
