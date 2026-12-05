@@ -105,3 +105,52 @@ def test_rrf_merges_both_lists_and_counts_one_semantic_call(tmp_path):
     assert r.hits[0].item.id == 4 and set(r.hits[0].ranks) == {"bm25", "dense"}
     assert r.trace["semantic_calls"] == 1 and r.trace["method"] == "bm25+dense"
     assert list(tmp_path.glob("fake__bow-*.npy"))  # векторы каталога закэшированы
+
+
+# --- история просмотров (docs/ivi/06-watch-history.md) ------------------------------------
+
+def test_watched_removed_before_limit_in_filters_route():
+    q = query("filters", filters={"content_type": "movie", "age_max": 12})
+    r = Retriever(CATALOG).search(q, k=1, excluded_catalog_keys={"movie:4"})
+    assert [h.item.id for h in r.hits] == [1]  # следующий по рейтингу занял место просмотренного
+    assert r.trace["watch_history_status"] == "applied" and r.trace["excluded_watched"] == 1
+    assert r.trace["semantic_calls"] == 0
+
+
+def test_watched_removed_in_semantic_and_hybrid_routes():
+    for route, filters in (("semantic", {}), ("hybrid", {"genres": ["Военные"]})):
+        q = query(route, filters=filters, required_semantic=["бои на истребителях"])
+        r = Retriever(CATALOG).search(q, excluded_catalog_keys=[("movie", 1)])
+        assert 1 not in [h.item.id for h in r.hits] and r.trace["excluded_watched"] == 1
+
+
+def test_title_search_and_identify_keep_watched():
+    retriever = Retriever(CATALOG)
+    by_title = retriever.search(query("filters", filters={"title": "Небо"}), excluded_catalog_keys={"movie:1"})
+    assert [h.item.id for h in by_title.hits] == [1] and by_title.trace["watch_history_status"] == "skipped"
+    scene = query("semantic", intent="identify", required_semantic=["воздушные бои"])
+    found = retriever.search(scene, excluded_catalog_keys={"movie:1"})
+    assert found.hits[0].item.id == 1 and found.trace["excluded_watched"] == 0
+
+
+def test_same_id_in_other_table_is_not_excluded():
+    catalog = CATALOG + [item(1, "Небо. Сериал", "Лётчики-истребители снова в бою.", table="compilation",
+                              genres=("Военные",), cats=("Сериалы",))]
+    q = query("semantic", required_semantic=["истребители"])
+    r = Retriever(catalog).search(q, excluded_catalog_keys={"movie:1"})
+    assert [h.item.key for h in r.hits] == ["compilation:1"]
+
+
+def test_all_watched_gives_empty_with_countable_trace():
+    q = query("filters", filters={"genres": ["Военные"]})
+    r = Retriever(CATALOG).search(q, excluded_catalog_keys={"movie:1"})
+    assert r.hits == [] and r.trace["candidates_after_filter"] == r.trace["excluded_watched"] == 1
+
+
+def test_empty_and_unavailable_history_give_base_results():
+    q = query("filters", filters={"genres": ["Военные"]})
+    retriever = Retriever(CATALOG)
+    empty = retriever.search(q, excluded_catalog_keys=set())
+    failed = retriever.search(q, excluded_catalog_keys={"movie:1"}, watch_history_unavailable=True)
+    assert [h.item.id for h in empty.hits] == [h.item.id for h in failed.hits] == [1]
+    assert (empty.trace["watch_history_status"], failed.trace["watch_history_status"]) == ("empty", "unavailable")

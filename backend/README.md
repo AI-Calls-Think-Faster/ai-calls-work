@@ -77,6 +77,15 @@ uv run python scripts/parser_probe.py --no-cache --pause 16  # замер на �
   фильтров; по запросу (`method="dense"` / `"rrf"`) — плотные векторы `bge-m3` и их
   слияние с BM25 через RRF.
 
+История просмотров (`docs/ivi/06-watch-history.md`): бэкенд передаёт в
+`Retriever.search` множество ключей профиля `excluded_catalog_keys` (`"movie:123"` или
+`("movie", 123)`). Для тематической рекомендации они убираются из пула до сортировки и
+усечения списков на любом маршруте; поиск по названию (`filters.title`) и `identify`
+идут по всему каталогу. Трасса: `watch_history_status` — `applied`, `empty` (истории нет
+или она пуста), `skipped` (прямой поиск), `unavailable` (`watch_history_unavailable=True`,
+выдача базовая) — и `excluded_watched`. «Всё подходящее уже просмотрено» видно на
+маршруте `filters` по `excluded_watched == candidates_after_filter > 0`.
+
 `src/ml/catalog.py` — загрузка дампа и эталонная проверка `SearchFilters` в памяти.
 Трактовки фильтров описаны в начале файла: год сериала — год первого сезона,
 позиция без возрастного рейтинга не проходит детский фильтр.

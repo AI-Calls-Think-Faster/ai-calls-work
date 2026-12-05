@@ -92,3 +92,9 @@ def test_schema_is_strict_compatible():
 def test_prompt_lists_catalog_vocab(vocab):
     prompt = build_system_prompt(vocab)
     assert "Комедии" in prompt and "СССР" in prompt and "Комедийные" not in prompt
+
+
+def test_prompt_separates_title_search_from_reference_title(vocab):
+    # от этого зависит, исключать ли просмотренное (docs/ivi/06-watch-history.md)
+    prompt = build_system_prompt(vocab)
+    assert "filters.title — только когда ищут конкретный тайтл" in prompt and "похоже на" in prompt
