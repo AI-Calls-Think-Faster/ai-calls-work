@@ -12,7 +12,7 @@ TOP_K = 3
 LABELS = {"yes", "no", "unknown"}
 
 
-def read_review(path: Path, keys: dict[str, str | None]) -> dict[str, str]:
+def read_review(path: Path, keys: dict[str, str | None], reviewer: str | None = None) -> dict[str, str]:
     labels = {}
     seen = set()
     with path.open(encoding="utf-8-sig", newline="") as file:
@@ -22,11 +22,15 @@ def read_review(path: Path, keys: dict[str, str | None]) -> dict[str, str]:
         rows = csv.DictReader(file, dialect=dialect)
         if not {"id", "label"} <= set(rows.fieldnames or []):
             raise ValueError(f"{path.name}: нужны колонки id и label")
+        if reviewer is not None and "reviewer" not in rows.fieldnames:
+            raise ValueError(f"{path.name}: для фильтра оценщика нужна колонка reviewer")
         for row in rows:
             blind_id = (row["id"] or "").strip()
             if blind_id not in keys or blind_id in seen:
                 raise ValueError(f"{path.name}: неизвестный или повторный id {blind_id!r}")
             seen.add(blind_id)
+            if reviewer is not None and row["reviewer"] != reviewer:
+                continue
             label = (row["label"] or "").strip().lower()
             if not label:
                 continue
@@ -70,6 +74,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", type=Path, help="JSON с blind_key и offline.fresh")
     parser.add_argument("reviews", type=Path, nargs="+", help="Независимо заполненные CSV, по одному на человека")
+    parser.add_argument("--reviewer", choices=("human", "assistant"), help="Фильтр по происхождению меток в общем CSV")
     parser.add_argument("--out", type=Path, help="Записать результаты в JSON")
     args = parser.parse_args()
     if len(args.reviews) > 2:
@@ -78,7 +83,7 @@ def main() -> None:
         data = json.loads(args.evidence.read_text(encoding="utf-8"))
         keys = {row["id"]: row["key"] for row in data["blind_key"]}
         queries = data["offline"]["fresh"]
-        labels = [read_review(path, keys) for path in args.reviews]
+        labels = [read_review(path, keys, args.reviewer) for path in args.reviews]
         result = {"queries": len(queries), "candidate_rows": sum(key is not None for key in keys.values()),
                   "reviewers": [{"labels": dict(Counter(review.values())),
                                  "scores": score_rankings(queries, keys, review)} for review in labels]}
