@@ -1,7 +1,12 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, PositiveFloat, PositiveInt, SecretStr, field_validator
+from pydantic import (
+    BaseModel, ConfigDict, EmailStr, Field, PositiveFloat, PositiveInt, SecretStr,
+    field_validator, model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -26,6 +31,7 @@ class PostgresSettings(BaseSettings):
     password: SecretStr = SecretStr("")
     db: str = "ivi"
     connect_timeout_s: PositiveInt = 10
+    pool_max_size: PositiveInt = 10
 
     @property
     def conninfo(self) -> str:
@@ -34,16 +40,80 @@ class PostgresSettings(BaseSettings):
                 f"connect_timeout={self.connect_timeout_s}")
 
 
+class AuthSettings(BaseModel):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    jwt_secret: SecretStr = SecretStr("")
+    jwt_issuer: str = "ivi-search"
+    jwt_audience: str = "ivi-frontend"
+    access_ttl_s: PositiveInt = 900
+    refresh_ttl_s: PositiveInt = 604800
+    reset_code_secret: SecretStr = SecretStr("")
+    reset_code_ttl_s: PositiveInt = 600
+    reset_grant_ttl_s: PositiveInt = 600
+    reset_max_attempts: Annotated[int, Field(ge=1, le=32767)] = 5
+    reset_resend_interval_s: PositiveInt = 60
+    forgot_min_latency_s: PositiveFloat = 0.1
+    password_hash_workers: PositiveInt = 4
+    cookie_name: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$")] = "ivi_refresh"
+    cookie_secure: bool = True
+    rate_window_s: PositiveInt = 60
+    rate_max_keys: Annotated[int, Field(ge=2)] = 10000
+    login_ip_limit: PositiveInt = 30
+    login_account_limit: PositiveInt = 10
+    forgot_ip_limit: PositiveInt = 10
+    forgot_account_limit: PositiveInt = 5
+    verify_ip_limit: PositiveInt = 30
+    verify_account_limit: PositiveInt = 10
+
+    @field_validator("jwt_secret", "reset_code_secret")
+    @classmethod
+    def validate_secret(cls, value: SecretStr) -> SecretStr:
+        secret = value.get_secret_value()
+        if secret and len(secret.encode()) < 32:
+            raise ValueError("use at least 32 bytes")
+        return value
+
+
+    @model_validator(mode="after")
+    def separate_auth_secrets(self) -> "AuthSettings":
+        if self.jwt_secret.get_secret_value() and self.jwt_secret == self.reset_code_secret:
+            raise ValueError("use different secrets for access tokens and reset codes")
+        return self
+
+
+class SMTPSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="SMTP_", env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8", env_ignore_empty=True, extra="ignore",
+        hide_input_in_errors=True,
+    )
+
+    host: str = ""
+    port: Annotated[int, Field(ge=1, le=65535)] = 587
+    username: str = ""
+    password: SecretStr = SecretStr("")
+    from_email: EmailStr | None = None
+    security: Literal["tls", "starttls"] = "starttls"
+    timeout: PositiveFloat = 10
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
         env_nested_delimiter="__",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     app: AppSettings = Field(default_factory=AppSettings)
     postgres: PostgresSettings = Field(default_factory=PostgresSettings)
+    auth: AuthSettings = Field(default_factory=AuthSettings)
+    smtp: SMTPSettings = Field(default_factory=SMTPSettings)
+    cors_origins: list[str] = Field(default_factory=lambda: [
+        "http://localhost:5173", "http://127.0.0.1:5173",
+    ])
     max_query_length: PositiveInt = 4000
 
     # LLM: любой OpenAI-совместимый /chat/completions, по умолчанию Groq.
@@ -61,6 +131,19 @@ class Settings(BaseSettings):
     # Смысловой отбор: модель плотных векторов и папка их кэша по каталогу.
     embedding_model: str = "BAAI/bge-m3"
     index_dir: Path = BACKEND_DIR / "var" / "index"
+
+    @field_validator("cors_origins")
+    @classmethod
+    def validate_origins(cls, origins: list[str]) -> list[str]:
+        for origin in origins:
+            url = urlsplit(origin)
+            if (
+                url.scheme not in {"http", "https"} or not url.hostname
+                or url.username is not None or url.path or url.query or url.fragment
+                or "*" in origin or "?" in origin or "#" in origin
+            ):
+                raise ValueError("use explicit HTTP(S) origins without a path")
+        return origins
 
     @field_validator("llm_cache_dir", "index_dir")
     @classmethod
