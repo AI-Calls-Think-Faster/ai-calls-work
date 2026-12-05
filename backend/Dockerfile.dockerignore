@@ -1,0 +1,10 @@
+# Пути от корня репозитория — контекста сборки backend/Dockerfile.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/src/**
+!backend/scripts/**
+!backend/log-config.yaml
+!ml/pyproject.toml
+!ml/ivi_ml/**
+**/__pycache__

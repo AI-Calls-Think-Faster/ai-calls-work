@@ -1,8 +1,0 @@
-*
-!pyproject.toml
-!uv.lock
-!src/
-!src/**
-!scripts/
-!scripts/**
-!log-config.yaml

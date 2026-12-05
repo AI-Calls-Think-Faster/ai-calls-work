@@ -1,13 +1,17 @@
 services:
   backend:
     image: ivi-dev-backend:${RELEASE_SHA:?Set RELEASE_SHA}
-    build: ../backend
+    build:
+      # корень репо: бэкенду нужен ML-пакет из ml/
+      context: ..
+      dockerfile: backend/Dockerfile
     environment:
       POSTGRES__HOST: db
       POSTGRES__USER: ${POSTGRES__USER:-ivi}
       POSTGRES__DB: ${POSTGRES__DB:-ivi}
       POSTGRES__PASSWORD: ${POSTGRES__PASSWORD:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ITMAI_API_KEY: ${ITMAI_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
     restart: unless-stopped
     healthcheck:

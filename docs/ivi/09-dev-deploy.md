@@ -100,7 +100,7 @@ SSH-сессию можно закрыть. Проверьте, что служ�
 
 - В **Settings → Environments → dev** разрешите деплой из основной ветки.
   В **Environment secrets** добавьте `POSTGRES__PASSWORD` и при необходимости
-  `GROQ_API_KEY`. В **Environment variables** доступны `POSTGRES__USER` и
+  `GROQ_API_KEY` и `ITMAI_API_KEY` (ключ LLM МАИ: им по умолчанию проверяются условия поиска). В **Environment variables** доступны `POSTGRES__USER` и
   `POSTGRES__DB` (оба по умолчанию `ivi`), `FRONTEND_PORT` (`8080`),
   `VITE_USE_MOCKS` (`true`) и `LLM_BASE_URL` (`https://api.groq.com/openai/v1`).
   Смена переменных и секретов применяется при следующей выкладке соответствующего сервиса.
