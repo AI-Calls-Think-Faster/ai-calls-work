@@ -30,6 +30,19 @@
 
 Малый тест показывает доступность этих полей на выбранных позициях. Полнота по всему каталогу, лимиты мобильных ручек и разрешение организатора на массовую выгрузку требуют отдельной проверки.
 
+## Горизонтальные баннеры
+
+На 05.12.2026 у пяти проверенных тайтлов — «Брат», «Полосатый рейс», «1+1», «Кухня» и «Чернобыль» — нашлись изображения 16:9 в `result.promo_images`. Все пять проверенных URL с CDN Иви вернули `200 image/jpeg`. Верхнеуровневое поле `result.background` в этих ответах было пустым. Фон и промокадры можно получить одним запросом. [Фильм в API](https://api.ivi.ru/mobileapi/videoinfo/v6/?id=33531&app_version=870) · [Сериал в API](https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=9108&app_version=870)
+
+1. Найти позицию по названию в нашем каталоге. Для одноимённых тайтлов сверить год и тип. По `(table, id)` вызвать `GET https://api.ivi.ru/mobileapi/videoinfo/v6/?id={id}&app_version=870` для фильма или `GET https://api.ivi.ru/mobileapi/compilationinfo/v5/?id={id}&app_version=870` для сериала.
+2. Для чистого фона выбрать 16:9 из `result.promo_images` с `content_format` вида `BackgroundImage-*`. Если такой картинки нет, взять широкий `Poster-*-clean`. Для карточки с названием на самой картинке выбрать широкий `Poster-*-title`. Пропорции проверять по `width` и `height`, размер около 1280×720 или 1920×1080 подходит для веба. Использовать `url` из выбранной записи. [Рабочий фон «Брата», 1920×1080](https://thumbs.dfs.ivi.ru/storage0/contents/2/9/1d6b176d9e43edaaa6bf024475ee73.jpg)
+3. Если нужен набор кадров для карусели, взять записи `Shots-*` из того же массива. Для фронтенда предлагаем отдельный необязательный `banner_url` и список промокадров там, где он нужен. Поле `poster` остаётся вертикальным изображением карточки.
+
+| Запасной источник | Вызовы и нужное поле |
+| --- | --- |
+| TMDB, фильмы и сериалы | `GET https://api.themoviedb.org/3/search/movie?query={title}&primary_release_year={year}` или `GET https://api.themoviedb.org/3/search/tv?query={title}`. Из совпавшей карточки взять `backdrop_path` и собрать URL `https://image.tmdb.org/t/p/w1280{backdrop_path}`. Поиск требует токен, проверка CDN из текущего окружения завершилась ошибкой подключения. [Поиск фильмов](https://developer.themoviedb.org/reference/search-movie) · [Поиск сериалов](https://developer.themoviedb.org/reference/search-tv) · [Формат URL изображений](https://developer.themoviedb.org/docs/image-basics) |
+| TVmaze, сериалы | `GET https://api.tvmaze.com/search/shows?q={title}`, затем `GET https://api.tvmaze.com/shows/{id}/images`. Выбрать `type: "background"`, взять `resolutions.original.url`. Для «Чернобыля» проверены четыре фона и ответ `200 image/jpeg` у URL картинки 1280×720. [Документация TVmaze](https://www.tvmaze.com/api#show-images) · [Ответ для «Чернобыля»](https://api.tvmaze.com/shows/30770/images) |
+
 ## Где брать подробный сюжет
 
 | Домен | Что брать и когда |
