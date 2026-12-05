@@ -91,6 +91,7 @@ export function Header({
     <header className="ivi-header">
       <div className="ivi-container ivi-header-inner">
         <div className="ivi-header-left">
+          <img src="/favicon.svg" alt="Иви" width="32" height="32" />
           <button
             type="button"
             className={`ivi-icon-btn ${isSidebarOpen ? 'ivi-icon-btn--active' : ''}`}

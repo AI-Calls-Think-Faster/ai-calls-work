@@ -225,369 +225,373 @@ export function AuthScreen({
       </div>
 
       <main className="auth-card" aria-label={headingTitle}>
-        <h1 className="auth-title">{headingTitle}</h1>
-        <p className="auth-subtitle">
-          {tab === 'forgot'
-            ? 'Укажите email, получите 6-значный код и задайте новый пароль от 15 символов.'
-            : 'Войдите или выберите профиль — история просмотров сохраняется отдельно и исключает уже просмотренные фильмы из подборок.'}
-        </p>
+        <div className="auth-account">
+          <img src="/favicon.svg" alt="Иви" width="40" height="40" />
+          <h1 className="auth-title">{headingTitle}</h1>
+          <p className="auth-subtitle">
+            {tab === 'forgot'
+              ? 'Укажите email, получите 6-значный код и задайте новый пароль от 15 символов.'
+              : 'Войдите или выберите профиль — история просмотров сохраняется отдельно и исключает уже просмотренные фильмы из подборок.'}
+          </p>
 
-        {tab === 'forgot' ? (
-          <button
-            type="button"
-            className="auth-link-btn auth-back-link"
-            onClick={() => switchTab('login')}
-            disabled={submitting}
-          >
-            ← Назад ко входу
-          </button>
-        ) : (
-          <div className="auth-tabs" role="tablist" aria-label="Режим авторизации">
+          {tab === 'forgot' ? (
             <button
               type="button"
-              role="tab"
-              aria-selected={tab === 'login'}
-              className={`auth-tab-btn ${tab === 'login' ? 'auth-tab-btn--active' : ''}`}
+              className="auth-link-btn auth-back-link"
               onClick={() => switchTab('login')}
               disabled={submitting}
             >
-              Вход
+              ← Назад ко входу
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'register'}
-              className={`auth-tab-btn ${tab === 'register' ? 'auth-tab-btn--active' : ''}`}
-              onClick={() => switchTab('register')}
-              disabled={submitting}
-            >
-              Регистрация
-            </button>
-          </div>
-        )}
-
-        {authNotice && (
-          <p className="auth-notice" role="status">
-            {authNotice}
-          </p>
-        )}
-
-        {successMessage && (
-          <p className="auth-success" role="status">
-            {successMessage}
-          </p>
-        )}
-
-        {tab === 'login' && (
-          <form className="auth-form" onSubmit={handleLoginSubmit} noValidate>
-            <div className="auth-field">
-              <label htmlFor="auth-login-input" className="auth-field-label">
-                {env.useMocks ? 'Email или демо-логин' : 'Email'}
-              </label>
-              <input
-                id="auth-login-input"
-                type={env.useMocks ? 'text' : 'email'}
-                className="auth-input"
-                value={login}
-                autoComplete="username"
-                placeholder={
-                  env.useMocks ? 'Например, anna или viewer@example.com' : 'viewer@example.com'
-                }
-                onChange={(e) => {
-                  resetMessages();
-                  setLogin(e.target.value);
-                }}
-              />
+          ) : (
+            <div className="auth-tabs" role="tablist" aria-label="Режим авторизации">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'login'}
+                className={`auth-tab-btn ${tab === 'login' ? 'auth-tab-btn--active' : ''}`}
+                onClick={() => switchTab('login')}
+                disabled={submitting}
+              >
+                Вход
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'register'}
+                className={`auth-tab-btn ${tab === 'register' ? 'auth-tab-btn--active' : ''}`}
+                onClick={() => switchTab('register')}
+                disabled={submitting}
+              >
+                Регистрация
+              </button>
             </div>
+          )}
 
-            <div className="auth-field">
-              <div className="auth-field-row">
-                <label htmlFor="auth-password-input" className="auth-field-label">
-                  Пароль
-                </label>
-                <button
-                  type="button"
-                  className="auth-link-btn"
-                  onClick={() => switchTab('forgot')}
-                  disabled={submitting}
-                >
-                  Забыли пароль?
-                </button>
-              </div>
-              <input
-                id="auth-password-input"
-                type="password"
-                className="auth-input"
-                value={password}
-                autoComplete="current-password"
-                placeholder="Введите пароль"
-                onChange={(e) => {
-                  resetMessages();
-                  setPassword(e.target.value);
-                }}
-              />
-            </div>
+          {authNotice && (
+            <p className="auth-notice" role="status">
+              {authNotice}
+            </p>
+          )}
 
-            {error && (
-              <p className="auth-error" role="alert">
-                {error}
-              </p>
-            )}
+          {successMessage && (
+            <p className="auth-success" role="status">
+              {successMessage}
+            </p>
+          )}
 
-            <button type="submit" className="auth-submit-btn" disabled={submitting}>
-              {submitting ? 'Входим…' : 'Войти'}
-            </button>
-          </form>
-        )}
-
-        {tab === 'register' && (
-          <form className="auth-form" onSubmit={handleRegisterSubmit} noValidate>
-            <div className="auth-field">
-              <label htmlFor="auth-reg-email" className="auth-field-label">
-                Email
-              </label>
-              <input
-                id="auth-reg-email"
-                type="email"
-                className="auth-input"
-                value={login}
-                autoComplete="email"
-                placeholder="viewer@example.com"
-                onChange={(e) => {
-                  resetMessages();
-                  setLogin(e.target.value);
-                }}
-              />
-            </div>
-
-            <div className="auth-field">
-              <label htmlFor="auth-reg-password" className="auth-field-label">
-                Пароль (от 15 до 128 символов)
-              </label>
-              <input
-                id="auth-reg-password"
-                type="password"
-                className="auth-input"
-                value={password}
-                minLength={15}
-                maxLength={128}
-                autoComplete="new-password"
-                placeholder="Минимум 15 символов"
-                onChange={(e) => {
-                  resetMessages();
-                  setPassword(e.target.value);
-                }}
-              />
-            </div>
-
-            <div className="auth-field">
-              <label htmlFor="auth-reg-confirm" className="auth-field-label">
-                Повторите пароль
-              </label>
-              <input
-                id="auth-reg-confirm"
-                type="password"
-                className="auth-input"
-                value={confirmPassword}
-                minLength={15}
-                maxLength={128}
-                autoComplete="new-password"
-                placeholder="Повторите пароль"
-                onChange={(e) => {
-                  resetMessages();
-                  setConfirmPassword(e.target.value);
-                }}
-              />
-            </div>
-
-            {error && (
-              <p className="auth-error" role="alert">
-                {error}
-              </p>
-            )}
-
-            <button type="submit" className="auth-submit-btn" disabled={submitting}>
-              {submitting ? 'Создаём аккаунт…' : 'Зарегистрироваться и войти'}
-            </button>
-          </form>
-        )}
-
-        {tab === 'forgot' && (
-          <form className="auth-form" onSubmit={handleForgotSubmit} noValidate>
-            {forgotStep === 'email' && (
+          {tab === 'login' && (
+            <form className="auth-form" onSubmit={handleLoginSubmit} noValidate>
               <div className="auth-field">
-                <label htmlFor="auth-reset-email" className="auth-field-label">
-                  Email аккаунта
+                <label htmlFor="auth-login-input" className="auth-field-label">
+                  {env.useMocks ? 'Email или демо-логин' : 'Email'}
                 </label>
                 <input
-                  id="auth-reset-email"
+                  id="auth-login-input"
+                  type={env.useMocks ? 'text' : 'email'}
+                  className="auth-input"
+                  value={login}
+                  autoComplete="username"
+                  placeholder={
+                    env.useMocks ? 'Например, anna или viewer@example.com' : 'viewer@example.com'
+                  }
+                  onChange={(e) => {
+                    resetMessages();
+                    setLogin(e.target.value);
+                  }}
+                />
+              </div>
+
+              <div className="auth-field">
+                <div className="auth-field-row">
+                  <label htmlFor="auth-password-input" className="auth-field-label">
+                    Пароль
+                  </label>
+                  <button
+                    type="button"
+                    className="auth-link-btn"
+                    onClick={() => switchTab('forgot')}
+                    disabled={submitting}
+                  >
+                    Забыли пароль?
+                  </button>
+                </div>
+                <input
+                  id="auth-password-input"
+                  type="password"
+                  className="auth-input"
+                  value={password}
+                  autoComplete="current-password"
+                  placeholder="Введите пароль"
+                  onChange={(e) => {
+                    resetMessages();
+                    setPassword(e.target.value);
+                  }}
+                />
+              </div>
+
+              {error && (
+                <p className="auth-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" className="auth-submit-btn" disabled={submitting}>
+                {submitting ? 'Входим…' : 'Войти'}
+              </button>
+            </form>
+          )}
+
+          {tab === 'register' && (
+            <form className="auth-form" onSubmit={handleRegisterSubmit} noValidate>
+              <div className="auth-field">
+                <label htmlFor="auth-reg-email" className="auth-field-label">
+                  Email
+                </label>
+                <input
+                  id="auth-reg-email"
                   type="email"
                   className="auth-input"
-                  value={resetEmail}
+                  value={login}
                   autoComplete="email"
                   placeholder="viewer@example.com"
                   onChange={(e) => {
                     resetMessages();
-                    setResetEmail(e.target.value);
+                    setLogin(e.target.value);
                   }}
                 />
               </div>
-            )}
 
-            {forgotStep === 'code' && (
-              <>
-                <div className="auth-field">
-                  <div className="auth-field-row">
-                    <label htmlFor="auth-reset-code" className="auth-field-label">
-                      Код из письма (6 цифр)
-                    </label>
-                    <button
-                      type="button"
-                      className="auth-link-btn"
-                      onClick={() => void handleResendCode()}
-                      disabled={submitting}
-                    >
-                      Отправить код повторно
-                    </button>
-                  </div>
-                  <input
-                    id="auth-reset-code"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    className="auth-input"
-                    value={resetCode}
-                    placeholder="012345"
-                    onChange={(e) => {
-                      resetMessages();
-                      setResetCode(e.target.value.replace(/\D+/g, '').slice(0, 6));
-                    }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="auth-link-btn auth-back-link"
-                  onClick={() => {
+              <div className="auth-field">
+                <label htmlFor="auth-reg-password" className="auth-field-label">
+                  Пароль (от 15 до 128 символов)
+                </label>
+                <input
+                  id="auth-reg-password"
+                  type="password"
+                  className="auth-input"
+                  value={password}
+                  minLength={15}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  placeholder="Минимум 15 символов"
+                  onChange={(e) => {
                     resetMessages();
-                    setForgotStep('email');
+                    setPassword(e.target.value);
                   }}
-                  disabled={submitting}
-                >
-                  Изменить email ({resetEmail})
-                </button>
-              </>
-            )}
+                />
+              </div>
 
-            {forgotStep === 'password' && (
-              <>
+              <div className="auth-field">
+                <label htmlFor="auth-reg-confirm" className="auth-field-label">
+                  Повторите пароль
+                </label>
+                <input
+                  id="auth-reg-confirm"
+                  type="password"
+                  className="auth-input"
+                  value={confirmPassword}
+                  minLength={15}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  placeholder="Повторите пароль"
+                  onChange={(e) => {
+                    resetMessages();
+                    setConfirmPassword(e.target.value);
+                  }}
+                />
+              </div>
+
+              {error && (
+                <p className="auth-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" className="auth-submit-btn" disabled={submitting}>
+                {submitting ? 'Создаём аккаунт…' : 'Зарегистрироваться и войти'}
+              </button>
+            </form>
+          )}
+
+          {tab === 'forgot' && (
+            <form className="auth-form" onSubmit={handleForgotSubmit} noValidate>
+              {forgotStep === 'email' && (
                 <div className="auth-field">
-                  <label htmlFor="auth-reset-new-password" className="auth-field-label">
-                    Новый пароль (от 15 до 128 символов)
+                  <label htmlFor="auth-reset-email" className="auth-field-label">
+                    Email аккаунта
                   </label>
                   <input
-                    id="auth-reset-new-password"
-                    type="password"
+                    id="auth-reset-email"
+                    type="email"
                     className="auth-input"
-                    value={newPassword}
-                    minLength={15}
-                    maxLength={128}
-                    autoComplete="new-password"
-                    placeholder="Минимум 15 символов"
+                    value={resetEmail}
+                    autoComplete="email"
+                    placeholder="viewer@example.com"
                     onChange={(e) => {
                       resetMessages();
-                      setNewPassword(e.target.value);
+                      setResetEmail(e.target.value);
                     }}
                   />
                 </div>
-                <div className="auth-field">
-                  <label htmlFor="auth-reset-confirm-password" className="auth-field-label">
-                    Повторите новый пароль
-                  </label>
-                  <input
-                    id="auth-reset-confirm-password"
-                    type="password"
-                    className="auth-input"
-                    value={confirmNewPassword}
-                    minLength={15}
-                    maxLength={128}
-                    autoComplete="new-password"
-                    placeholder="Повторите новый пароль"
-                    onChange={(e) => {
-                      resetMessages();
-                      setConfirmNewPassword(e.target.value);
-                    }}
-                  />
-                </div>
-              </>
-            )}
+              )}
 
-            {error && (
-              <p className="auth-error" role="alert">
-                {error}
-              </p>
-            )}
-
-            <button type="submit" className="auth-submit-btn" disabled={submitting}>
-              {submitting
-                ? 'Выполняем…'
-                : forgotStep === 'email'
-                  ? 'Отправить код'
-                  : forgotStep === 'code'
-                    ? 'Проверить код'
-                    : 'Сохранить новый пароль'}
-            </button>
-          </form>
-        )}
-
-        {profiles.length > 0 && (
-          <>
-            <div className="auth-divider">
-              <span>или быстрый вход</span>
-            </div>
-
-            <div className="auth-profiles-grid">
-              {profiles.map((profile) => {
-                const count = profileCounts[profile.id] ?? 0;
-                return (
+              {forgotStep === 'code' && (
+                <>
+                  <div className="auth-field">
+                    <div className="auth-field-row">
+                      <label htmlFor="auth-reset-code" className="auth-field-label">
+                        Код из письма (6 цифр)
+                      </label>
+                      <button
+                        type="button"
+                        className="auth-link-btn"
+                        onClick={() => void handleResendCode()}
+                        disabled={submitting}
+                      >
+                        Отправить код повторно
+                      </button>
+                    </div>
+                    <input
+                      id="auth-reset-code"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      className="auth-input"
+                      value={resetCode}
+                      placeholder="012345"
+                      onChange={(e) => {
+                        resetMessages();
+                        setResetCode(e.target.value.replace(/\D+/g, '').slice(0, 6));
+                      }}
+                    />
+                  </div>
                   <button
-                    key={profile.id}
                     type="button"
-                    className="auth-profile-card"
+                    className="auth-link-btn auth-back-link"
+                    onClick={() => {
+                      resetMessages();
+                      setForgotStep('email');
+                    }}
                     disabled={submitting}
-                    onClick={() => void handleSelectDemo(profile.id)}
                   >
-                    <span
-                      className="auth-profile-avatar"
-                      style={{ background: profile.accent }}
-                      aria-hidden="true"
-                    >
-                      {profile.initial}
-                    </span>
-
-                    <span className="auth-profile-meta">
-                      <span className="auth-profile-name">{profile.name}</span>
-                      <span className="auth-profile-sub">
-                        В истории просмотров: {count}
-                      </span>
-                    </span>
-
-                    <ChevronRightIcon className="auth-profile-arrow" />
+                    Изменить email ({resetEmail})
                   </button>
-                );
-              })}
-            </div>
-          </>
-        )}
+                </>
+              )}
 
-        <button
-          type="button"
-          className="auth-guest-btn"
-          disabled={submitting}
-          onClick={onContinueGuest}
-        >
-          <UserIcon />
-          <span>Продолжить без входа</span>
-        </button>
+              {forgotStep === 'password' && (
+                <>
+                  <div className="auth-field">
+                    <label htmlFor="auth-reset-new-password" className="auth-field-label">
+                      Новый пароль (от 15 до 128 символов)
+                    </label>
+                    <input
+                      id="auth-reset-new-password"
+                      type="password"
+                      className="auth-input"
+                      value={newPassword}
+                      minLength={15}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      placeholder="Минимум 15 символов"
+                      onChange={(e) => {
+                        resetMessages();
+                        setNewPassword(e.target.value);
+                      }}
+                    />
+                  </div>
+                  <div className="auth-field">
+                    <label htmlFor="auth-reset-confirm-password" className="auth-field-label">
+                      Повторите новый пароль
+                    </label>
+                    <input
+                      id="auth-reset-confirm-password"
+                      type="password"
+                      className="auth-input"
+                      value={confirmNewPassword}
+                      minLength={15}
+                      maxLength={128}
+                      autoComplete="new-password"
+                      placeholder="Повторите новый пароль"
+                      onChange={(e) => {
+                        resetMessages();
+                        setConfirmNewPassword(e.target.value);
+                      }}
+                    />
+                  </div>
+                </>
+              )}
+
+              {error && (
+                <p className="auth-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" className="auth-submit-btn" disabled={submitting}>
+                {submitting
+                  ? 'Выполняем…'
+                  : forgotStep === 'email'
+                    ? 'Отправить код'
+                    : forgotStep === 'code'
+                      ? 'Проверить код'
+                      : 'Сохранить новый пароль'}
+              </button>
+            </form>
+          )}
+        </div>
+        <div className="auth-alternatives">
+          {profiles.length > 0 && (
+            <>
+              <div className="auth-divider">
+                <span>Быстрый вход</span>
+              </div>
+
+              <div className="auth-profiles-grid">
+                {profiles.map((profile) => {
+                  const count = profileCounts[profile.id] ?? 0;
+                  return (
+                    <button
+                      key={profile.id}
+                      type="button"
+                      className="auth-profile-card"
+                      disabled={submitting}
+                      onClick={() => void handleSelectDemo(profile.id)}
+                    >
+                      <span
+                        className="auth-profile-avatar"
+                        style={{ background: profile.accent }}
+                        aria-hidden="true"
+                      >
+                        {profile.initial}
+                      </span>
+
+                      <span className="auth-profile-meta">
+                        <span className="auth-profile-name">{profile.name}</span>
+                        <span className="auth-profile-sub">
+                          В истории просмотров: {count}
+                        </span>
+                      </span>
+
+                      <ChevronRightIcon className="auth-profile-arrow" />
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          <button
+            type="button"
+            className="auth-guest-btn"
+            disabled={submitting}
+            onClick={onContinueGuest}
+          >
+            <UserIcon />
+            <span>Продолжить без входа</span>
+          </button>
+        </div>
       </main>
     </div>
   );

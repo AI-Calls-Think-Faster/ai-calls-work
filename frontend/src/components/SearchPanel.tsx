@@ -1,3 +1,4 @@
+import { EXAMPLE_QUERIES } from '../config/exampleQueries';
 import {
   useEffect,
   useRef,
@@ -41,6 +42,7 @@ function fileExtLabel(name: string): string {
 interface SearchPanelProps {
   inputRef: RefObject<HTMLInputElement>;
   greeting: string;
+  initial: boolean;
   query: string;
   file: File | null;
   linkUrl: string | null;
@@ -55,6 +57,7 @@ interface SearchPanelProps {
 export function SearchPanel({
   inputRef,
   greeting,
+  initial,
   query,
   file,
   linkUrl,
@@ -184,7 +187,7 @@ export function SearchPanel({
   const errorText = localError || validationError;
 
   return (
-    <section className="ivi-container search-section" aria-label="Поиск фильмов и сериалов">
+    <section className={`ivi-container search-section${initial ? ' search-section--initial' : ''}`} aria-label="Поиск фильмов и сериалов">
       <div className="search-title-row">
         <h1 className="search-h1">{greeting}</h1>
       </div>
@@ -300,6 +303,18 @@ export function SearchPanel({
           </div>
         )}
 
+        {initial && !file && !query && !linkUrl && !isLoading && !recorder.recording && (
+          <div className="search-examples" role="group" aria-label="Примеры запросов">
+            {EXAMPLE_QUERIES.slice(0, 3).map((example) => (
+              <button type="button" key={example.id} onClick={() => {
+                onQueryChange(example.query);
+                inputRef.current?.focus();
+              }}>
+                {example.label}
+              </button>
+            ))}
+          </div>
+        )}
         {errorText && (
           <p className="search-helper-error" role="alert">
             {errorText}

@@ -1,7 +1,12 @@
 .poster-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: clamp(72px, 18%, 104px) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-control);
+  background: var(--bg-surface);
   animation: ivi-fade-up 0.25s ease;
 }
 
@@ -44,33 +49,9 @@
   line-height: 1.35;
 }
 
-.poster-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 2px;
-}
-
-.poster-card-why-btn {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-control);
-  color: var(--text-primary);
-  border-radius: var(--radius-pill);
-  padding: 5px 11px;
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.poster-card-why-btn:hover {
-  background: var(--bg-surface-elevated);
-  border-color: var(--border-subtle);
-}
-
 .poster-card-ext {
+  align-self: flex-start;
+  padding: 5px 0;
   color: var(--text-secondary);
   font-size: 12px;
   text-decoration: none;
@@ -83,6 +64,4 @@
   color: var(--text-primary);
 }
 
-.poster-card-why-drawer {
-  margin-top: 4px;
-}
+.poster-card > .why-fits { grid-column: 1 / -1; }

@@ -514,7 +514,7 @@ export function InputPipeline({
         />
       )}
 
-      <aside
+      <aside inert={!isOpen}
         className={`pipeline-sidebar ${isOpen ? 'pipeline-sidebar--open' : 'pipeline-sidebar--collapsed'}`}
         aria-label="Ход поиска"
       >

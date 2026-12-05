@@ -5,7 +5,7 @@ import { Clarification } from './components/Clarification';
 import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
 import { Header } from './components/Header';
-import { AlertIcon, ChevronRightIcon } from './components/Icons';
+import { AlertIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
 import { PosterCard } from './components/PosterCard';
 import { SearchPanel } from './components/SearchPanel';
@@ -28,10 +28,8 @@ export default function App() {
   const [file, setFile] = useState<File | null>(null);
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string>(() => pickNextGreeting());
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isPipelineOpen, setIsPipelineOpen] = useState(
-    () => typeof window === 'undefined' || window.innerWidth > 1120,
-  );
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth > 960);
+  const [isPipelineOpen, setIsPipelineOpen] = useState(false);
   const [isWatchHistoryOpen, setIsWatchHistoryOpen] = useState(false);
 
   const { theme, toggleTheme } = useTheme();
@@ -182,8 +180,7 @@ export default function App() {
   const hasPipeline = Boolean(loadingModality || data);
 
   const activeItems = data?.items ?? [];
-  const topItems = activeItems.slice(0, 3);
-  const moreItems = activeItems.slice(3);
+  const [bestMatch, ...moreItems] = activeItems;
   const unverifiedItems = data?.unverified_items ?? [];
   const showEmpty =
     search.status === 'success' &&
@@ -234,7 +231,8 @@ export default function App() {
         <main className="app-main">
           <SearchPanel
             inputRef={inputRef}
-            greeting={greeting}
+            greeting={search.status === 'idle' ? greeting : 'Поиск по каталогу'}
+            initial={search.status === 'idle'}
             query={query}
             file={file}
             linkUrl={linkUrl}
@@ -278,38 +276,18 @@ export default function App() {
 
               {showEmpty && <EmptyState emptyReason={data.empty_reason} />}
 
-              {activeItems.length > 0 && (
+              {bestMatch && (
                 <section className="ivi-container results-section" aria-label="Результаты поиска">
                   <div className="ivi-section-heading">
-                    <h2 className="ivi-section-title">
-                      <span>Лучшие совпадения</span>
-                      <ChevronRightIcon
-                        width={20}
-                        height={20}
-                        className="ivi-section-chevron"
-                      />
-                    </h2>
-                    <span className="ivi-section-count">
-                      {activeItems.length} в выдаче
-                    </span>
+                    <h2 className="ivi-section-title">Лучшее совпадение</h2>
                   </div>
-
-                  <div className="top3-grid">
-                    {topItems.map((item) => (
-                      <TopCard key={itemKey(item)} item={item} />
-                    ))}
-                  </div>
+                  <TopCard key={itemKey(bestMatch)} item={bestMatch} />
 
                   {moreItems.length > 0 && (
                     <>
                       <div className="ivi-section-heading">
                         <h2 className="ivi-section-title">
                           <span>Ещё по запросу</span>
-                          <ChevronRightIcon
-                            width={20}
-                            height={20}
-                            className="ivi-section-chevron"
-                          />
                         </h2>
                         <span className="ivi-section-count">{moreItems.length}</span>
                       </div>

@@ -1,49 +1,21 @@
-.skeleton-block {
+.skeleton-result-title {
+  width: 12rem;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  margin: 10px 0 18px;
+}
+
+.skeleton-best-match {
+  height: clamp(230px, 28vw, 340px);
+  border-radius: var(--radius-xl);
   margin-bottom: 24px;
 }
 
-.skeleton-interp {
-  height: 92px;
-  border-radius: var(--radius-lg);
-  margin-bottom: 22px;
-}
-
-.skeleton-top-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 34px;
-}
-
-.skeleton-top-card {
-  height: 280px;
-  border-radius: var(--radius-xl);
-}
-
-.skeleton-poster-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 18px;
-}
-
-.skeleton-poster-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.skeleton-poster-box {
-  aspect-ratio: 2 / 3;
+.skeleton-match {
+  height: 140px;
   border-radius: var(--radius-lg);
 }
 
-.skeleton-line {
-  height: 14px;
-  border-radius: 6px;
-}
-
-@media (max-width: 1020px) {
-  .skeleton-top-grid {
-    grid-template-columns: 1fr;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer { animation: none; }
 }

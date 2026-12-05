@@ -4,20 +4,28 @@
   gap: 8px;
 }
 
-.why-fits-heading {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-secondary);
+.why-fits-summary {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
-.why-fits-summary {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-  line-height: 1.45;
+.why-fits-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--accent-ink);
+  font-weight: 650;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
 }
+
+.why-fits-details summary::-webkit-details-marker { display: none; }
+.why-fits-details[open] > summary svg { transform: rotate(180deg); }
+.why-fits-details > summary:hover { color: var(--text-primary); }
 
 .why-fits-list {
   list-style: none;

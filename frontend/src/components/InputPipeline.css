@@ -24,6 +24,7 @@
 }
 
 .pipeline-sidebar-header {
+  background: var(--grad-panel);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -98,7 +99,7 @@
 .pipeline-sidebar-body {
   flex: 1;
   overflow-y: auto;
-  padding: 4px 16px 20px;
+  padding: 8px 16px 24px;
 }
 
 .pipeline-steps {
@@ -109,26 +110,14 @@
 }
 
 .pipeline-step {
-  background: transparent;
-  border: none;
-  border-top: 1px solid var(--border-control);
-  border-radius: 0;
-  padding: 10px 0;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  padding: 12px 14px;
+  margin-bottom: 8px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.pipeline-step:first-child {
-  border-top: none;
-}
-
-.pipeline-step--green {
-  border-top-color: var(--badge-green);
-}
-
-.pipeline-step--warn {
-  border-top-color: var(--status-amber);
+  gap: 5px;
 }
 
 .pipeline-step-title {

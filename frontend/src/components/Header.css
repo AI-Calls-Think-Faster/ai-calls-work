@@ -2,7 +2,8 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--bg-primary);
+  background: color-mix(in srgb, var(--bg-primary) 93%, transparent);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-control);
 }
 

@@ -4,7 +4,7 @@ import { useIviMedia } from '../hooks/useIviMedia';
 import { formatRating } from '../utils/format';
 import { itemKey } from '../utils/keys';
 import { formatYears } from '../utils/years';
-import { AlertIcon, ChevronRightIcon } from './Icons';
+import { AlertIcon } from './Icons';
 import { Poster } from './Poster';
 import { WhyFits } from './WhyFits';
 import './UnverifiedSection.css';
@@ -37,7 +37,7 @@ function UnverifiedCard({ item }: { item: UnverifiedItem }) {
           <p className="unverified-meta">{metaParts.join(' · ')}</p>
 
           <div className="unverified-missing-box">
-            <div className="unverified-missing-label">Чего не хватило</div>
+            <div className="unverified-missing-label">Не удалось подтвердить</div>
             <ul className="unverified-missing-list">
               {enrichedItem.missing.map((gap, idx) => (
                 <li key={`${idx}-${gap.slice(0, 12)}`}>{gap}</li>
@@ -47,7 +47,7 @@ function UnverifiedCard({ item }: { item: UnverifiedItem }) {
         </div>
       </div>
 
-      <WhyFits reasons={enrichedItem.reasons} heading="Что подтверждено" />
+      <WhyFits reasons={enrichedItem.reasons} heading="Условия и источники" />
     </article>
   );
 }
@@ -69,8 +69,7 @@ export function UnverifiedSection({
         <div className="unverified-banner" role="status">
           <AlertIcon />
           <span>
-            Полностью подтверждённых вариантов по всем обязательным условиям нет. Ниже показаны
-            близкие кандидаты с явным указанием пробела.
+            В каталоге не нашлось вариантов, для которых подтверждены все условия.
           </span>
         </div>
       )}
@@ -78,7 +77,6 @@ export function UnverifiedSection({
       <div className="ivi-section-heading">
         <h2 className="ivi-section-title">
           <span>Частично подтверждённые варианты</span>
-          <ChevronRightIcon width={20} height={20} className="ivi-section-chevron" />
         </h2>
         <span className="ivi-section-count">{items.length}</span>
       </div>

@@ -12,7 +12,7 @@
 .wh-modal {
   width: 100%;
   max-width: 780px;
-  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
@@ -24,6 +24,7 @@
 }
 
 .wh-head {
+  background: var(--grad-panel);
   padding: 20px 24px 16px;
   border-bottom: 1px solid var(--border-control);
   display: flex;
@@ -270,30 +271,24 @@
 
 .wh-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 16px;
 }
 
 .wh-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: start;
+  background: var(--bg-surface-secondary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  padding: 12px;
 }
 
-.wh-card-poster {
-  width: 100%;
-}
-
-.wh-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-}
+.wh-card-poster { grid-row: span 2; }
+.wh-card-body { min-width: 0; overflow-wrap: anywhere; }
+.wh-card .wh-remove-btn { justify-self: start; }
 
 .wh-card-title {
   font-family: var(--font-display);
@@ -342,6 +337,6 @@
   }
 
   .wh-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 }
