@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated, cast
 
@@ -5,7 +6,9 @@ from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.core.config import Settings
+from src.db import repository_connection
 from src.web.auth_errors import AuthError, AuthFailure
+from src.web.repositories.catalog import CatalogRepository, PostgresCatalogRepository
 from src.web.repositories.contracts import User
 from src.web.repositories.history import HistoryRepository
 from src.web.services.auth import AuthService
@@ -55,6 +58,14 @@ async def get_current_user(
 
 def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def get_catalog_repository(settings: SettingsDependency) -> Iterator[CatalogRepository]:
+    with repository_connection(settings.postgres) as conn:
+        yield PostgresCatalogRepository(conn)
+
+
+CatalogStore = Annotated[CatalogRepository, Depends(get_catalog_repository)]
 
 
 def get_history_repository(request: Request) -> HistoryRepository:

@@ -3,7 +3,10 @@ import argparse
 from pathlib import Path
 
 from src.db import connect
-from src.db.enrichment import Document, Fact, RawRecord, read_records, store_document, store_fact, store_raw
+from src.db.enrichment import Document, Fact, RawRecord, read_records
+from src.web.repositories.documents import PostgresDocumentRepository
+from src.web.repositories.facts import PostgresFactRepository
+from src.web.repositories.raw_records import PostgresRawRecordRepository
 
 
 def main() -> None:
@@ -16,14 +19,17 @@ def main() -> None:
         parser.error("Укажите хотя бы один файл")
     with connect() as conn:
         if args.ivi:
+            snapshots = PostgresRawRecordRepository(conn)
             for row in read_records(args.ivi, RawRecord):
-                store_raw(conn, row, "ivi")
+                snapshots.save(row, "ivi")
         if args.documents:
+            documents = PostgresDocumentRepository(conn)
             for doc in read_records(args.documents, Document):
-                store_document(conn, doc)
+                documents.save(doc)
         if args.facts:
+            facts = PostgresFactRepository(conn)
             for fact in read_records(args.facts, Fact):
-                store_fact(conn, fact)
+                facts.save(fact)
 
 
 if __name__ == "__main__":

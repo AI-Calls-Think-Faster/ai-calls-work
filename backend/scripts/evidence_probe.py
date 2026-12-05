@@ -31,7 +31,7 @@ from ivi_ml.vocab import load_vocab  # noqa: E402
 from src.core.config import get_settings  # noqa: E402
 from src.db import connect  # noqa: E402
 from src.services.ml import build_llm  # noqa: E402
-from src.web.repositories.catalog import fetch_catalog  # noqa: E402
+from src.web.repositories.catalog import PostgresCatalogRepository  # noqa: E402
 
 DEFAULT_DATA = Path(__file__).resolve().parents[2] / "docs" / "ivi" / "research" / "2026-12-05-evidence.json"
 DECISION_OF = {"confirmed": "yes", "rejected": "no", "unverified": "unknown"}
@@ -59,7 +59,7 @@ async def main() -> None:
     data = json.loads(args.data.read_text(encoding="utf-8"))
     queries = {q["id"]: q for q in data["queries"]}
     with connect() as conn:
-        catalog = {it.key: it for it in load_catalog(fetch_catalog(conn), load_vocab())}
+        catalog = {it.key: it for it in load_catalog(PostgresCatalogRepository(conn).fetch_all(), load_vocab())}
 
     only = set(args.only.split(",")) if args.only else None
     rows, confusion, missing_keys = [], Counter(), []

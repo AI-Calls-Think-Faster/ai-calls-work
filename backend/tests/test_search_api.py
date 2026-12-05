@@ -6,7 +6,8 @@ from ivi_ml.query_parser import ParseResult, QueryParser
 from src.services.demo_profiles import seed_demo_profiles
 from src.web.app import create_app
 from src.web.lifespans import lifespan_app
-from src.web.repositories.catalog import CatalogRow, replace_catalog
+from src.web.repositories.catalog import CatalogRow, PostgresCatalogRepository
+from src.web.repositories.demo_profiles import PostgresDemoProfileRepository
 from src.web.routers.demo import demo_router
 from src.web.routers.history import history_router
 from src.web.routers.search import search_router
@@ -31,8 +32,9 @@ async def unavailable_provider(self, *args, **kwargs):
 def test_catalog_search_and_history(settings, database, monkeypatch):
     rows = [CatalogRow(table, 42, title, "Описание", [2011], [], [], 12, ["Италия", "Франция"], 8.0, None)
             for table, title in [("movie", "А"), ("compilation", "Б")]]
-    replace_catalog(database, rows, source_name="test", source_sha256="v1")
-    seed_demo_profiles(database)
+    catalog = PostgresCatalogRepository(database)
+    catalog.replace(rows, source_name="test", source_sha256="v1")
+    seed_demo_profiles(PostgresDemoProfileRepository(database))
     settings.demo_profiles_enabled = True
     settings.search_dense = False
     monkeypatch.setattr(QueryParser, "parse", parse_fixture)
@@ -51,7 +53,7 @@ def test_catalog_search_and_history(settings, database, monkeypatch):
         assert client.put(path + "/movie/999", headers=anna).status_code == 404
         for _ in range(2):
             assert client.put(path + "/movie/42", headers=anna).status_code == 204
-        replace_catalog(database, rows, source_name="test", source_sha256="v2")
+        catalog.replace(rows, source_name="test", source_sha256="v2")
         assert len(client.get(path, headers=anna).json()["items"]) == 1
         assert client.get(path, headers=maxim).json()["items"] == []
         result = search(anna)
