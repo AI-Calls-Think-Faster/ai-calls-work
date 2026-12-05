@@ -39,37 +39,34 @@
   flex-shrink: 0;
 }
 
-.results-section {
-  margin-top: 10px;
+.reel-detail {
+  margin-top: -6px;
+  margin-bottom: 40px;
 }
 
-.top3-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 34px;
+/* Карточка выбранного кадра: на широком экране баннер и объяснение рядом. */
+.reel-detail .top-card,
+.reel-detail .unverified-card {
+  animation: ivi-fade-up 0.3s ease;
 }
 
-.top3-grid--count-1 {
-  grid-template-columns: minmax(0, 620px);
-  justify-content: center;
-}
+@media (min-width: 900px) {
+  .reel-detail .top-card,
+  .reel-detail .unverified-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
 
-.top3-grid--count-2 {
-  grid-template-columns: repeat(2, minmax(0, 520px));
-  justify-content: center;
-}
+  .reel-detail .top-card-banner-wrap .banner-frame,
+  .reel-detail .unverified-banner-wrap .banner-frame {
+    height: 100%;
+    min-height: 320px;
+    aspect-ratio: auto;
+  }
 
-.more-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 18px;
-}
-
-@media (max-width: 1120px) {
-  .top3-grid,
-  .top3-grid--count-1,
-  .top3-grid--count-2 {
-    grid-template-columns: 1fr;
+  .reel-detail .top-card-body,
+  .reel-detail .unverified-body {
+    padding: 20px 24px 24px;
   }
 }

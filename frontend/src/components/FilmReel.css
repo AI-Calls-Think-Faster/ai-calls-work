@@ -4,6 +4,8 @@
   --film: #0e0e12;
   --film-edge: #18181e;
   --spool-size: clamp(64px, 15vw, 172px); /* на узком экране бобины не съедают плёнку */
+  /* Отступ выдачи от края окна: конец ленты выходит из-под бобины (то же считает JS). */
+  --reel-pad: calc(var(--spool-size) * 0.42 + 10px);
   margin-top: 18px;
   margin-bottom: 32px;
 }
@@ -294,11 +296,8 @@
   width: var(--spool-size);
   height: var(--spool-size);
   filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
-  animation: film-reel-spin 4s linear infinite;
-}
-
-.film-reel-spool--takeup {
-  animation-duration: 3.2s;
+  /* Вращение задаёт цикл ленты: бобины тормозят и встают вместе с плёнкой. */
+  will-change: transform;
 }
 
 .film-reel-spool-film {
@@ -330,13 +329,123 @@
   text-align: center;
 }
 
-/* Финал: плёнка тормозит, бобины тоже. */
-.film-reel--finale .film-reel-spool {
-  animation-duration: 12s;
+/* Плёнка доматывается: лишние копии набора гаснут, остаётся одна — она и станет выдачей. */
+.film-reel--settling .film-reel-set:not(.film-reel-set--main) .film-reel-frame {
+  opacity: 0;
+  transition: opacity 0.7s ease;
 }
 
-.film-reel--finale .film-reel-dot {
-  display: none;
+/* --- Лента встала: выдача --- */
+.film-reel--settled .film-reel-window {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a44 transparent;
+}
+
+/* Одна копия по центру; шире окна — прокрутка, конец не прячется под бобину. */
+.film-reel--settled .film-reel-track {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 100%;
+  justify-content: center;
+  padding-inline: var(--reel-pad);
+  background:
+    linear-gradient(180deg, var(--film-edge) 0 22px, var(--film) 22px calc(100% - 22px), var(--film-edge) calc(100% - 22px));
+}
+
+/* Перфорация на всю ширину, в фазе с перфорацией кадров (шаг 28 px, кадр кратен шагу). */
+.film-reel--settled .film-reel-track::before,
+.film-reel--settled .film-reel-track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: var(--bg-primary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Crect x='8' y='0' width='12' height='10' rx='2.5'/%3E%3C/svg%3E") repeat-x calc(50% + 14px - var(--frame-w) * var(--frame-n, 0) / 2) 0 / 28px 10px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='10'%3E%3Crect x='8' y='0' width='12' height='10' rx='2.5'/%3E%3C/svg%3E") repeat-x calc(50% + 14px - var(--frame-w) * var(--frame-n, 0) / 2) 0 / 28px 10px;
+  pointer-events: none;
+}
+
+.film-reel--settled .film-reel-track::before { top: 6px; }
+.film-reel--settled .film-reel-track::after { bottom: 6px; }
+
+/* Кадр выдачи — кнопка: открывает карточку с объяснением. */
+button.film-reel-frame {
+  display: block;
+  margin: 0;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.film-reel-frame--interactive .film-reel-frame-inner {
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.film-reel-frame--interactive:hover .film-reel-frame-inner {
+  transform: translateY(-3px);
+}
+
+.film-reel-frame--interactive:focus-visible {
+  outline: none;
+}
+
+.film-reel-frame--interactive:focus-visible .film-reel-picture {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Пока что-то выбрано, остальные кадры чуть приглушены. */
+.film-reel--settled:has(.film-reel-frame--selected) .film-reel-frame--interactive:not(.film-reel-frame--selected) .film-reel-picture {
+  filter: brightness(0.62) saturate(0.8);
+}
+
+.film-reel--settled .film-reel-picture {
+  transition: box-shadow 0.35s ease, filter 0.25s ease;
+}
+
+.film-reel-frame--selected .film-reel-frame-inner {
+  transform: translateY(-4px);
+}
+
+/* Выбранный кадр отмечен светлой планкой на краю плёнки. */
+.film-reel-frame--selected::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: -7px;
+  z-index: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: #fff;
+  animation: ivi-fade-up 0.25s ease;
+}
+
+.film-reel-frame--selected .film-reel-name {
+  color: #fff;
+}
+
+/* Ранг совпавшего кадра — в углу постера. */
+.film-reel-rank {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
 }
 
 /* --- Анимации --- */
@@ -414,7 +523,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .film-reel-spool,
   .film-reel-dot,
   .film-reel-leader-sweep,
   .film-reel-frame--checking .film-reel-picture::after,

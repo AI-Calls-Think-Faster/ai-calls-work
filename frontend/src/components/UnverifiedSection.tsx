@@ -2,19 +2,14 @@ import type { UnverifiedItem } from '../api/types';
 import { CONTENT_TYPE_BADGE } from '../config/labels';
 import { useIviMedia } from '../hooks/useIviMedia';
 import { formatAge, formatRating } from '../utils/format';
-import { itemKey } from '../utils/keys';
 import { formatYears } from '../utils/years';
 import { Banner } from './Banner';
-import { AlertIcon, ChevronRightIcon, ExternalLinkIcon } from './Icons';
+import { AlertIcon, ExternalLinkIcon } from './Icons';
 import { WhyFits } from './WhyFits';
 import './UnverifiedSection.css';
 
-interface UnverifiedSectionProps {
-  items: UnverifiedItem[];
-  noConfirmedItems: boolean;
-}
-
-function UnverifiedCard({ item }: { item: UnverifiedItem }) {
+/** Карточка частичного совпадения: что подтверждено и чего не хватает. */
+export function UnverifiedCard({ item }: { item: UnverifiedItem }) {
   const { item: enrichedItem } = useIviMedia(item, 'banner');
 
   const ratingText = formatRating(enrichedItem.ivi_rating);
@@ -91,48 +86,15 @@ function UnverifiedCard({ item }: { item: UnverifiedItem }) {
   );
 }
 
-export function UnverifiedSection({
-  items,
-  noConfirmedItems,
-}: UnverifiedSectionProps) {
-  if (items.length === 0) {
-    return null;
-  }
-
-  const gridCountClass =
-    items.length === 1
-      ? 'unverified-grid--count-1'
-      : items.length === 2
-        ? 'unverified-grid--count-2'
-        : '';
-
+/** Плашка над выдачей, когда полных совпадений нет — только частичные. */
+export function NoConfirmedNotice() {
   return (
-    <section
-      className="ivi-container unverified-section"
-      aria-label="Частично подтверждённые варианты"
-    >
-      {noConfirmedItems && (
-        <div className="unverified-banner" role="status">
-          <AlertIcon />
-          <span>
-            Полностью подтверждённых вариантов по всем обязательным условиям нет. Ниже показаны
-            близкие кандидаты с явным указанием пробела.
-          </span>
-        </div>
-      )}
-
-      <div className="ivi-section-heading">
-        <h2 className="ivi-section-title">
-          <span>Частично подтверждённые варианты</span>
-          <ChevronRightIcon width={20} height={20} className="ivi-section-chevron" />
-        </h2>
-      </div>
-
-      <div className={`unverified-grid ${gridCountClass}`.trim()}>
-        {items.map((item) => (
-          <UnverifiedCard key={itemKey(item)} item={item} />
-        ))}
-      </div>
-    </section>
+    <div className="unverified-banner" role="status">
+      <AlertIcon />
+      <span>
+        Полностью подтверждённых вариантов по всем обязательным условиям нет. На ленте — близкие
+        кандидаты, в карточке видно, чего им не хватает.
+      </span>
+    </div>
   );
 }

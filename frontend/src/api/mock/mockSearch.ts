@@ -1689,7 +1689,11 @@ export async function mockSearch(
     ? null
     : withMockModels(resolveMockScenario(input, q));
 
-  if (onStage && response) {
+  // «из кэша» — ответ приходит раньше любого этапа, как у разбора из кэша на стенде:
+  // лента ещё на ракорде, а выдача уже есть.
+  if (/из кэша/.test(q)) {
+    await delayWithAbort(150, signal);
+  } else if (onStage && response) {
     await emitMockStages(response, latency, signal, onStage);
   } else {
     await delayWithAbort(latency, signal);
