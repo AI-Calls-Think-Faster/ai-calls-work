@@ -59,6 +59,9 @@ def test_progress_candidates_become_catalog_cards():
     [card] = stages["retrieval"]["candidates"]
     assert card == {"table": "movie", "id": 42, "title": "Фильм", "content_type": "film", "years": [2011],
                     "poster": None, "ivi_rating": 7.0, "age_restriction": None}
+    # У `check` candidates — число кандидатов на проверке: проходит как есть.
+    search._with_cards(lambda stage, data: stages.__setitem__(stage, data))("check", {"candidates": 3})
+    assert stages["check"] == {"candidates": 3}
 
 
 def test_preview_parser_only_when_faster_chain_has_keys():

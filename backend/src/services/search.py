@@ -77,7 +77,8 @@ class TextSearch:
             return None
 
         def emit(stage: str, data: dict) -> None:
-            if "candidates" in data:
+            # У `check` поле `candidates` — число кандидатов на проверке, его не трогаем.
+            if isinstance(data.get("candidates"), list):
                 data = data | {"candidates": [self._candidate(c) for c in data["candidates"]]}
             progress(stage, data)
         return emit
