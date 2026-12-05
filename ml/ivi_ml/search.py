@@ -4,10 +4,14 @@
 причины и трасса (`SearchOutcome`). Карточки тайтлов, `request_id` и шаги разбора медиа
 добавляет бэкенд — ML отдаёт тайтлы ключом (table, id).
 
-Проверки условий фактами (Evidence Checker) здесь ещё нет. Поэтому статус `confirmed` —
-только у условий, которые выполнены полем каталога (жанр, страна, годы…), а смысловые
-условия — `interpreted`: тайтл найден по близости описания, цитата — ближайшее предложение
-синопсиса. Честная пустая выдача на смысловых запросах появится вместе с проверкой.
+Статусы условий:
+- поле каталога (жанр, страна, годы…) — `confirmed` всегда, это фильтр отбора;
+- смысловое условие с проверкой (`checker`, `ivi_ml/evidence.py`) — `confirmed`, только если
+  LLM нашла в карточке дословную цитату. Тайтл с `no` отбрасывается, с `unknown` уходит в
+  `unverified_items`. Отсюда честная пустая выдача на смысловых запросах;
+- без проверки (нет `checker` или все модели отказали) — `interpreted`: тайтл найден по
+  близости описания, цитата — ближайшее предложение синопсиса.
+Пожелания («для вечера с друзьями») не проверяются никогда: они влияют только на порядок.
 """
 from __future__ import annotations
 
@@ -19,6 +23,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from ivi_ml.catalog import CatalogItem
+from ivi_ml.evidence import Check, CheckCondition, CheckReport, EvidenceChecker, decide
 from ivi_ml.contracts import (
     Clarification,
     Condition,
@@ -32,11 +37,14 @@ from ivi_ml.contracts import (
     SearchTimings,
     SearchTrace,
     TraceFilter,
+    UnverifiedTitle,
 )
 from ivi_ml.query_parser import ParseResult
 from ivi_ml.retrieval import CatalogKey, Method, Retrieval, Retriever, tokenize
 
 DEFAULT_K = 5
+# Сколько кандидатов отбора проверять: две пачки по 8 — один-два вызова LLM на запрос.
+DEFAULT_K_CHECK = 16
 
 TABLE_LABELS = {"movie": "Фильм", "compilation": "Сериал"}
 
@@ -49,6 +57,14 @@ NO_CONDITIONS_REASON = "Условий в запросе нет: подборк�
 
 UNCHECKED_ASSUMPTION = (
     "Смысловые условия сопоставлены с описаниями каталога по близости текста и ещё не проверены по фактам."
+)
+CHECKED_ASSUMPTION = (
+    "Смысловые условия проверены по описанию Иви: выполненным считается только условие, "
+    "для которого в карточке нашлась дословная цитата."
+)
+PREFERENCES_ASSUMPTION = "Пожелания учтены в порядке выдачи по близости текста и по фактам не проверялись."
+CHECK_FAILED_ASSUMPTION = (
+    "Проверка условий по описанию сейчас недоступна: часть тайтлов показана по близости текста, без проверки."
 )
 
 
@@ -225,7 +241,55 @@ def build_reasons(item: CatalogItem, interp: Interpretation) -> tuple[str, list[
     return summary, reasons
 
 
+def check_conditions(interp: Interpretation) -> list[CheckCondition]:
+    """Что отдаётся на проверку: смысловые условия и исключения. Пожелания — нет."""
+    return [
+        *(CheckCondition(c.id, "require", c.value) for c in interp.semantic_conditions),
+        *(CheckCondition(c.id, "exclude", c.value) for c in interp.excluded),
+    ]
+
+
+def missing_text(c: Condition) -> str:
+    return f"«{c.value}» — в описании Иви об этом ничего нет"
+
+
+def build_checked_reasons(
+    item: CatalogItem, interp: Interpretation, checks: dict[str, Check],
+) -> tuple[str, list[Reason], list[str]]:
+    """Причины тайтла после проверки: короткая причина, причины по условиям, чего не хватило."""
+    filters_only = Interpretation(hard_filters=interp.hard_filters, preferences=interp.preferences)
+    meta, reasons = build_reasons(item, filters_only)
+    pref_reasons = reasons[len(interp.hard_filters):]
+    reasons = reasons[:len(interp.hard_filters)]
+
+    summary, missing = None, []
+    for c in interp.semantic_conditions:
+        check = checks.get(c.id)
+        if check is not None and check.verdict == "yes":
+            summary = summary or check.quote
+            reasons.append(Reason(
+                condition_id=c.id, condition_label=c.value, status="confirmed",
+                text=f"Описание Иви подтверждает «{c.value}».",
+                evidence=[_catalog_evidence(item, check.quote)],
+            ))
+        else:
+            missing.append(missing_text(c))
+            reasons.append(Reason(
+                condition_id=c.id, condition_label=c.value, status="interpreted",
+                text=f"Описание близко к «{c.value}» по смыслу, но прямо этого не говорит.",
+            ))
+    return summary or meta, [*reasons, *pref_reasons], missing
+
+
 # --- пустая выдача ----------------------------------------------------------------------
+
+def checked_empty_reason(interp: Interpretation, checked: int, unverified: int) -> str:
+    if unverified:
+        return ("Ни у одного тайтла описание Иви не подтверждает все условия. "
+                "Ниже — тайтлы, где описание не позволяет это проверить.")
+    labels = ", ".join(f"«{c.value}»" for c in interp.semantic_conditions) or "условия запроса"
+    return f"Проверено {checked} ближайших по описанию тайтлов: описание Иви ни у одного не подтверждает {labels}."
+
 
 def empty_reason(interp: Interpretation, trace: dict[str, Any]) -> str:
     after_filter = trace.get("candidates_after_filter", 0)
@@ -248,6 +312,9 @@ class SearchService:
     # rrf — гибрид BM25 и векторов (лучший по замеру 05.12, P@3 0,274); без векторов — BM25.
     method: Method | None = None
     k: int = DEFAULT_K
+    # Без checker смысловые условия остаются interpreted — как до проверки.
+    checker: EvidenceChecker | None = None
+    k_check: int = DEFAULT_K_CHECK
 
     def _method(self) -> Method:
         if self.method is not None:
@@ -261,17 +328,24 @@ class SearchService:
         k: int | None = None,
     ) -> SearchOutcome:
         started = time.perf_counter()
+        k = k or self.k
         parsed = await self.parser.parse(ctx)
         parse_ms = round((time.perf_counter() - started) * 1000)
+        interp = build_interpretation(parsed.query)
+        conditions = check_conditions(interp) if self.checker is not None else []
         # Отбор — счёт на CPU (BM25, кодирование запроса): не держим цикл событий.
         retrieval = await asyncio.to_thread(
-            self.retriever.search, parsed.query, k or self.k, self._method(),
+            self.retriever.search, parsed.query, max(k, self.k_check) if conditions else k, self._method(),
             excluded_catalog_keys=watched_keys, watch_history_unavailable=watch_history_unavailable,
         )
+        report = None
+        if conditions and retrieval.hits:
+            report = await self.checker.check(conditions, [h.item for h in retrieval.hits])
         return build_outcome(
             ctx, parsed, retrieval,
             catalog_size=len(self.retriever.items), parse_ms=parse_ms,
             total_ms=round((time.perf_counter() - started) * 1000),
+            report=report, k=k,
         )
 
 
@@ -282,6 +356,7 @@ def query_text(ctx: InputContext) -> str:
 def build_outcome(
     ctx: InputContext, parsed: ParseResult, retrieval: Retrieval, *,
     catalog_size: int, parse_ms: int | None = None, total_ms: int = 0,
+    report: CheckReport | None = None, k: int | None = None,
 ) -> SearchOutcome:
     """Разбор + отбор → ответ. Чистая функция: на ней держатся тесты без LLM."""
     q = parsed.query
@@ -293,11 +368,39 @@ def build_outcome(
     show_items = has_conditions(interp) or clarification is None
 
     items: list[RankedTitle] = []
+    unverified: list[UnverifiedTitle] = []
+    conditions = check_conditions(interp)
+    rejected = unchecked = 0
     if show_items:
-        for rank, hit in enumerate(retrieval.hits, start=1):
-            summary, reasons = build_reasons(hit.item, interp)
-            items.append(RankedTitle(table=hit.item.table, id=hit.item.id, rank=rank,
-                                     reason=summary, reasons=reasons))
+        for hit in retrieval.hits:
+            it = hit.item
+            if report is None or not report.checked(it.key):
+                unchecked += 1
+                summary, reasons = build_reasons(it, interp)
+                items.append(RankedTitle(table=it.table, id=it.id, rank=len(items) + 1,
+                                         reason=summary, reasons=reasons))
+                continue
+            checks = report.verdicts[it.key]
+            decision = decide(checks, conditions)
+            if decision == "rejected":
+                rejected += 1
+                continue
+            summary, reasons, missing = build_checked_reasons(it, interp, checks)
+            if decision == "confirmed":
+                items.append(RankedTitle(table=it.table, id=it.id, rank=len(items) + 1,
+                                         reason=summary, reasons=reasons))
+            else:
+                unverified.append(UnverifiedTitle(table=it.table, id=it.id, reasons=reasons, missing=missing))
+    if k is not None:
+        items, unverified = items[:k], unverified[:k]
+
+    if report is not None:
+        assumptions = [CHECKED_ASSUMPTION] if interp.semantic_conditions else []
+        if interp.preferences:
+            assumptions.append(PREFERENCES_ASSUMPTION)
+        if report.failed_batches:
+            assumptions.append(CHECK_FAILED_ASSUMPTION)
+        interp.assumptions = assumptions
 
     timings = rt.get("timings_ms", {})
     trace = SearchTrace(
@@ -308,13 +411,13 @@ def build_outcome(
         semantic_conditions=[c.value for c in interp.semantic_conditions],
         candidates_total=catalog_size,
         candidates_after_filter=rt.get("candidates_after_filter", 0),
-        semantic_calls=rt.get("semantic_calls", 0),
+        semantic_calls=rt.get("semantic_calls", 0) + (report.calls + report.cached if report else 0),
         watch_history_status=rt.get("watch_history_status", "empty"),
         excluded_watched=rt.get("excluded_watched", 0),
         timings_ms=SearchTimings(
             parse_ms=parse_ms,
             retrieval_ms=timings.get("total_ms", timings.get("filter_ms")),
-            semantic_ms=timings.get("dense_ms"),
+            semantic_ms=(timings.get("dense_ms") or 0) + report.latency_ms if report else timings.get("dense_ms"),
             total_ms=total_ms,
         ),
     )
@@ -323,12 +426,30 @@ def build_outcome(
         interpretation=interp,
         clarification=clarification,
         items=items,
-        empty_reason=None if items or not show_items else empty_reason(interp, rt),
+        unverified_items=unverified,
+        empty_reason=_empty(interp, rt, items, unverified, show_items, report, rejected),
         trace=trace,
         debug={
             "model": parsed.model, "cached": parsed.cached, "usage": parsed.usage,
             "parser_adjustments": parsed.adjustments, "method": rt.get("method"),
             "dense": rt.get("dense"), "semantic_text": rt.get("semantic_text"),
             "search_query": q.model_dump(exclude_defaults=True),
+            "evidence": None if report is None else {
+                "models": report.models, "calls": report.calls, "cached": report.cached,
+                "failed_batches": report.failed_batches, "downgraded": report.downgraded,
+                "rejected": rejected, "unchecked": unchecked, "usage": report.usage,
+                "latency_ms": report.latency_ms, "errors": report.errors,
+            },
         },
     )
+
+
+def _empty(
+    interp: Interpretation, rt: dict[str, Any], items: list[RankedTitle], unverified: list[UnverifiedTitle],
+    show_items: bool, report: CheckReport | None, rejected: int,
+) -> str | None:
+    if items or not show_items:
+        return None
+    if report is not None and (rejected or unverified):
+        return checked_empty_reason(interp, len(report.verdicts), len(unverified))
+    return empty_reason(interp, rt)

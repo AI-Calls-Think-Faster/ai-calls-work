@@ -6,6 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ivi_ml.catalog import load_catalog
+from ivi_ml.evidence import EvidenceChecker
 from ivi_ml.llm import LLMClient, Provider
 from ivi_ml.query_parser import QueryParser
 from ivi_ml.retrieval import Embedder, Retriever
@@ -44,11 +45,17 @@ def get_query_parser() -> QueryParser:
     return QueryParser(build_llm(s, cache_dir=s.llm_cache_dir))
 
 
-def build_search_service(s: Settings | None = None, *, dense: bool = False) -> SearchService:
+def build_search_service(
+    s: Settings | None = None, *, dense: bool = False, check: bool = True,
+    check_models: tuple[str, ...] | None = None,
+) -> SearchService:
     """Сервис поиска по каталогу из PostgreSQL. Вызывать один раз при старте (lifespan).
 
     `dense=True` — гибрид BM25 + векторы bge-m3 (нужен extra `ml`; первый запуск считает
     векторы каталога ~минуты на CPU и кладёт их в `INDEX_DIR`). Без него — только BM25.
+    `check=True` — смысловые условия проверяются LLM по карточкам кандидатов (`ivi_ml/evidence.py`);
+    `check_models` — своя цепочка для проверки (по умолчанию та же, что у парсера). Замер 05.12:
+    DeepSeek МАИ точнее (полнота 0,97 против 0,38 у gpt-oss-120b), но ~20 с на пачку против ~2 с.
     """
     s = s or get_settings()
     vocab = load_vocab()
@@ -56,4 +63,7 @@ def build_search_service(s: Settings | None = None, *, dense: bool = False) -> S
         items = load_catalog(fetch_catalog(conn), vocab)
     embedder = Embedder(s.embedding_model) if dense else None
     retriever = Retriever(items, embedder=embedder, index_dir=s.index_dir)
-    return SearchService(QueryParser(build_llm(s, cache_dir=s.llm_cache_dir), vocab), retriever)
+    llm = build_llm(s, cache_dir=s.llm_cache_dir)
+    check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm
+    checker = EvidenceChecker(check_llm) if check else None
+    return SearchService(QueryParser(llm, vocab), retriever, checker=checker)

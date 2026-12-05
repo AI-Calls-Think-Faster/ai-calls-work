@@ -1,0 +1,130 @@
+"""Проверка условий по карточке: цитаты, решение по тайтлу и встраивание в поиск (LLM подменена)."""
+import asyncio
+import json
+import re
+
+import pytest
+
+pytest.importorskip("snowballstemmer")
+
+from ivi_ml.contracts import InputContext  # noqa: E402
+from ivi_ml.evidence import (  # noqa: E402
+    Check, CheckCondition, EvidenceChecker, card_text, decide, parse_checks, quote_in_card,
+)
+from ivi_ml.llm import LLMResult, LLMUnavailable  # noqa: E402
+from ivi_ml.retrieval import Retriever  # noqa: E402
+from ivi_ml.search import CHECK_FAILED_ASSUMPTION, CHECKED_ASSUMPTION, SearchService  # noqa: E402
+from test_search import CATALOG, FakeParser, item  # noqa: E402
+
+PILOT = "Лётчики-истребители ведут воздушные бои над морем."
+
+
+class FakeLLM:
+    """Отвечает по таблице (ключ, id условия) → (вердикт, цитата); остальное — unknown."""
+
+    def __init__(self, table=None, fail=False):
+        self.table, self.fail, self.calls = table or {}, fail, []
+
+    async def complete_json(self, messages, *, schema, schema_name, max_tokens, validate):
+        user = messages[-1]["content"]
+        keys = re.findall(r"^\[((?:movie|compilation):\d+)\]$", user, re.M)
+        ids = [c["id"] for c in json.loads(user.split("\n\n", 1)[0].removeprefix("Условия:\n"))]
+        self.calls.append(keys)
+        if self.fail:
+            raise LLMUnavailable({"fake": "429"})
+        data = {"results": [
+            {"key": k, "checks": [
+                {"condition_id": cid, "verdict": self.table.get((k, cid), ("unknown", None))[0],
+                 "quote": self.table.get((k, cid), ("unknown", None))[1]} for cid in ids]}
+            for k in keys]}
+        validate(data)
+        return LLMResult(data=data, model="fake", cached=False, usage={"total_tokens": 100})
+
+
+def run(data, llm, **kw):
+    service = SearchService(FakeParser(data), Retriever(CATALOG), checker=EvidenceChecker(llm, batch_size=2))
+    return asyncio.run(service.search(InputContext(input_type="text", user_query="q"), **kw))
+
+
+def test_quote_must_be_verbatim_up_to_case_yo_quotes_and_ellipsis():
+    card = card_text(CATALOG[0])
+    assert quote_in_card("летчики-истребители ведут воздушные бои", card)
+    assert quote_in_card("«История военного лётчика» … бои над морем", card)
+    assert not quote_in_card("лётчики сбивают вражеские самолёты", card)
+    assert not quote_in_card("бои", card)  # слишком короткая — не доказательство
+    assert quote_in_card("Страна: Россия", card)
+
+
+def test_yes_without_card_quote_is_downgraded_and_missing_condition_is_unknown():
+    conds = [CheckCondition("s-1", "require", "бои"), CheckCondition("s-2", "require", "море")]
+    data = {"results": [{"key": "movie:1", "checks": [
+        {"condition_id": "s-1", "verdict": "yes", "quote": "сбивают вражеские самолёты над океаном"}]}]}
+    verdicts, downgraded = parse_checks(data, conds, [CATALOG[0]])
+    assert downgraded == 1
+    assert verdicts["movie:1"]["s-1"] == Check("s-1", "unknown", "сбивают вражеские самолёты над океаном", True)
+    assert verdicts["movie:1"]["s-2"].verdict == "unknown"
+
+
+@pytest.mark.parametrize("verdicts, expected", [
+    ({"s-1": "yes", "x-1": "unknown"}, "confirmed"),
+    ({"s-1": "yes", "x-1": "yes"}, "rejected"),
+    ({"s-1": "no", "x-1": "no"}, "rejected"),
+    ({"s-1": "unknown", "x-1": "no"}, "unverified"),
+])
+def test_decide(verdicts, expected):
+    conds = [CheckCondition("s-1", "require", "a"), CheckCondition("x-1", "exclude", "b")]
+    assert decide({k: Check(k, v) for k, v in verdicts.items()}, conds) == expected
+
+
+def test_search_splits_confirmed_unverified_and_drops_contradicted():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", "ведут воздушные бои над морем"),
+                   ("movie:2", "s-1"): ("no", None)})
+    out = run({"required_semantic": ["история про лётчиков"]}, llm)
+    assert [(t.id, t.rank) for t in out.items] == [(1, 1)]
+    top = out.items[0]
+    assert top.reason == "ведут воздушные бои над морем"
+    assert top.reasons[0].status == "confirmed" and top.reasons[0].evidence[0].quote == top.reason
+    assert [(u.table, u.id) for u in out.unverified_items] == [("compilation", 4)]
+    assert out.unverified_items[0].missing == ["«история про лётчиков» — в описании Иви об этом ничего нет"]
+    assert out.interpretation.assumptions == [CHECKED_ASSUMPTION]
+    assert out.debug["evidence"]["rejected"] == 1 and out.debug["evidence"]["calls"] == 2
+    assert out.trace.semantic_calls == 2
+
+
+def test_nothing_confirmed_gives_honest_empty_answer():
+    llm = FakeLLM({(f"{it.table}:{it.id}", "s-1"): ("no", None) for it in CATALOG})
+    out = run({"required_semantic": ["истории про шахматы"]}, llm)
+    assert out.items == [] and out.unverified_items == []
+    assert out.empty_reason == (
+        "Проверено 3 ближайших по описанию тайтлов: описание Иви ни у одного не подтверждает «истории про шахматы».")
+
+
+def test_exclusion_found_in_card_drops_title():
+    llm = FakeLLM({("movie:1", "s-1"): ("yes", PILOT), ("movie:1", "x-1"): ("yes", "военного лётчика")})
+    out = run({"required_semantic": ["бои"], "excluded_semantic": ["военные"]}, llm)
+    assert all(t.id != 1 for t in [*out.items, *out.unverified_items])
+
+
+def test_llm_down_falls_back_to_interpreted():
+    out = run({"required_semantic": ["история про лётчиков"]}, FakeLLM(fail=True))
+    assert out.items and out.items[0].id == 1 and out.items[0].reasons[0].status == "interpreted"
+    assert CHECK_FAILED_ASSUMPTION in out.interpretation.assumptions
+    assert out.debug["evidence"]["failed_batches"] == 2
+
+
+def test_filters_only_query_is_not_checked():
+    llm = FakeLLM()
+    out = run({"filters": {"origin_country": ["Франция"]}}, llm)
+    assert llm.calls == [] and out.debug["evidence"] is None and len(out.items) == 2
+
+
+def test_candidates_go_in_batches():
+    llm = FakeLLM()
+    asyncio.run(EvidenceChecker(llm, batch_size=3).check([CheckCondition("s-1", "require", "a")], CATALOG))
+    assert [len(c) for c in llm.calls] == [3, 1]
+
+
+def test_card_text_has_meta_and_synopsis():
+    text = card_text(item(5, "Тест", "Сюжет.", table="compilation", years=(2016, 2018)))
+    assert text.splitlines() == ["Название: Тест", "Тип: сериал", "Годы: 2016–2018", "Жанры: Драмы",
+                                 "Страна: Россия", "Описание: Сюжет."]
