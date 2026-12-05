@@ -7141,5 +7141,62 @@
         "outside_n": 4
       }
     }
+  },
+  "enrichment_extension": {
+    "queries": [
+      {
+        "id": "S29",
+        "route": "hybrid",
+        "text": "В какой экранизации «Графа Монте-Кристо» 2024 года играл Пьер Нинэ?",
+        "filters": {
+          "title": "Граф Монте-Кристо",
+          "year_from": 2024,
+          "year_to": 2024
+        },
+        "need": "в актёрском составе есть Пьер Нинэ"
+      },
+      {
+        "id": "S30",
+        "route": "semantic",
+        "text": "Что за кино, где невеста засыпает в лимузине после девичника и оказывается на чужой помолвке?",
+        "need": "невеста засыпает в лимузине после девичника и оказывается на чужой помолвке"
+      },
+      {
+        "id": "S31",
+        "route": "hybrid",
+        "text": "В каком сезоне «Кухни» Кристина начинает управлять рестораном Claude Monet?",
+        "filters": {
+          "title": "Кухня",
+          "content_type": "compilation"
+        },
+        "need": "Кристина начинает управлять рестораном Claude Monet"
+      }
+    ],
+    "confirmed_targets": {
+      "S29": {
+        "movie:543790": "yes"
+      },
+      "S30": {
+        "compilation:17867": "yes"
+      },
+      "S31": {
+        "compilation:9108": "yes"
+      }
+    },
+    "sources": {
+      "S29": {
+        "field": "artists",
+        "url": "https://www.ivi.ru/watch/543790"
+      },
+      "S30": {
+        "field": "description",
+        "url": "https://www.ivi.ru/watch/ugnannaya-nevesta"
+      },
+      "S31": {
+        "field": "seasons_description",
+        "season": 2,
+        "url": "https://www.ivi.ru/watch/kuhnya_2012"
+      }
+    }
   }
 }
