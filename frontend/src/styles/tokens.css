@@ -63,8 +63,8 @@
     var(--bg-primary);
 
   /* Typography */
-  --font-display: 'Manrope', 'Onest', system-ui, -apple-system, sans-serif;
-  --font-body: 'Onest', 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-display: 'Manrope', 'Onest Variable', system-ui, -apple-system, sans-serif;
+  --font-body: 'Onest Variable', 'Manrope', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Radii */
