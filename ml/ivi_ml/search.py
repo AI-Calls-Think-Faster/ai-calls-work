@@ -36,6 +36,7 @@ from ivi_ml.contracts import (
     Reason,
     SearchOutcome,
     SearchFilters,
+    SearchModels,
     SearchQuery,
     SearchTimings,
     SearchTrace,
@@ -469,9 +470,18 @@ def build_outcome(
         timings_ms=SearchTimings(
             parse_ms=parse_ms,
             retrieval_ms=timings.get("total_ms", timings.get("filter_ms")),
+            filter_ms=timings.get("filter_ms"),
             semantic_ms=(timings.get("dense_ms") or 0) + report.latency_ms if report else timings.get("dense_ms"),
+            rank_ms=timings.get("rank_ms"),
             total_ms=total_ms,
         ),
+        models=SearchModels(
+            parser=parsed.model,
+            embedding=rt.get("embedding_model"),
+            checker=", ".join(report.models) if report and report.models else None,
+        ),
+        parser_cached=parsed.cached,
+        retrieval_method=rt.get("method", "none"),
     )
     return SearchOutcome(
         query=query_text(ctx),
