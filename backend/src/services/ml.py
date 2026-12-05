@@ -3,11 +3,12 @@
 ML не читает `Settings` сам: ключи, адреса и пути передаются отсюда явно.
 """
 import json
+from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from ivi_ml.catalog import load_catalog
+from ivi_ml.catalog import CatalogItem, load_catalog
 from ivi_ml.evidence import EvidenceChecker
 from ivi_ml.llm import LLMClient, Provider
 from ivi_ml.query_parser import QueryParser
@@ -18,6 +19,7 @@ from src.core.config import Settings, get_settings
 from src.db import connect
 from src.services.embeddings import catalog_vectors
 from src.web.repositories.catalog import PostgresCatalogRepository
+from src.web.repositories.documents import PostgresDocumentRepository
 from src.web.repositories.embeddings import PostgresEmbeddingRepository
 
 # Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
@@ -64,6 +66,12 @@ def get_query_parser() -> QueryParser:
     return QueryParser(build_llm(s, cache_dir=s.llm_cache_dir), parser_vocab(s))
 
 
+def with_descriptions(items: list[CatalogItem], descriptions: dict[str, str]) -> list[CatalogItem]:
+    """Полное описание Иви (обогащение) — для проверки условий и BM25. Векторы считаются
+    по `doc_text()` без него, поэтому загрузка обогащения их не инвалидирует."""
+    return [replace(it, description=descriptions[it.key]) if it.key in descriptions else it for it in items]
+
+
 def build_search_service(
     s: Settings | None = None, *, dense: bool = False, check: bool = True,
     check_models: tuple[str, ...] | None = CHECK_MODELS,
@@ -85,6 +93,7 @@ def build_search_service(
         items = load_catalog(PostgresCatalogRepository(conn).fetch_all(), vocab)
         if not items:
             raise CatalogEmpty("Каталог ещё не загружен")
+        items = with_descriptions(items, PostgresDocumentRepository(conn).descriptions())
         embedder = Embedder(s.embedding_model) if dense else None
         vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
     retriever = Retriever(items, embedder=embedder, vectors=vectors)

@@ -80,6 +80,9 @@ class SearchQuery(ContractModel):
     preferences: list[str] = Field(default_factory=list)
     references: list[SearchReference] = Field(default_factory=list)
     scene: SceneDescription | None = None
+    # Только identify: тайтлы, которые модель узнала по пересказу («Декстер»). Подсказка для
+    # отбора, не ответ: карточку всё равно проверяют по описанию каталога.
+    recognized_titles: list[str] = Field(default_factory=list)
     # Один уточняющий вопрос, если без ответа искать нельзя.
     clarification: str | None = None
     # Фрагменты исходного запроса, из которых взяты условия, — для трассы.

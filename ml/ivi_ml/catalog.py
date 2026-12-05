@@ -61,6 +61,8 @@ class CatalogItem:
     rating: float | None
     poster: str | None
     countries: tuple[str, ...] = ()
+    # Полное описание из API Иви (обогащение); в дампе синопсис урезан до ~200 символов.
+    description: str = ""
 
     @property
     def origin_countries(self) -> tuple[str, ...]:
@@ -79,9 +81,18 @@ class CatalogItem:
         # movie.id совпадает с id на ivi.ru; у сериалов /watch/<id> отдаёт 404 (проверено 04.12).
         return f"https://www.ivi.ru/watch/{self.id}"
 
+    @property
+    def evidence_text(self) -> str:
+        """Описание, по которому проверяются условия: полное из API Иви, если загружено."""
+        return self.description or self.synopsis
+
     def doc_text(self) -> str:
-        """Текст для поиска: название, жанры, синопсис."""
+        """Текст для векторов: название, жанры, синопсис дампа (от него зависит кэш индекса)."""
         return f"{self.title}. {', '.join(self.genres)}. {self.synopsis}".strip()
+
+    def search_text(self) -> str:
+        """Текст для BM25: то же плюс полное описание Иви."""
+        return f"{self.doc_text()} {self.description}".strip()
 
 
 def load_catalog(rows: Iterable[CatalogRow], vocab: dict[str, Any]) -> list[CatalogItem]:
