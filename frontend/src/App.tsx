@@ -7,19 +7,16 @@ import { ErrorState } from './components/ErrorState';
 import { Header } from './components/Header';
 import { AlertIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
-import { PosterCard } from './components/PosterCard';
+import { ResultPodium } from './components/ResultPodium';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
 import { Skeletons } from './components/Skeletons';
-import { TopCard } from './components/TopCard';
-import { UnverifiedSection } from './components/UnverifiedSection';
 import { WatchHistoryModal } from './components/WatchHistoryModal';
 import { pickNextGreeting } from './config/greetings';
 import { useDialogHistory, type SearchDialog } from './hooks/useDialogHistory';
 import { useProfile } from './hooks/useProfile';
 import { useSearch } from './hooks/useSearch';
 import { useTheme } from './hooks/useTheme';
-import { itemKey } from './utils/keys';
 import './App.css';
 
 export default function App() {
@@ -276,36 +273,14 @@ export default function App() {
 
               {showEmpty && <EmptyState emptyReason={data.empty_reason} />}
 
-              {bestMatch && (
-                <section className="ivi-container results-section" aria-label="Результаты поиска">
-                  <div className="ivi-section-heading">
-                    <h2 className="ivi-section-title">Лучшее совпадение</h2>
-                  </div>
-                  <TopCard key={itemKey(bestMatch)} item={bestMatch} />
-
-                  {moreItems.length > 0 && (
-                    <>
-                      <div className="ivi-section-heading">
-                        <h2 className="ivi-section-title">
-                          <span>Ещё по запросу</span>
-                        </h2>
-                        <span className="ivi-section-count">{moreItems.length}</span>
-                      </div>
-
-                      <div className="more-grid">
-                        {moreItems.map((item) => (
-                          <PosterCard key={itemKey(item)} item={item} />
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </section>
+              {(bestMatch || unverifiedItems.length > 0) && (
+                <ResultPodium
+                  key={data.request_id}
+                  best={bestMatch}
+                  others={moreItems}
+                  partial={unverifiedItems}
+                />
               )}
-
-              <UnverifiedSection
-                items={unverifiedItems}
-                noConfirmedItems={activeItems.length === 0}
-              />
             </>
           )}
         </main>

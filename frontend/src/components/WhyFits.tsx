@@ -7,24 +7,29 @@ interface WhyFitsProps {
   summaryReason?: string;
   reasons: Reason[];
   heading?: string;
+  collapseSummary?: boolean;
 }
 
 export function WhyFits({
   summaryReason,
   reasons,
   heading = 'Почему подходит',
+  collapseSummary = false,
 }: WhyFitsProps) {
   if (!summaryReason && reasons.length === 0) {
     return null;
   }
 
+  const summary = summaryReason && <p className="why-fits-summary">{summaryReason}</p>;
+
   return (
     <div className="why-fits">
-      {summaryReason && <p className="why-fits-summary">{summaryReason}</p>}
+      {(!collapseSummary || reasons.length === 0) && summary}
 
       {reasons.length > 0 && (
         <details className="why-fits-details">
           <summary>{heading}<ChevronDownIcon width={16} height={16} /></summary>
+          {collapseSummary && summary}
           <ul className="why-fits-list">
             {reasons.map((reason, idx) => (
               <li

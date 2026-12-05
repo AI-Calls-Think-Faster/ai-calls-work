@@ -54,7 +54,7 @@ export function TopCard({ item }: TopCardProps) {
           </a>
         )}
       </div>
-      <WhyFits summaryReason={enrichedItem.reason} reasons={enrichedItem.reasons} />
+      <WhyFits collapseSummary summaryReason={enrichedItem.reason} reasons={enrichedItem.reasons} />
     </article>
   );
 }

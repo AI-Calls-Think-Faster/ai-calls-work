@@ -2,19 +2,12 @@ import type { UnverifiedItem } from '../api/types';
 import { CONTENT_TYPE_LABELS } from '../config/labels';
 import { useIviMedia } from '../hooks/useIviMedia';
 import { formatRating } from '../utils/format';
-import { itemKey } from '../utils/keys';
 import { formatYears } from '../utils/years';
-import { AlertIcon } from './Icons';
 import { Poster } from './Poster';
 import { WhyFits } from './WhyFits';
-import './UnverifiedSection.css';
+import './UnverifiedCard.css';
 
-interface UnverifiedSectionProps {
-  items: UnverifiedItem[];
-  noConfirmedItems: boolean;
-}
-
-function UnverifiedCard({ item }: { item: UnverifiedItem }) {
+export function UnverifiedCard({ item }: { item: UnverifiedItem }) {
   const { item: enrichedItem, requestMediaFallback } = useIviMedia(item, 'poster');
 
   const ratingText = formatRating(enrichedItem.ivi_rating);
@@ -49,43 +42,5 @@ function UnverifiedCard({ item }: { item: UnverifiedItem }) {
 
       <WhyFits reasons={enrichedItem.reasons} heading="Условия и источники" />
     </article>
-  );
-}
-
-export function UnverifiedSection({
-  items,
-  noConfirmedItems,
-}: UnverifiedSectionProps) {
-  if (items.length === 0) {
-    return null;
-  }
-
-  return (
-    <section
-      className="ivi-container unverified-section"
-      aria-label="Частично подтверждённые варианты"
-    >
-      {noConfirmedItems && (
-        <div className="unverified-banner" role="status">
-          <AlertIcon />
-          <span>
-            В каталоге не нашлось вариантов, для которых подтверждены все условия.
-          </span>
-        </div>
-      )}
-
-      <div className="ivi-section-heading">
-        <h2 className="ivi-section-title">
-          <span>Частично подтверждённые варианты</span>
-        </h2>
-        <span className="ivi-section-count">{items.length}</span>
-      </div>
-
-      <div className="unverified-grid">
-        {items.map((item) => (
-          <UnverifiedCard key={itemKey(item)} item={item} />
-        ))}
-      </div>
-    </section>
   );
 }

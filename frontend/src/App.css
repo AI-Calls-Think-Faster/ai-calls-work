@@ -38,24 +38,3 @@
   color: var(--status-amber);
   flex-shrink: 0;
 }
-
-.results-section {
-  margin-top: 10px;
-}
-
-.results-section,
-.unverified-section {
-  container-type: inline-size;
-}
-
-.more-grid,
-.unverified-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  align-items: start;
-  gap: 16px;
-}
-
-.top-card + .ivi-section-heading {
-  margin-top: 32px;
-}
