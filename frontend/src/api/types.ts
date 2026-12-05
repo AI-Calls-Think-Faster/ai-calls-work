@@ -3,6 +3,7 @@ export type Intent = 'recommend' | 'identify';
 export type Route = 'filters' | 'semantic' | 'hybrid';
 export type Modality = 'text' | 'image' | 'audio' | 'video' | 'link';
 export type WatchHistoryStatus = 'applied' | 'empty' | 'skipped' | 'unavailable';
+export type RetrievalMethod = 'rating' | 'bm25' | 'dense' | 'bm25+dense' | 'none';
 
 export interface Condition {
   id: string;
@@ -123,6 +124,7 @@ export interface SearchTraceTimings {
 export interface SearchTraceModels {
   parser?: string;
   embedding?: string;
+  checker?: string;
   whisper?: string;
   vision?: string;
 }
@@ -140,6 +142,8 @@ export interface SearchTrace {
   excluded_watched: number;
   timings_ms: SearchTraceTimings;
   models?: SearchTraceModels;
+  parser_cached?: boolean;
+  retrieval_method?: RetrievalMethod;
 }
 
 export interface PipelineStep {
