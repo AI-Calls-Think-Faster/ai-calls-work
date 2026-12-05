@@ -16,8 +16,9 @@ from ivi_ml.search import SearchService
 from ivi_ml.vocab import load_vocab
 from src.core.config import Settings, get_settings
 from src.db import connect
-from src.db.vectors import catalog_vectors
-from src.web.repositories.catalog import fetch_catalog
+from src.services.embeddings import catalog_vectors
+from src.web.repositories.catalog import PostgresCatalogRepository
+from src.web.repositories.embeddings import PostgresEmbeddingRepository
 
 # Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
 # против 0,45 у gpt-oss-120b при точности 0,96 / 0,87), но ~20 с на пачку; gpt-oss — запасной,
@@ -78,14 +79,14 @@ def build_search_service(
     s = s or get_settings()
     vocab = parser_vocab(s)
     with connect(s.postgres) as conn:
+        embeddings = PostgresEmbeddingRepository(conn)
         if dense:
-            conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (s.embedding_model,))
-            conn.execute("LOCK TABLE catalog_item IN SHARE MODE")
-        items = load_catalog(fetch_catalog(conn), vocab)
+            embeddings.lock_catalog(s.embedding_model)
+        items = load_catalog(PostgresCatalogRepository(conn).fetch_all(), vocab)
         if not items:
             raise CatalogEmpty("Каталог ещё не загружен")
         embedder = Embedder(s.embedding_model) if dense else None
-        vectors = catalog_vectors(conn, items, embedder) if embedder is not None else None
+        vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
     retriever = Retriever(items, embedder=embedder, vectors=vectors)
     llm = build_llm(s, cache_dir=s.llm_cache_dir)
     check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm

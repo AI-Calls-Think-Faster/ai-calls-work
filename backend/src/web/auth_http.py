@@ -4,7 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from src.web.auth_errors import AuthError, AuthFailure
-from src.web.repositories.contracts import StorageUnavailable
+from src.ports.errors import StorageUnavailable
 
 API_PREFIX = "/api/v1"
 AUTH_PREFIX = API_PREFIX + "/auth"

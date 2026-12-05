@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-import psycopg
+from src.ports.demo_profiles import DemoProfileRepository
 
 
 @dataclass(frozen=True)
@@ -17,15 +17,6 @@ DEMO_PROFILES = {
 }
 
 
-def seed_demo_profiles(connection: psycopg.Connection) -> None:
+def seed_demo_profiles(profiles: DemoProfileRepository) -> None:
     for slug, profile in DEMO_PROFILES.items():
-        inserted = connection.execute("""
-            INSERT INTO users (id, email, password_hash) VALUES (%s, %s, 'disabled')
-            ON CONFLICT (id) DO NOTHING RETURNING id
-        """, (profile.user_id, profile.email)).fetchone()
-        if inserted and slug == "profile-a":
-            connection.execute("""
-                INSERT INTO watch_history (profile_id, catalog_table, catalog_id)
-                SELECT %s, content_type, id FROM catalog_item WHERE content_type = 'movie'
-                AND ((title = 'Брат' AND 1997 = ANY(years)) OR (title = '1+1' AND 2011 = ANY(years)))
-            """, (profile.user_id,))
+        profiles.create_if_missing(profile.user_id, profile.email, seed_history=slug == "profile-a")

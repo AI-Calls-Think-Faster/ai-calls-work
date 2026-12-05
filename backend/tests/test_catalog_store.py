@@ -2,6 +2,8 @@
 import json
 import sqlite3
 import uuid
+from datetime import UTC, datetime
+from unittest.mock import call, create_autospec
 
 import pytest
 
@@ -9,7 +11,9 @@ from ivi_ml.catalog import load_catalog
 from ivi_ml.vocab import build_vocab
 from src.db import apply_schema, connect
 from src.db.ivi_dump import read_dump
-from src.web.repositories.catalog import CatalogRow, fetch_catalog, latest_import, replace_catalog
+from src.ports.catalog import CatalogImport, CatalogImportRepository, CatalogRow
+from src.services.catalog import import_catalog_if_changed
+from src.web.repositories.catalog import PostgresCatalogRepository
 
 DUMP_SCHEMA = """
 CREATE TABLE movie (id INT4, title TEXT, synopsis TEXT, "year" INT4, genres BLOB, categories BLOB,
@@ -72,10 +76,24 @@ def test_postgres_roundtrip_keeps_composite_key(dump, postgres):
         apply_schema(conn)
         apply_schema(conn)  # повторный запуск безопасен
         rows = list(read_dump(dump))
-        imp = replace_catalog(conn, rows, source_name="dump.db", source_sha256="abc")
+        catalog = PostgresCatalogRepository(conn)
+        imp = catalog.replace(rows, source_name="dump.db", source_sha256="abc")
         assert (imp.movies, imp.compilations, imp.source_sha256) == (1, 1, "abc")
-        replace_catalog(conn, rows, source_name="dump.db", source_sha256="def")  # замена, не дубли
-        assert fetch_catalog(conn) == rows and latest_import(conn).source_sha256 == "def"
+        catalog.replace(rows, source_name="dump.db", source_sha256="def")  # замена, не дубли
+        assert catalog.fetch_all() == rows and catalog.latest_import().source_sha256 == "def"
     finally:
         conn.execute(f"DROP SCHEMA IF EXISTS {schema} CASCADE")
         conn.close()
+
+
+def test_repeated_import_skips_reading_an_unchanged_dump():
+    catalog = create_autospec(CatalogImportRepository, instance=True, spec_set=True)
+    metadata = CatalogImport("catalog.db", "sha1", 1, 0, datetime.now(UTC))
+    catalog.latest_import.side_effect = [None, metadata]
+    records = [row(1, ["Комедия"])]
+    import_catalog_if_changed(catalog, records, source_name="catalog.db", source_sha256="sha1")
+    import_catalog_if_changed(catalog, (), source_name="catalog.db", source_sha256="sha1")
+    assert catalog.method_calls == [
+        call.lock_import(), call.latest_import(), call.replace(records, source_name="catalog.db", source_sha256="sha1"),
+        call.lock_import(), call.latest_import(),
+    ]

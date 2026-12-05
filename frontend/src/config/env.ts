@@ -13,7 +13,8 @@ export const env = {
   apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, ''),
   enableIviMedia: parseBool(import.meta.env.VITE_ENABLE_IVI_MEDIA, true),
   iviApiBaseUrl: (import.meta.env.VITE_IVI_API_BASE_URL || 'https://api.ivi.ru/mobileapi').replace(/\/+$/, ''),
-  useMocks: parseBool(import.meta.env.VITE_USE_MOCKS, true),
+  // Моки только в `npm run dev`: сборка для стенда всегда ходит в API, что бы ни лежало в окружении.
+  useMocks: import.meta.env.DEV && parseBool(import.meta.env.VITE_USE_MOCKS, true),
   mockLatencyMs: parsePositiveNumber(import.meta.env.VITE_MOCK_LATENCY_MS, 900),
   maxQueryLength: parsePositiveNumber(import.meta.env.VITE_MAX_QUERY_LENGTH, 4000),
   maxUploadMb: import.meta.env.VITE_MAX_UPLOAD_BYTES

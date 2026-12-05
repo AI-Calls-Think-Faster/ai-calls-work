@@ -3,7 +3,8 @@ from contextlib import asynccontextmanager
 
 import asyncpg
 
-from src.web.repositories.contracts import AuthRepositories, StorageUnavailable
+from src.ports.errors import StorageUnavailable
+from src.web.repositories.contracts import AuthRepositories
 from src.web.repositories.password_reset import PostgresPasswordResetRepository
 from src.web.repositories.refresh_sessions import PostgresRefreshRepository
 from src.web.repositories.users import PostgresUsersRepository

@@ -101,8 +101,8 @@ SSH-сессию можно закрыть. Проверьте, что служ�
 - В **Settings → Environments → dev** разрешите деплой из основной ветки.
   В **Environment secrets** добавьте `POSTGRES__PASSWORD` и хотя бы один ключ провайдера поиска.
   Основной провайдер использует `ITMAI_API_KEY`, резервный — `GROQ_API_KEY`. В **Environment variables** доступны `POSTGRES__USER` и
-  `POSTGRES__DB` (оба по умолчанию `ivi`), `FRONTEND_PORT` (`8080`),
-  `VITE_USE_MOCKS` (`false`) и `LLM_BASE_URL` (`https://api.groq.com/openai/v1`).
+  `POSTGRES__DB` (оба по умолчанию `ivi`), `FRONTEND_PORT` (`8080`)
+  и `LLM_BASE_URL` (`https://api.groq.com/openai/v1`).
   Смена переменных и секретов применяется при следующей выкладке соответствующего сервиса.
 - Добавьте правила GitHub для тегов релизов, запрещающие перенос и удаление
   опубликованных версий. При необходимости настройте подтверждение выкладки

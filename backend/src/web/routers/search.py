@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from typing import Annotated, NoReturn
 
@@ -6,7 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from ivi_ml.llm import LLMUnavailable
 
 from src.web.dependencies import HistoryStore, SettingsDependency, optional_user
-from src.web.repositories.contracts import StorageUnavailable, User
+from src.web.repositories.contracts import User
 from src.web.schemas.search import LinkSearchRequest, QueryText, SearchResponse, TextSearchRequest
 
 logger = logging.getLogger(__name__)
@@ -21,16 +20,9 @@ async def search_text(payload: TextSearchRequest, request: Request, history: His
     search = request.app.state.search
     if search is None:
         raise HTTPException(503, "Каталог поиска ещё не готов")
-    watched = None
-    unavailable = False
-    if user is not None:
-        try:
-            watched = await asyncio.to_thread(history.keys, user.id)
-        except StorageUnavailable:
-            unavailable = True
     try:
         return await search.execute(payload.query, payload.limit, request.state.request_id,
-                                    request.state.search_started, watched, unavailable)
+                                    request.state.search_started, user.id if user else None, history)
     except LLMUnavailable as error:
         logger.warning("Parser unavailable, request_id=%s", request.state.request_id)
         raise HTTPException(503, "Модель разбора запроса временно недоступна") from error

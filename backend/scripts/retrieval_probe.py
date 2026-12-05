@@ -29,7 +29,7 @@ from src.db import connect  # noqa: E402
 from ivi_ml.catalog import load_catalog  # noqa: E402
 from ivi_ml.retrieval import Embedder, Retriever  # noqa: E402
 from ivi_ml.vocab import load_vocab  # noqa: E402
-from src.web.repositories.catalog import fetch_catalog  # noqa: E402
+from src.web.repositories.catalog import PostgresCatalogRepository  # noqa: E402
 from src.web.schemas.search import SearchQuery  # noqa: E402
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -86,7 +86,7 @@ def main() -> None:
 
     settings = get_settings()
     with connect() as conn:
-        items = load_catalog(fetch_catalog(conn), load_vocab())
+        items = load_catalog(PostgresCatalogRepository(conn).fetch_all(), load_vocab())
     embedder = None if args.no_dense else Embedder(settings.embedding_model)
     retriever = Retriever(items, embedder=embedder, index_dir=settings.index_dir)
     methods = ["bm25"] if embedder is None else ["bm25", "dense", "rrf"]
