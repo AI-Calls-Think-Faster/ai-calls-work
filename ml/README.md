@@ -7,12 +7,13 @@ ML не импортирует бэкенд: настройки, ключи и �
 
 | Путь | Что там |
 | --- | --- |
-| `ivi_ml/contracts.py` | `InputContext`, `SearchQuery`, `SearchFilters`, `SceneDescription` — контракт LLM → JSON → валидация |
+| `ivi_ml/contracts.py` | `InputContext`, `SearchQuery` и др. — контракт LLM → JSON → валидация; `SearchOutcome` — ядро ответа поиска |
 | `ivi_ml/llm.py` | OpenAI-совместимый клиент: цепочка моделей, ротация ключей, провайдеры по префиксу (`itmai:`), кэш |
 | `ivi_ml/query_parser.py` | `InputContext` → `SearchQuery`, сверка со словарём, выбор маршрута |
 | `ivi_ml/vocab.py`, `ivi_ml/data/` | словарь каталога и синонимы жанров |
 | `ivi_ml/catalog.py` | позиции каталога и эталонные фильтры в памяти; `CatalogRow` — протокол строки хранилища |
 | `ivi_ml/retrieval.py` | BM25, bge-m3, RRF, исключение просмотренного |
+| `ivi_ml/search.py` | `SearchService`: разбор → отбор → условия, причины, трасса |
 | `eval/` | контрольные запросы и разметка замеров |
 | `tests/` | тесты без сети и без базы |
 
@@ -24,6 +25,22 @@ uv run pytest ../ml          # тесты ML
 
 Скрипты замеров (`parser_probe.py`, `retrieval_probe.py`) лежат в `backend/scripts/`:
 им нужны `.env` и каталог из PostgreSQL. Команды — в разделах ниже, запуск из `backend/`.
+
+## Сервис поиска
+
+`SearchService.search(InputContext, watched_keys=…)` → `SearchOutcome`: трактовка запроса
+(`interpretation`), уточнение, выдача ключами `(table, id)` с причинами и цитатами,
+`empty_reason`, трасса. Поля — те же, что в `frontend/src/api/types.ts` (сверяет тест
+`test_contract_matches_frontend_types`). Бэкенд дополняет тайтлы карточкой каталога,
+добавляет `request_id` и `input_analysis`; `debug` во фронт не отдаётся.
+
+Собрать при старте приложения: `src.services.ml.build_search_service(dense=True)` —
+каталог из PostgreSQL, векторы bge-m3 из `INDEX_DIR`, отбор RRF; без `dense` — BM25.
+
+Статусы причин: `confirmed` — условие выполнено полем каталога (жанр, страна, годы, возраст,
+рейтинг); `interpreted` — тайтл найден по близости описания, цитата — ближайшее предложение
+синопсиса. Проверки условий фактами ещё нет, поэтому смысловые причины всегда `interpreted`
+и `unverified_items` пуст.
 
 ## Разбор запроса
 

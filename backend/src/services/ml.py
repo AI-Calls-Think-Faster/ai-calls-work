@@ -5,9 +5,15 @@ ML не читает `Settings` сам: ключи, адреса и пути п�
 from functools import lru_cache
 from pathlib import Path
 
+from ivi_ml.catalog import load_catalog
 from ivi_ml.llm import LLMClient, Provider
 from ivi_ml.query_parser import QueryParser
+from ivi_ml.retrieval import Embedder, Retriever
+from ivi_ml.search import SearchService
+from ivi_ml.vocab import load_vocab
 from src.core.config import Settings, get_settings
+from src.db import connect
+from src.web.repositories.catalog import fetch_catalog
 
 
 def build_llm(s: Settings, *, models: tuple[str, ...] | None = None, cache_dir: Path | None = None) -> LLMClient:
@@ -36,3 +42,18 @@ def build_llm(s: Settings, *, models: tuple[str, ...] | None = None, cache_dir: 
 def get_query_parser() -> QueryParser:
     s = get_settings()
     return QueryParser(build_llm(s, cache_dir=s.llm_cache_dir))
+
+
+def build_search_service(s: Settings | None = None, *, dense: bool = False) -> SearchService:
+    """Сервис поиска по каталогу из PostgreSQL. Вызывать один раз при старте (lifespan).
+
+    `dense=True` — гибрид BM25 + векторы bge-m3 (нужен extra `ml`; первый запуск считает
+    векторы каталога ~минуты на CPU и кладёт их в `INDEX_DIR`). Без него — только BM25.
+    """
+    s = s or get_settings()
+    vocab = load_vocab()
+    with connect() as conn:
+        items = load_catalog(fetch_catalog(conn), vocab)
+    embedder = Embedder(s.embedding_model) if dense else None
+    retriever = Retriever(items, embedder=embedder, index_dir=s.index_dir)
+    return SearchService(QueryParser(build_llm(s, cache_dir=s.llm_cache_dir), vocab), retriever)

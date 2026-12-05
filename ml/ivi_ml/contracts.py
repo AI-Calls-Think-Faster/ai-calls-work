@@ -1,11 +1,11 @@
-"""Контракты ML-конвейера: вход разбора (`InputContext`) и его результат (`SearchQuery`).
+"""Контракты ML-конвейера: вход разбора (`InputContext`), его результат (`SearchQuery`) и ядро ответа (`SearchOutcome`).
 
 Схема на диаграмме архитектуры: LLM → JSON → `model_validate`. Бэкенд импортирует эти
 модели отсюда (реэкспорт в `backend/src/web/schemas`), а ML не зависит от бэкенда.
 """
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -79,3 +79,113 @@ class SearchQuery(ContractModel):
     clarification: str | None = None
     # Фрагменты исходного запроса, из которых взяты условия, — для трассы.
     source_phrases: list[str] = Field(default_factory=list)
+
+
+# --- Ядро ответа поиска ---------------------------------------------------------------
+# Зеркало `frontend/src/api/types.ts` без полей карточки: ML отдаёт тайтлы ключом
+# (table, id), а бэкенд дополняет их карточкой каталога, `request_id` и `input_analysis`.
+
+ConditionKind = Literal["filter", "semantic", "exclude", "preference"]
+CatalogTable = Literal["movie", "compilation"]
+WatchHistoryStatus = Literal["applied", "empty", "skipped", "unavailable"]
+
+
+class Condition(ContractModel):
+    id: str
+    kind: ConditionKind
+    field: str
+    label: str
+    value: str
+    source_phrase: str | None = None
+
+
+class Interpretation(ContractModel):
+    hard_filters: list[Condition] = Field(default_factory=list)
+    semantic_conditions: list[Condition] = Field(default_factory=list)
+    excluded: list[Condition] = Field(default_factory=list)
+    preferences: list[Condition] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+
+
+class ClarificationOption(ContractModel):
+    id: str
+    label: str
+    refined_query: str | None = None
+
+
+class Clarification(ContractModel):
+    question: str
+    options: list[ClarificationOption] = Field(default_factory=list)
+    allow_free_text: bool = True
+
+
+class Evidence(ContractModel):
+    source: Literal["catalog", "enrichment"]
+    title: str
+    url: str | None = None
+    quote: str | None = None
+
+
+class Reason(ContractModel):
+    condition_id: str | None = None
+    condition_label: str
+    text: str
+    # confirmed — условие подтверждено полем каталога или фактом; interpreted — совпадение
+    # по смыслу описания, фактом не проверено.
+    status: Literal["confirmed", "interpreted"]
+    evidence: list[Evidence] = Field(default_factory=list)
+
+
+class RankedTitle(ContractModel):
+    table: CatalogTable
+    id: int
+    rank: int
+    reason: str
+    reasons: list[Reason] = Field(default_factory=list)
+
+
+class UnverifiedTitle(ContractModel):
+    table: CatalogTable
+    id: int
+    reasons: list[Reason] = Field(default_factory=list)
+    missing: list[str] = Field(default_factory=list)
+
+
+class TraceFilter(ContractModel):
+    field: str
+    label: str
+    value: str
+
+
+class SearchTimings(ContractModel):
+    parse_ms: int | None = None
+    retrieval_ms: int | None = None
+    semantic_ms: int | None = None
+    total_ms: int
+
+
+class SearchTrace(ContractModel):
+    intent: Literal["recommend", "identify"]
+    route: Literal["filters", "semantic", "hybrid"]
+    route_reason: str
+    filters_applied: list[TraceFilter] = Field(default_factory=list)
+    semantic_conditions: list[str] = Field(default_factory=list)
+    candidates_total: int
+    candidates_after_filter: int
+    semantic_calls: int
+    watch_history_status: WatchHistoryStatus
+    excluded_watched: int
+    timings_ms: SearchTimings
+
+
+class SearchOutcome(ContractModel):
+    """Ответ ML на один запрос; `debug` — для логов и замеров, во фронт не уходит."""
+
+    query: str
+    interpretation: Interpretation
+    clarification: Clarification | None = None
+    items: list[RankedTitle] = Field(default_factory=list)
+    unverified_items: list[UnverifiedTitle] = Field(default_factory=list)
+    empty_reason: str | None = None
+    trace: SearchTrace
+    debug: dict[str, Any] = Field(default_factory=dict)
