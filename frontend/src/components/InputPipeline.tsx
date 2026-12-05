@@ -1,13 +1,14 @@
-import { useState } from 'react';
 import type { Condition, Modality, PipelineStep, RetrievalMethod, SearchResponse } from '../api/types';
 import { INTENT_LABELS, ROUTE_LABELS } from '../config/labels';
 import { formatCount, formatMs, getMediaSummary } from '../utils/format';
-import { ChevronDownIcon } from './Icons';
+import { CloseIcon } from './Icons';
 import './InputPipeline.css';
 
 interface InputPipelineProps {
+  isOpen: boolean;
   response: SearchResponse | null;
   loadingModality: Modality | null;
+  onClose: () => void;
 }
 
 interface PipelineDisplayStep {
@@ -481,9 +482,12 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
   return steps;
 }
 
-export function InputPipeline({ response, loadingModality }: InputPipelineProps) {
-  const [isOpen, setIsOpen] = useState(false);
-
+export function InputPipeline({
+  isOpen,
+  response,
+  loadingModality,
+  onClose,
+}: InputPipelineProps) {
   if (!loadingModality && !response) {
     return null;
   }
@@ -501,59 +505,84 @@ export function InputPipeline({ response, loadingModality }: InputPipelineProps)
   const headerModels = buildHeaderModelsSummary(response, loadingModality);
 
   return (
-    <section className="ivi-container pipeline-section" aria-label="Ход поиска">
-      <button
-        type="button"
-        className="pipeline-toggle"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((prev) => !prev)}
-      >
-        <span>Ход поиска</span>
-        {headerModels && <span className="pipeline-toggle-models">· {headerModels}</span>}
-        {loadingModality && <span className="pipeline-toggle-status">· выполняется…</span>}
-        <ChevronDownIcon
-          className={`pipeline-toggle-chevron ${isOpen ? 'pipeline-toggle-chevron--open' : ''}`}
-        />
-      </button>
-
+    <>
       {isOpen && (
-        <ol className="pipeline-steps">
-          {steps.map((step, index) => {
-            const toneClass =
-              step.tone === 'green'
-                ? 'pipeline-step--green'
-                : step.tone === 'warn'
-                  ? 'pipeline-step--warn'
-                  : '';
-
-            return (
-              <li key={`${index}-${step.title}`} className={`pipeline-step ${toneClass}`}>
-                <div className="pipeline-step-title">
-                  <span className="pipeline-step-num">{index + 1} ·</span> {step.title}
-                  {step.model && <span className="pipeline-step-model"> — {step.model}</span>}
-                </div>
-                <p
-                  className={`pipeline-step-detail ${
-                    loadingModality ? 'pipeline-step-detail--muted' : ''
-                  }`}
-                >
-                  {step.detail}
-                </p>
-                {step.facts && step.facts.length > 0 && (
-                  <ul className="pipeline-step-facts">
-                    {step.facts.map((fact, factIndex) => (
-                      <li key={`${factIndex}-${fact.slice(0, 24)}`}>{fact}</li>
-                    ))}
-                  </ul>
-                )}
-                {step.durationLabel && (
-                  <div className="pipeline-step-time">Затрачено: {step.durationLabel}</div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+        <div
+          className="pipeline-mobile-backdrop"
+          onClick={onClose}
+          aria-hidden="true"
+        />
       )}
-    </section>
+
+      <aside
+        className={`pipeline-sidebar ${isOpen ? 'pipeline-sidebar--open' : 'pipeline-sidebar--collapsed'}`}
+        aria-label="Ход поиска"
+      >
+        <div className="pipeline-sidebar-inner">
+          <div className="pipeline-sidebar-header">
+            <div className="pipeline-sidebar-head-text">
+              <div className="pipeline-sidebar-title-row">
+                <span className="pipeline-sidebar-title">Ход поиска</span>
+                {loadingModality && (
+                  <span className="pipeline-sidebar-status">выполняется…</span>
+                )}
+              </div>
+              {headerModels && (
+                <div className="pipeline-sidebar-models">{headerModels}</div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="pipeline-sidebar-close"
+              aria-label="Свернуть ход поиска"
+              title="Свернуть"
+              onClick={onClose}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+
+          <div className="pipeline-sidebar-body">
+            <ol className="pipeline-steps">
+              {steps.map((step, index) => {
+                const toneClass =
+                  step.tone === 'green'
+                    ? 'pipeline-step--green'
+                    : step.tone === 'warn'
+                      ? 'pipeline-step--warn'
+                      : '';
+
+                return (
+                  <li key={`${index}-${step.title}`} className={`pipeline-step ${toneClass}`}>
+                    <div className="pipeline-step-title">
+                      <span className="pipeline-step-num">{index + 1} ·</span> {step.title}
+                      {step.model && <span className="pipeline-step-model"> — {step.model}</span>}
+                    </div>
+                    <p
+                      className={`pipeline-step-detail ${
+                        loadingModality ? 'pipeline-step-detail--muted' : ''
+                      }`}
+                    >
+                      {step.detail}
+                    </p>
+                    {step.facts && step.facts.length > 0 && (
+                      <ul className="pipeline-step-facts">
+                        {step.facts.map((fact, factIndex) => (
+                          <li key={`${factIndex}-${fact.slice(0, 24)}`}>{fact}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {step.durationLabel && (
+                      <div className="pipeline-step-time">Затрачено: {step.durationLabel}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }
