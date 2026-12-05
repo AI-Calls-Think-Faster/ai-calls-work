@@ -1,7 +1,8 @@
 .app-layout {
   min-height: 100vh;
   display: flex;
-  background: var(--bg-primary);
+  background: var(--bg-ambient);
+  background-attachment: fixed;
 }
 
 .app-content {
