@@ -1,4 +1,4 @@
-.search-section {
+.search-section.ivi-container {
   padding-top: 32px;
   padding-bottom: 18px;
 }
@@ -21,7 +21,7 @@
 }
 
 .search-form-wrap {
-  max-width: 920px;
+  width: 100%;
 }
 
 .search-input-shell {
@@ -95,8 +95,8 @@
 
 .search-media-btn--active {
   opacity: 1;
-  color: var(--accent-crimson);
-  background: var(--accent-crimson-soft);
+  color: var(--text-on-accent);
+  background: var(--grad-action);
 }
 
 .search-media-btn svg {
@@ -240,4 +240,44 @@
   .search-h1 {
     font-size: 27px;
   }
+}
+
+
+.search-section--initial.ivi-container {
+  max-width: 960px;
+  padding-top: clamp(56px, 16vh, 156px);
+}
+.search-section--initial .search-h1 {
+  font-size: clamp(32px, 4vw, 56px);
+  text-wrap: balance;
+  letter-spacing: -0.045em;
+}
+.search-section--initial .search-input-shell {
+  min-height: 64px;
+  border-radius: var(--radius-lg);
+  border: 2px solid transparent;
+  background: linear-gradient(var(--search-bg), var(--search-bg)) padding-box,
+    var(--grad-brand) border-box;
+}
+.search-section--initial .search-input-shell:focus-within {
+  box-shadow: 0 0 0 4px var(--accent-purple-soft);
+}
+.search-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.search-examples button {
+  padding: 8px 13px;
+  border-radius: var(--radius-pill);
+  background: var(--grad-panel);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  text-align: left;
+}
+.search-examples button:hover {
+  border-color: var(--border-bright);
+  color: var(--text-primary);
 }

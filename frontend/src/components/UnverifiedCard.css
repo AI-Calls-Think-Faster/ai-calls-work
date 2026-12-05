@@ -1,7 +1,3 @@
-.unverified-section {
-  margin-top: 38px;
-}
-
 .unverified-banner {
   background: var(--status-amber-soft);
   border: 1px solid var(--status-amber);
@@ -22,15 +18,9 @@
   flex-shrink: 0;
 }
 
-.unverified-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 16px;
-}
-
 .unverified-card {
   background: var(--bg-surface-secondary);
-  border: 1px dashed var(--border-subtle);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-lg);
   padding: 16px;
   display: flex;
@@ -45,7 +35,7 @@
 }
 
 .unverified-poster-wrap {
-  width: 96px;
+  width: clamp(72px, 18%, 104px);
   flex-shrink: 0;
 }
 
@@ -94,10 +84,4 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-}
-
-@media (max-width: 480px) {
-  .unverified-grid {
-    grid-template-columns: 1fr;
-  }
 }

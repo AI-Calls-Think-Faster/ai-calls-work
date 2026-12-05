@@ -1,0 +1,126 @@
+.result-podium {
+  margin-block: 10px 24px;
+  container-type: inline-size;
+}
+.app-main:has(.result-podium) { padding-bottom: 0; }
+
+.podium-stage {
+  display: grid;
+  align-items: center;
+  gap: clamp(12px, 1.4cqi, 20px);
+}
+.podium-stage--wide {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr) minmax(0, 1fr);
+  grid-template-areas: "first best second";
+}
+.podium-stage--pair {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas: "best first";
+}
+.podium-stage--single, .podium-stage--solo {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+}
+.podium-best { grid-area: best; min-width: 0; }
+.podium-first { grid-area: first; }
+.podium-second { grid-area: second; }
+.podium-stage--single > *, .podium-stage--solo > * {
+  grid-area: auto;
+  width: min(100%, 56rem);
+  margin-inline: auto;
+}
+.podium-heading {
+  margin-bottom: 12px;
+  color: var(--text-primary);
+  font: 800 clamp(21px, 2.2cqi, 28px)/1.15 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.podium-caption {
+  margin-bottom: 9px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 650;
+}
+.podium-best .top-card {
+  border-color: var(--search-border);
+  box-shadow: var(--shadow-card);
+}
+.podium-best .top-card-body { padding: clamp(16px, 2cqi, 28px); gap: 7px; }
+.podium-best .top-card-title { font-size: clamp(25px, 2.65cqi, 38px); }
+.podium-best .top-card > .why-fits { padding: 12px 20px; }
+.podium-alternative {
+  min-width: 0;
+  opacity: 0.8;
+  font-family: var(--font-body);
+  overflow-wrap: anywhere;
+}
+.podium-alternative:hover, .podium-alternative:focus-within,
+.podium-alternative:has(details[open]),
+.podium-stage--single .podium-alternative { opacity: 1; }
+.podium-alternative article { padding: 14px; gap: 12px; }
+.podium-alternative .unverified-poster-wrap { width: 58px; }
+.podium-alternative .poster-card { grid-template-columns: 58px minmax(0, 1fr); }
+.podium-alternative .unverified-title { font-size: 16px; }
+.podium-alternative .unverified-missing-box { padding-left: 8px; }
+.podium-alternative .why-fits-details {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 4px;
+}
+.podium-pager {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.podium-pager button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.podium-pager button:hover:enabled { color: var(--accent-ink); }
+.podium-pager button:disabled { opacity: 0.4; cursor: default; }
+.podium-pager button:first-child svg { transform: rotate(180deg); }
+
+@media (max-height: 780px) {
+  .app-main:has(.result-podium) .search-section {
+    padding-top: 16px;
+    padding-bottom: 6px;
+  }
+  .app-main:has(.result-podium) .search-title-row { margin-bottom: 10px; }
+  .result-podium { margin-bottom: 12px; }
+}
+@container (max-width: 500px) {
+  .podium-best .top-card-banner-wrap { aspect-ratio: 3.2; }
+  .podium-best .top-card-body { padding: 14px 16px; }
+  .podium-pager { margin-top: 10px; }
+}
+
+.podium-stage--partial {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+}
+.podium-stage--partial .podium-alternative { grid-area: auto; opacity: 1; }
+.podium-alternative .unverified-head {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 5px 10px;
+}
+.podium-alternative .unverified-info { display: contents; }
+.podium-alternative .unverified-poster-wrap { grid-row: span 2; }
+.podium-alternative .unverified-title { align-self: end; }
+.podium-alternative .unverified-missing-box { grid-column: 1 / -1; margin-top: 5px; }
+
+@media (max-width: 500px) and (max-height: 740px) {
+  .app-main:has(.result-podium) .search-h1 { font-size: 22px; }
+  .podium-best .top-card-synopsis { -webkit-line-clamp: 2; }
+  .podium-best .top-card > .why-fits { padding-block: 8px; }
+}

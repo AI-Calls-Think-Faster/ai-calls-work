@@ -17,7 +17,7 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-lg);
-  background: var(--bg-surface-secondary);
+  background: var(--grad-panel);
   border: 1px solid var(--border-subtle);
   display: inline-flex;
   align-items: center;

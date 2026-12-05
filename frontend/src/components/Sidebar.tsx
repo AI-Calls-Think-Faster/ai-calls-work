@@ -53,6 +53,7 @@ export function Sidebar({
 
       <aside
         className={`ivi-sidebar ${isOpen ? 'ivi-sidebar--open' : 'ivi-sidebar--collapsed'}`}
+        inert={!isOpen}
         aria-label="История поисковых диалогов"
       >
         <div className="sidebar-inner">

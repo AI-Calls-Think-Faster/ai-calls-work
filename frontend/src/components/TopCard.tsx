@@ -1,5 +1,5 @@
 import type { ResultItem } from '../api/types';
-import { CONTENT_TYPE_BADGE, CONTENT_TYPE_LABELS } from '../config/labels';
+import { CONTENT_TYPE_LABELS } from '../config/labels';
 import { useIviMedia } from '../hooks/useIviMedia';
 import { formatAge, formatRating } from '../utils/format';
 import { formatYears } from '../utils/years';
@@ -13,12 +13,11 @@ interface TopCardProps {
 }
 
 export function TopCard({ item }: TopCardProps) {
-  const { item: enrichedItem } = useIviMedia(item, 'banner');
+  const { item: enrichedItem, requestMediaFallback } = useIviMedia(item, 'banner');
 
   const yearsText = formatYears(enrichedItem.years);
   const ratingText = formatRating(enrichedItem.ivi_rating);
   const ageText = formatAge(enrichedItem.age_restriction);
-  const badgeText = CONTENT_TYPE_BADGE[enrichedItem.content_type];
   const metaParts = [
     CONTENT_TYPE_LABELS[enrichedItem.content_type],
     yearsText,
@@ -29,34 +28,13 @@ export function TopCard({ item }: TopCardProps) {
   return (
     <article className="top-card">
       <div className="top-card-banner-wrap">
-        <Banner item={enrichedItem}>
-          <span
-            className={`top-card-type-badge ${
-              enrichedItem.content_type === 'series'
-                ? 'top-card-type-badge--series'
-                : 'top-card-type-badge--film'
-            }`}
-          >
-            {badgeText}
-          </span>
-
-          <span
-            className="top-card-rank-pill"
-            aria-label={`Позиция ${enrichedItem.rank}`}
-          >
-            #{enrichedItem.rank}
-          </span>
-
-          <div className="top-card-banner-scrim" />
-
-          {ratingText && (
-            <span className="top-card-rating-pill">{ratingText}</span>
-          )}
-          {ageText && <span className="top-card-age-badge">{ageText}</span>}
-        </Banner>
+        <Banner item={enrichedItem} onImageError={requestMediaFallback} />
       </div>
-
       <div className="top-card-body">
+        <div className="top-card-facts">
+          {ratingText && <span className="top-card-rating">Иви {ratingText}</span>}
+          {ageText && <span>{ageText}</span>}
+        </div>
         <h3 className="top-card-title">{enrichedItem.title}</h3>
         <p className="top-card-meta">{metaParts.join(' · ')}</p>
 
@@ -75,12 +53,8 @@ export function TopCard({ item }: TopCardProps) {
             <ExternalLinkIcon />
           </a>
         )}
-
-        <WhyFits
-          summaryReason={enrichedItem.reason}
-          reasons={enrichedItem.reasons}
-        />
       </div>
+      <WhyFits collapseSummary summaryReason={enrichedItem.reason} reasons={enrichedItem.reasons} />
     </article>
   );
 }

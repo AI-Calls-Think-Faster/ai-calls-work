@@ -466,10 +466,10 @@ export function needsCanonicalIviUrl(item: Pick<IviMediaTarget, 'table' | 'ivi_u
 export function needsIviEnrichment(
   item: IviMediaTarget,
   mode: IviEnrichmentMode,
-  forcePosterFallback = false,
+  forceImageFallback = false,
 ): boolean {
   if (!env.enableIviMedia) return false;
-  if (forcePosterFallback) return true;
+  if (forceImageFallback) return true;
   if (needsCanonicalIviUrl(item)) return true;
   if (mode === 'banner') return !item.banner_url;
   return !item.poster;
@@ -478,7 +478,7 @@ export function needsIviEnrichment(
 export function mergeIviMedia<T extends IviMediaTarget>(
   item: T,
   media: IviMediaEnrichment | null | undefined,
-  options?: { replaceBrokenPoster?: boolean },
+  options?: { replaceBrokenPoster?: boolean; replaceBrokenBanner?: boolean },
 ): T {
   if (!media) return item;
 
@@ -487,7 +487,9 @@ export function mergeIviMedia<T extends IviMediaTarget>(
       ? media.poster ?? item.poster
       : item.poster;
 
-  const nextBanner = item.banner_url ? item.banner_url : media.banner_url ?? item.banner_url ?? null;
+  const nextBanner = options?.replaceBrokenBanner
+    ? media.banner_url ?? item.banner_url
+    : item.banner_url ?? media.banner_url;
 
   const hasShots = Array.isArray(item.shots) && item.shots.length > 0;
   const nextShots = hasShots ? item.shots : media.shots.length > 0 ? media.shots : item.shots;
@@ -504,7 +506,7 @@ export function mergeIviMedia<T extends IviMediaTarget>(
 
   if (
     nextPoster === item.poster &&
-    nextBanner === (item.banner_url ?? null) &&
+    (nextBanner ?? null) === (item.banner_url ?? null) &&
     nextShots === item.shots &&
     nextUrl === item.ivi_url &&
     nextRating === item.ivi_rating &&

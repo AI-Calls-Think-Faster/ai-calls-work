@@ -1,150 +1,67 @@
 .why-fits {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
+  min-width: 0;
+  font: 400 14px/1.5 var(--font-body);
+  overflow-wrap: anywhere;
 }
 
-.why-fits-heading {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.why-fits-summary, .why-fits-text {
+  max-width: 62ch;
   color: var(--text-secondary);
 }
 
-.why-fits-summary {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-  line-height: 1.45;
-}
-
-.why-fits-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.why-fits-item {
-  background: transparent;
-  border: none;
-  border-top: 1px solid var(--border-control);
-  border-radius: 0;
-  padding: 10px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.why-fits-row-top {
+.why-fits-details > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.why-fits-condition {
-  font-size: 12px;
-  font-weight: 700;
+  gap: 12px;
+  padding: 6px 0;
   color: var(--text-primary);
-}
-
-.why-fits-status {
-  font-size: 11px;
   font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  cursor: pointer;
+  list-style: none;
 }
+.why-fits-details summary::-webkit-details-marker { display: none; }
+.why-fits-details > summary svg { color: var(--text-muted); flex: none; }
+.why-fits-details[open] > summary svg { transform: rotate(180deg); }
+.why-fits-details > summary:hover, .why-fits-link:hover { color: var(--accent-ink); }
+.why-fits-details > summary:focus-visible { outline-color: var(--text-secondary); }
 
-.why-fits-status--confirmed {
-  color: var(--badge-green);
+.why-fits-list {
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
 }
-
-.why-fits-status--interpreted {
-  color: var(--text-secondary);
+.why-fits-item { display: grid; gap: 8px; }
+.why-fits-item + .why-fits-item {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
 }
-
-.why-fits-status svg {
-  width: 13px;
-  height: 13px;
-}
-
-.why-fits-text {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.4;
-}
-
-.why-fits-evidences {
+.why-fits-row-top { display: grid; gap: 2px; }
+.why-fits-condition { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.why-fits-status {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 2px;
-}
-
-.why-fits-evidence {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.why-fits-source-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.why-fits-source-badge {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.why-fits-source-badge--catalog {
-  color: var(--text-secondary);
-}
-
-.why-fits-source-badge--enrichment {
-  color: var(--accent-purple-text);
-}
-
-.why-fits-link {
-  display: inline-flex;
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: none;
-  border-bottom: 1px solid var(--border-bright);
-  padding-bottom: 1px;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.why-fits-link:hover {
-  color: var(--accent-crimson);
-  border-color: var(--accent-crimson);
-}
-
-.why-fits-link svg {
-  width: 12px;
-  height: 12px;
-}
-
-.why-fits-source-label {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.why-fits-quote {
-  border-left: 2px solid var(--accent-crimson);
-  padding-left: 9px;
-  font-size: 12px;
   color: var(--text-muted);
-  line-height: 1.4;
 }
+.why-fits-status svg { width: 13px; height: 13px; flex: none; }
+
+.why-fits-evidences { display: grid; gap: 12px; }
+.why-fits-evidence {
+  display: grid;
+  gap: 4px;
+  max-width: 62ch;
+  min-width: 0;
+}
+.why-fits-evidence:has(blockquote) {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid color-mix(in srgb, var(--accent-crimson) 55%, var(--border-subtle));
+}
+.why-fits-quote { font: inherit; color: var(--text-secondary); }
+.why-fits-source { font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.why-fits-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.why-fits-link svg { display: inline-block; vertical-align: -1px; margin-inline-start: 3px; }
