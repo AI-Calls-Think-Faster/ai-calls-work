@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,6 +21,8 @@ from src.web.schemas.search import SearchQuery
 logger = logging.getLogger(__name__)
 
 TYPE_CATEGORIES = {"Фильмы", "Сериалы"}
+_QUOTED_TEXT = re.compile(r'«[^»]*»|„[^“]*“|“[^”]*”|"[^"]*"')
+_ONLY_TYPE = re.compile(r"\b(?P<negated>не\s+)?(?:только|именно|исключительно)\s+(?P<kind>сериалы?|фильмы?)\b")
 
 
 def _norm(value: str) -> str:
@@ -40,19 +43,23 @@ def _obj(props: dict[str, Any]) -> dict[str, Any]:
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 
 
+_FILTER_SCHEMA = _obj({
+    "title": _NULL_STR,
+    "content_type": _NULL_CONTENT_TYPE,
+    "genres": _STR_LIST,
+    "excluded_genres": _STR_LIST,
+    "categories": _STR_LIST,
+    "origin_country": _STR_LIST,
+    "year_from": _NULL_INT,
+    "year_to": _NULL_INT,
+    "age_max": _NULL_INT,
+    "rating_min": {"type": ["number", "null"]},
+})
+
 PARSER_SCHEMA = _obj({
     "intent": {"type": "string", "enum": ["recommend", "identify"]},
-    "filters": _obj({
-        "title": _NULL_STR,
-        "content_type": _NULL_CONTENT_TYPE,
-        "genres": _STR_LIST,
-        "categories": _STR_LIST,
-        "origin_country": _STR_LIST,
-        "year_from": _NULL_INT,
-        "year_to": _NULL_INT,
-        "age_max": _NULL_INT,
-        "rating_min": {"type": ["number", "null"]},
-    }),
+    "filters": _FILTER_SCHEMA,
+    "filter_alternatives": {"type": "array", "items": _FILTER_SCHEMA},
     "persons": _STR_LIST,
     "required_semantic": _STR_LIST,
     "excluded_semantic": _STR_LIST,
@@ -110,7 +117,10 @@ def build_system_prompt(vocab: dict[str, Any]) -> str:
 13. scene — только для identify: что видно или слышно во фрагменте; реплики — в quotes дословно. Для recommend — null.
 14. clarification — один короткий вопрос, только если без ответа искать нельзя (запрос пуст по смыслу). Иначе null.
 15. source_phrases — дословные фрагменты запроса, из которых взяты условия.
-16. Не выдумывай условий, которых нет в запросе. Пустые списки — [], отсутствующие значения — null."""
+16. Не выдумывай условий, которых нет в запросе. Пустые списки — [], отсутствующие значения — null.
+17. Все genres внутри одной группы обязательны. Для «французская комедия или итальянская драма после 2015» положи годы в filters, а в filter_alternatives — две группы: «Франция + Комедии», «Италия + Драмы». Для «комедия или драма» тоже две группы. Для «драматическая комедия» укажи оба жанра в filters.genres. Если явных альтернатив нет, filter_alternatives = [].
+18. Явные запреты на жанр («без фильмов ужасов», «без драм») задавай через excluded_genres по словарю. Запреты на содержание («без насилия», «без сцен войны») оставляй в excluded_semantic. Противоречащие границы года сохраняй обе как сказано: код обработает противоречие.
+19. В «похожее на Небо, только сериалы после 2015 года» обязательно задай filters.content_type = "compilation" и filters.year_from = 2016. Эти условия относятся к результатам. references описывает только образец «Небо»."""
 
 
 def build_user_message(ctx: InputContext) -> str:
@@ -135,22 +145,22 @@ def _lookup(values: dict[str, str], raw: str) -> str | None:
     return values.get(_norm(raw))
 
 
-def normalize(data: dict[str, Any], vocab: dict[str, Any]) -> tuple[SearchQuery, list[str]]:
-    """Сверяет ответ модели со словарями каталога и выбирает маршрут."""
-    notes: list[str] = []
-    data = json.loads(json.dumps(data))  # не трогаем исходный ответ
-    filters = data.setdefault("filters", {})
-
+def _normalize_filters(
+    filters: dict, vocab: dict, notes: list[str],
+) -> tuple[list[str], list[str], bool]:
     genre_index = {_norm(v): canon for canon, variants in vocab["genres"].items() for v in [canon, *variants]}
-    genres: list[str] = []
-    for raw in filters.get("genres") or []:
-        canon = _lookup(genre_index, raw)
-        if canon is None:
-            data.setdefault("preferences", []).append(raw.lower())
-            notes.append(f"жанр «{raw}» не из каталога → preferences")
-        elif canon not in genres:
-            genres.append(canon)
-    filters["genres"] = genres
+    unknown_genres: dict[str, list[str]] = {"genres": [], "excluded_genres": []}
+    dropped_value = False
+    for field in unknown_genres:
+        genres = []
+        for raw in filters.get(field) or []:
+            canon = _lookup(genre_index, raw)
+            if canon is None:
+                unknown_genres[field].append(raw.lower())
+                notes.append(f"{field} «{raw}» не из каталога")
+            elif canon not in genres:
+                genres.append(canon)
+        filters[field] = genres
 
     for key, vocab_key in (("origin_country", "countries"), ("categories", "categories")):
         index = {_norm(v): v for v in vocab[vocab_key]}
@@ -159,6 +169,7 @@ def normalize(data: dict[str, Any], vocab: dict[str, Any]) -> tuple[SearchQuery,
             value = _lookup(index, raw)
             if value is None:
                 notes.append(f"{key} «{raw}» не из каталога → убрано")
+                dropped_value = True
             elif key == "categories" and value in TYPE_CATEGORIES:
                 # «Фильмы»/«Сериалы» дублируют content_type и режут выдачу по общему слову «фильм».
                 notes.append(f"категория «{value}» дублирует тип → убрано")
@@ -166,10 +177,42 @@ def normalize(data: dict[str, Any], vocab: dict[str, Any]) -> tuple[SearchQuery,
                 kept.append(value)
         filters[key] = kept
 
+    return unknown_genres["genres"], unknown_genres["excluded_genres"], dropped_value
+
+
+def normalize(data: dict[str, Any], vocab: dict[str, Any], *, raw_query: str | None = None) -> tuple[SearchQuery, list[str]]:
+    """Сверяет ответ модели со словарями каталога и выбирает маршрут."""
+    notes: list[str] = []
+    data = json.loads(json.dumps(data))  # не трогаем исходный ответ
+    filters = data.setdefault("filters", {})
+    unknown_genres, unknown_exclusions, _ = _normalize_filters(filters, vocab, notes)
+    if unknown_genres:
+        data.setdefault("preferences", []).extend(unknown_genres)
+    if unknown_exclusions:
+        data.setdefault("excluded_semantic", []).extend(unknown_exclusions)
+    for alternative in data.get("filter_alternatives") or []:
+        genres, exclusions, dropped = _normalize_filters(alternative, vocab, notes)
+        if genres or exclusions or dropped or not any(
+            v not in (None, [], "") for v in alternative.values()
+        ):
+            data["clarification"] = data.get("clarification") or "Какие жанры, страны или годы подходят для каждого варианта?"
+
+    if raw_query:
+        unquoted_text = _QUOTED_TEXT.sub(" ", raw_query.lower())
+        requested_types = {"compilation" if match["kind"].startswith("сериал") else "movie"
+                           for match in _ONLY_TYPE.finditer(unquoted_text) if not match["negated"]}
+        if len(requested_types) == 1:
+            content_type, = requested_types
+            if filters.get("content_type") != content_type:
+                filters["content_type"] = content_type
+                notes.append("content_type уточнён по явному ограничению в запросе")
+        elif len(requested_types) > 1:
+            data["clarification"] = data.get("clarification") or "Нужны фильмы или сериалы?"
+
     y_from, y_to = filters.get("year_from"), filters.get("year_to")
     if y_from is not None and y_to is not None and y_from > y_to:
-        filters["year_from"], filters["year_to"] = y_to, y_from
-        notes.append("year_from > year_to → поменяны местами")
+        data["clarification"] = data.get("clarification") or "Уточните диапазон лет выпуска."
+        notes.append("year_from > year_to → нужно уточнение")
 
     if data.get("intent") != "identify" and data.get("scene") is not None:
         data["scene"] = None
@@ -184,9 +227,9 @@ def normalize(data: dict[str, Any], vocab: dict[str, Any]) -> tuple[SearchQuery,
 
 def choose_route(data: dict[str, Any]) -> str:
     f = data.get("filters") or {}
-    has_filters = any(
+    has_filters = bool(data.get("filter_alternatives")) or any(
         f.get(k) not in (None, [], "")
-        for k in ("title", "content_type", "genres", "categories", "origin_country",
+        for k in ("title", "content_type", "genres", "excluded_genres", "categories", "origin_country",
                   "year_from", "year_to", "age_max", "rating_min")
     )
     has_semantic = bool(
@@ -216,9 +259,9 @@ class QueryParser:
             messages,
             schema=PARSER_SCHEMA,
             schema_name="search_query",
-            validate=lambda d: normalize(d, self._vocab),
+            validate=lambda d: normalize(d, self._vocab, raw_query=ctx.user_query),
         )
-        query, notes = normalize(result.data, self._vocab)
+        query, notes = normalize(result.data, self._vocab, raw_query=ctx.user_query)
         if notes:
             logger.info("parser adjustments: %s", "; ".join(notes))
         return ParseResult(

@@ -100,6 +100,8 @@ def matches(item: CatalogItem, f: SearchFilters) -> bool:
         return False
     if f.genres and not set(f.genres) <= set(item.genres):
         return False
+    if f.excluded_genres and (not item.genres or not set(f.excluded_genres).isdisjoint(item.genres)):
+        return False
     if f.categories and not set(f.categories) <= set(item.categories):
         return False
     if f.origin_country and item.country not in f.origin_country:

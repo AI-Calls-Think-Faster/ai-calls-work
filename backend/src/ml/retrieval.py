@@ -204,7 +204,20 @@ class Retriever:
             self.vectors = load_or_build_vectors(items, embedder, index_dir or get_settings().index_dir)
 
     def _pool(self, q: SearchQuery) -> np.ndarray:
-        return np.array([matches(it, q.filters) for it in self.items], dtype=bool)
+        pool = np.array([
+            matches(item, q.filters) and (
+                not q.filter_alternatives or any(matches(item, variant) for variant in q.filter_alternatives)
+            )
+            for item in self.items
+        ], dtype=bool)
+        if search_mode(q) == "title":
+            title = normalize_catalog_text(q.filters.title or "")
+            exact = [self.index_of[item.key] for item in self.items_by_title.get(title, ())]
+            eligible = [index for index in exact if pool[index]]
+            if eligible:
+                pool[:] = False
+                pool[eligible] = True
+        return pool
 
     def _resolve_references(self, q: SearchQuery) -> tuple[set[str], list[str]]:
         keys: set[str] = set()
@@ -257,6 +270,7 @@ class Retriever:
         self, q: SearchQuery, k: int = 50, method: Method = "bm25", *,
         excluded_catalog_keys: Collection[CatalogKey] | None = None,
         watch_history_unavailable: bool = False,
+        apply_lexical_exclusions: bool = True,
     ) -> Retrieval:
         """`excluded_catalog_keys` — просмотренное профилем; None или пусто — истории нет.
 
@@ -265,7 +279,7 @@ class Retriever:
         """
         started = time.perf_counter()
         timings: dict[str, int] = {}
-        pool = self._pool(q) if has_filters(q.filters) else np.ones(len(self.items), dtype=bool)
+        pool = self._pool(q) if has_filters(q.filters) or q.filter_alternatives else np.ones(len(self.items), dtype=bool)
         trace: dict[str, Any] = {
             "intent": q.intent, "route": q.route,
             "candidates_after_filter": int(pool.sum()), "semantic_calls": 0,
@@ -277,7 +291,7 @@ class Retriever:
         reference_keys, reference_texts = self._resolve_references(q)
         reference_indices = [self.index_of[key] for key in reference_keys]
         pool[reference_indices] = False
-        trace["excluded"] = self._excluded(q, pool)
+        trace["excluded"] = self._excluded(q, pool) if apply_lexical_exclusions else 0
         timings["filter_ms"] = round((time.perf_counter() - started) * 1000)
 
         text = semantic_text(q, reference_texts)

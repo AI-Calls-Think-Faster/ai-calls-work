@@ -51,9 +51,9 @@ def test_semantic_plus_filters_is_hybrid(vocab):
     assert q.route == "hybrid"
 
 
-def test_inverted_years_are_swapped(vocab):
+def test_inverted_years_require_clarification(vocab):
     q, _ = normalize(answer(filters={"year_from": 1999, "year_to": 1990}), vocab)
-    assert (q.filters.year_from, q.filters.year_to) == (1990, 1999)
+    assert (q.filters.year_from, q.filters.year_to) == (1999, 1990) and q.clarification
 
 
 def test_year_outside_catalog_is_kept_for_empty_result(vocab):
@@ -108,3 +108,9 @@ def test_reference_is_semantic_and_keeps_its_own_year_and_type(vocab):
     assert q.route == "semantic" and q.intent == "recommend"
     assert q.filters.title is None and q.filters.year_from is None and q.filters.content_type is None
     assert q.references[0].model_dump() == {"title": "Небо", "year": 2021, "content_type": "movie"}
+
+
+@pytest.mark.parametrize("raw_query", ["Хочу не только фильмы, но и сериалы", "Найди «Только фильмы»"])
+def test_explicit_type_guard_skips_negation_and_titles(vocab, raw_query):
+    q, _ = normalize(answer(), vocab, raw_query=raw_query)
+    assert q.filters.content_type is None

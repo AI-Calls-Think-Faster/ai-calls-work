@@ -22,6 +22,7 @@ class SearchFilters(BaseSchemaModel):
     content_type: Literal["movie", "compilation"] | None = None
 
     genres: list[str] = Field(default_factory=list)
+    excluded_genres: list[str] = Field(default_factory=list)
     categories: list[str] = Field(default_factory=list)
     origin_country: list[str] = Field(default_factory=list)
 
@@ -56,6 +57,7 @@ class SearchQuery(BaseSchemaModel):
     # filters — только SQL, semantic — только смысловой поиск, hybrid — SQL сужает пул.
     route: Literal["filters", "semantic", "hybrid"] = "hybrid"
     filters: SearchFilters
+    filter_alternatives: list[SearchFilters] = Field(default_factory=list)
     persons: list[str] = Field(default_factory=list)
     required_semantic: list[str] = Field(default_factory=list)
     excluded_semantic: list[str] = Field(default_factory=list)
