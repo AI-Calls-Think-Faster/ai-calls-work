@@ -1,0 +1,18 @@
+function parseBool(value: string | undefined, fallback: boolean): boolean {
+  if (value === undefined || value === '') return fallback;
+  return value.toLowerCase() === 'true';
+}
+
+function parsePositiveNumber(value: string | undefined, fallback: number): number {
+  if (!value) return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+export const env = {
+  apiBaseUrl: (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, ''),
+  useMocks: parseBool(import.meta.env.VITE_USE_MOCKS, true),
+  mockLatencyMs: parsePositiveNumber(import.meta.env.VITE_MOCK_LATENCY_MS, 900),
+  maxUploadMb: parsePositiveNumber(import.meta.env.VITE_MAX_UPLOAD_MB, 200),
+  voiceMaxSeconds: Math.max(5, parsePositiveNumber(import.meta.env.VITE_VOICE_MAX_SECONDS, 60)),
+} as const;

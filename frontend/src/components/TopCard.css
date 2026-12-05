@@ -1,0 +1,140 @@
+.top-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+  animation: ivi-fade-up 0.25s ease;
+}
+
+.top-card:hover {
+  border-color: var(--border-subtle);
+}
+
+.top-card-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.top-card-poster-wrap {
+  width: 132px;
+  flex-shrink: 0;
+}
+
+.top-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.top-card-rank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.top-card-rank {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  background: var(--grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.top-card-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.top-card-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.top-card-rating-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.top-card-rating {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.top-card-age {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.top-card-synopsis {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.top-card-watch-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-crimson);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  transition: background-color 0.15s ease;
+}
+
+.top-card-watch-btn:hover {
+  background: var(--accent-crimson-hover);
+}
+
+.top-card-watch-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+@media (max-width: 1320px) {
+  .top-card-poster-wrap {
+    width: 112px;
+  }
+}
+
+@media (max-width: 520px) {
+  .top-card-head {
+    flex-direction: column;
+  }
+
+  .top-card-poster-wrap {
+    width: 150px;
+  }
+}

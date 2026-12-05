@@ -1,0 +1,156 @@
+.rec-bar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+}
+
+.rec-x,
+.rec-ok {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rec-x {
+  background: transparent;
+  color: var(--search-text);
+  opacity: 0.65;
+}
+
+.rec-x:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.rec-ok {
+  background: var(--accent-crimson);
+  color: #fff;
+}
+
+.rec-ok:hover {
+  background: var(--accent-crimson-hover);
+}
+
+.rec-x svg,
+.rec-ok svg {
+  width: 19px;
+  height: 19px;
+}
+
+.rec-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-crimson);
+  animation: rec-blink 1s ease-in-out infinite;
+}
+
+@keyframes rec-blink {
+  50% { opacity: 0.25; }
+}
+
+.rec-time {
+  min-width: 36px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--search-text);
+}
+
+.rec-bars {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  color: var(--accent-crimson);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot { animation: none; }
+}
+
+.vnote {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 8px 6px 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.vplay {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent-crimson);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vplay:hover {
+  background: var(--accent-crimson-hover);
+}
+
+.vplay svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vwave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  flex: 0 1 160px;
+  min-width: 60px;
+  overflow: hidden;
+}
+
+.vwave i {
+  flex: 1;
+  min-width: 1px;
+  max-width: 3px;
+  border-radius: 2px;
+  background: var(--text-secondary);
+  opacity: 0.55;
+}
+
+.vwave i.on {
+  background: var(--accent-crimson);
+  opacity: 1;
+}
+
+.vdur {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.vstat {
+  flex: none;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 480px) {
+  .vwave { gap: 1px; }
+  .vstat { display: none; }
+}

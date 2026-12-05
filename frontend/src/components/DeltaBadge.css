@@ -1,0 +1,40 @@
+.delta-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.delta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  line-height: 1.2;
+}
+
+.delta-badge--up {
+  background: var(--badge-green-soft);
+  color: var(--badge-green);
+  border: 1px solid var(--badge-green);
+}
+
+.delta-badge--new {
+  background: var(--grad-brand);
+  color: var(--text-primary);
+}
+
+.delta-badge--explained {
+  background: var(--bg-surface-promo);
+  color: var(--accent-purple-start);
+  border: 1px solid var(--accent-purple-start);
+}
+
+.delta-badge--down {
+  background: var(--bg-surface-secondary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
