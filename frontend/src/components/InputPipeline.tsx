@@ -49,13 +49,13 @@ const LOADING_STEPS_BY_MODALITY: Record<Modality, PipelineDisplayStep[]> = {
   link: [
     { title: 'Загрузка ролика', model: 'yt-dlp', detail: 'Скачиваем ролик и делим на кадры и звук…' },
     { title: 'Разбор транскрибации', model: DEFAULT_WHISPER_MODEL, detail: 'Распознаём речь из звуковой дорожки…' },
-    { title: 'Разбор вижн-модели', model: `SigLIP + ${DEFAULT_VISION_MODEL}`, detail: 'Описываем самые разные кадры…' },
+    { title: 'Разбор вижн-модели', model: `CLIP + ${DEFAULT_VISION_MODEL}`, detail: 'Описываем самые разные кадры…' },
     { title: 'Разбор запроса', model: DEFAULT_PARSER_MODEL, detail: 'Переводим контекст в условия поиска…' },
     { title: 'Отбор и смысловой поиск', model: `BM25 + ${DEFAULT_EMBEDDING_MODEL}`, detail: 'Ищем совпадения в каталоге…' },
   ],
   video: [
     { title: 'Разбор транскрибации', model: DEFAULT_WHISPER_MODEL, detail: 'Распознаём речь из аудиодорожки…' },
-    { title: 'Разбор вижн-модели', model: `SigLIP + ${DEFAULT_VISION_MODEL}`, detail: 'Описываем ключевые кадры…' },
+    { title: 'Разбор вижн-модели', model: `CLIP + ${DEFAULT_VISION_MODEL}`, detail: 'Описываем ключевые кадры…' },
     { title: 'Разбор запроса', model: DEFAULT_PARSER_MODEL, detail: 'Переводим контекст в условия поиска…' },
     { title: 'Отбор и смысловой поиск', model: `BM25 + ${DEFAULT_EMBEDDING_MODEL}`, detail: 'Ищем совпадения в каталоге…' },
   ],
@@ -430,11 +430,17 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
     });
   }
 
+  // Отбор кадров: сколько отсеяно тёмных, смазанных и похожих (по цвету и CLIP-векторам).
+  const framesStep = analysis?.steps?.find((step) => step.kind === 'vision' && step.label === 'Отбор кадров');
+  const framesByClip = framesStep?.output.includes('CLIP-векторы') ?? false;
+
   if (mediaContext) {
     const resolvedVisionModel = visionModel
       ? modality === 'image'
         ? visionModel
-        : `SigLIP + ${visionModel}`
+        : framesByClip
+          ? `CLIP + ${visionModel}`
+          : visionModel
       : undefined;
     steps.push({
       title: 'Разбор вижн-модели',
@@ -442,8 +448,8 @@ function buildSteps(response: SearchResponse): PipelineDisplayStep[] {
       detail:
         modality === 'image'
           ? 'Вижн-модель описывает кадр: место, эпоха, кто в кадре, действия и предметы — без распознавания лиц.'
-          : 'Из ролика берутся 1–2 кадра в секунду, похожие и смазанные отсекаются, 3–4 самых разных кадра описывает вижн-модель.',
-      facts: [mediaContext],
+          : 'Из ролика берётся кадр в секунду, тёмные, однотонные и смазанные отсекаются, похожие убираются по цвету и CLIP-векторам, 4 самых разных кадра описывает вижн-модель.',
+      facts: framesStep ? [`Кадры: ${framesStep.output}`, mediaContext] : [mediaContext],
       durationLabel: formatOptionalMs(visionMs),
     });
   }

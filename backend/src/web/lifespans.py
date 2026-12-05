@@ -10,7 +10,7 @@ from src.core.config import Settings
 from src.core.database import create_auth_pool
 from src.core.security import AuthSecurity, generate_token
 from src.services.catalog import search_card
-from src.services.ml import CatalogEmpty, build_search_service
+from src.services.ml import CatalogEmpty, build_media_analyzer, build_search_service
 from src.services.search import TextSearch
 from src.web.clients.smtp import SMTPClient
 from src.web.dependencies import AuthRuntime
@@ -21,6 +21,18 @@ from src.web.services.password_reset import PasswordResetService
 from src.web.services.rate_limit import AuthRateLimiter
 
 logger = logging.getLogger(__name__)
+
+
+def warm_media(media) -> None:
+    """CLIP скачивается и грузится в фоне: первый ролик не ждёт ~90 МБ модели."""
+    embedder = media.embedder
+    if embedder is None:
+        return
+    try:
+        embedder.warm()
+        logger.info("CLIP ready")
+    except Exception:  # noqa: BLE001 — без CLIP кадры отбираются по цвету
+        logger.exception("CLIP unavailable, frames will be selected by color")
 
 
 def create_text_search(settings: Settings) -> TextSearch:
@@ -48,8 +60,11 @@ async def lifespan_app(app: FastAPI) -> AsyncIterator[None]:
         except (CatalogEmpty, psycopg.OperationalError, psycopg.errors.UndefinedTable, FileNotFoundError) as error:
             logger.warning("Search unavailable at startup (%s)", type(error).__name__)
             app.state.search = None
+        app.state.media = build_media_analyzer(settings)
+        warm = asyncio.create_task(asyncio.to_thread(warm_media, app.state.media))
         logger.debug("Application started")
         try:
             yield
         finally:
+            warm.cancel()
             logger.debug("Application stopped")

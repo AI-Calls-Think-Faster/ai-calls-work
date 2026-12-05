@@ -11,6 +11,7 @@ from typing import Any
 from ivi_ml.catalog import CatalogItem, load_catalog
 from ivi_ml.evidence import EvidenceChecker
 from ivi_ml.llm import LLMClient, Provider
+from ivi_ml.media import ClipEmbedder, MediaAnalyzer, WhisperClient
 from ivi_ml.query_parser import QueryParser
 from ivi_ml.retrieval import Embedder, Retriever
 from ivi_ml.search import SearchService
@@ -48,6 +49,16 @@ def build_llm(s: Settings, *, models: tuple[str, ...] | None = None, cache_dir: 
         cache_dir=cache_dir,
         providers={"itmai": itmai},
     )
+
+
+def build_media_analyzer(s: Settings) -> MediaAnalyzer:
+    """Разбор медиа: модель зрения — та же ротация ключей, что у парсера; Whisper — основной API;
+    CLIP — локально на CPU. Без кэша: ответ на картинку не повторяется дословно."""
+    vision = build_llm(s, models=s.vision_models) if s.vision_models else None
+    whisper = WhisperClient(base_url=s.llm_base_url, api_keys=s.llm_api_keys, model=s.media_whisper_model)
+    embedder = ClipEmbedder(s.media_clip_path) if s.media_clip_enabled else None
+    return MediaAnalyzer(vision=vision, whisper=whisper, embedder=embedder,
+                         max_duration_s=s.media_max_duration_s, cookies=s.media_ytdlp_cookies)
 
 
 class CatalogEmpty(RuntimeError):

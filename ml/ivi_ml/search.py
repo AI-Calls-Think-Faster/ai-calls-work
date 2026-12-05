@@ -562,7 +562,7 @@ def retrieval_progress(retrieval: Retrieval, catalog_size: int) -> dict[str, Any
 
 
 def query_text(ctx: InputContext) -> str:
-    return ctx.user_query or ctx.extracted_text or ""
+    return ctx.user_query or ctx.extracted_text or ctx.media_context or ""
 
 
 def build_outcome(
