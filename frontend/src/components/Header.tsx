@@ -11,6 +11,7 @@ import {
   SunIcon,
   UserIcon,
 } from './Icons';
+import { TeamBadge } from './TeamBadge';
 import './Header.css';
 
 interface HeaderProps {
@@ -101,6 +102,8 @@ export function Header({
           >
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
+
+          <TeamBadge />
         </div>
 
         <div className="ivi-header-right">
