@@ -1,17 +1,17 @@
 :root,
 [data-theme='dark'] {
   /* Backgrounds — OLED Ivi */
-  --bg-primary: #100b15;
-  --bg-surface: #211823;
-  --bg-surface-secondary: #18101c;
-  --bg-surface-elevated: #302237;
+  --bg-primary: #000000;
+  --bg-surface: #141414;
+  --bg-surface-secondary: #0c0c0c;
+  --bg-surface-elevated: #1e1e1e;
   --bg-surface-promo: #1c1424;
   --bg-overlay: rgba(0, 0, 0, 0.78);
   --bg-pill-dark: rgba(10, 10, 10, 0.82);
 
   /* Borders */
-  --border-subtle: #4c344e;
-  --border-control: #37283b;
+  --border-subtle: #292929;
+  --border-control: #202020;
   --border-bright: #3e3e3e;
 
   /* Brand & Accents */
@@ -33,33 +33,33 @@
   --status-amber-soft: rgba(245, 158, 11, 0.14);
 
   /* Search Input */
-  --search-bg: #241927;
-  --search-bg-hover: #2d1f31;
-  --search-border: #644058;
+  --search-bg: #16161a;
+  --search-bg-hover: #1d1d22;
+  --search-border: #35353d;
   --search-placeholder: #848490;
   --search-text: #ffffff;
   --search-btn-hover: rgba(255, 255, 255, 0.09);
 
   /* Text */
   --text-primary: #ffffff;
-  --text-secondary: #c5b7c8;
-  --text-muted: #ae9fb2;
+  --text-secondary: #babac3;
+  --text-muted: #a0a0aa;
   --text-on-accent: #ffffff;
   --text-on-poster: #ffffff;
   --text-age: rgba(255, 255, 255, 0.72);
 
   /* Gradients */
   --grad-brand: linear-gradient(90deg, #c546fb 0%, #d8239b 50%, #e80447 100%);
-  --grad-promo: linear-gradient(135deg, #1d1426 0%, #211823 100%);
+  --grad-promo: linear-gradient(135deg, #1d1426 0%, #141414 100%);
   --grad-poster-fallback: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 100%);
   --grad-action: linear-gradient(105deg, #952bac, #bc1c7d 48%, #cf0846);
   --grad-panel: linear-gradient(118deg, #40203d, #2c1834 50%, #201722);
   --accent-ink: #ff91bf;
-  --ambient-rose: #711c52;
-  --ambient-violet: #49265f;
+  --ambient-rose: rgb(243 7 69 / 25%);
+  --ambient-violet: rgb(197 70 251 / 15%);
   --bg-ambient:
-    radial-gradient(ellipse 96% 98% at 94% 6%, var(--ambient-rose), transparent 92%),
-    radial-gradient(ellipse 88% 110% at 0% 40%, var(--ambient-violet), transparent 92%),
+    radial-gradient(ellipse min(44vw, 36rem) min(35vh, 18rem) at 96% 12%, var(--ambient-rose), transparent),
+    radial-gradient(ellipse min(38vw, 26rem) min(29vh, 16rem) at 22% 94%, var(--ambient-violet), transparent),
     var(--bg-primary);
 
   /* Typography */
@@ -138,8 +138,8 @@
   --grad-poster-fallback: linear-gradient(160deg, #edf0f5 0%, #dfe4ec 100%);
   --grad-panel: linear-gradient(115deg, #ffe5ee, #f8e8fd 58%, #fff8fc);
   --accent-ink: #a41254;
-  --ambient-rose: #ffcce1;
-  --ambient-violet: #e8d2fa;
+  --ambient-rose: rgb(243 7 69 / 9%);
+  --ambient-violet: rgb(162 39 220 / 8%);
 
   /* Shadows & Skeleton */
   --shadow-fab: 0 10px 26px rgba(243, 7, 69, 0.25);
