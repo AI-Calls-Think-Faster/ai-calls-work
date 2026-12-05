@@ -32,8 +32,30 @@ class SearchFilters(BaseSchemaModel):
     rating_min: float | None = None
 
 
+class SceneDescription(BaseSchemaModel):
+    """Сцена для intent=identify: что видно или слышно во фрагменте, без имён актёров."""
+
+    setting: list[str] = Field(default_factory=list)
+    era: str | None = None
+    characters: list[str] = Field(default_factory=list)
+    actions: list[str] = Field(default_factory=list)
+    objects: list[str] = Field(default_factory=list)
+    quotes: list[str] = Field(default_factory=list)
+
+
 class SearchQuery(BaseSchemaModel):
+    # recommend — «что посмотреть», identify — «что это за фильм» по фрагменту.
+    intent: Literal["recommend", "identify"] = "recommend"
+    # Маршрут решает код по заполненным полям, а не модель (src/ml/query_parser.py):
+    # filters — только SQL, semantic — только смысловой поиск, hybrid — SQL сужает пул.
+    route: Literal["filters", "semantic", "hybrid"] = "hybrid"
     filters: SearchFilters
+    persons: list[str] = Field(default_factory=list)
     required_semantic: list[str] = Field(default_factory=list)
     excluded_semantic: list[str] = Field(default_factory=list)
     preferences: list[str] = Field(default_factory=list)
+    scene: SceneDescription | None = None
+    # Один уточняющий вопрос, если без ответа искать нельзя.
+    clarification: str | None = None
+    # Фрагменты исходного запроса, из которых взяты условия, — для трассы.
+    source_phrases: list[str] = Field(default_factory=list)

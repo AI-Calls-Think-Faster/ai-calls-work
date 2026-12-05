@@ -1,0 +1,100 @@
+"""Нормализация ответа парсера и выбор маршрута — без сети."""
+import pytest
+
+from src.ml.query_parser import PARSER_SCHEMA, build_system_prompt, load_vocab, normalize
+
+
+def answer(**overrides):
+    base = {
+        "intent": "recommend",
+        "filters": {
+            "title": None, "content_type": None, "genres": [], "categories": [], "origin_country": [],
+            "year_from": None, "year_to": None, "age_max": None, "rating_min": None,
+        },
+        "persons": [], "required_semantic": [], "excluded_semantic": [], "preferences": [],
+        "scene": None, "clarification": None, "source_phrases": [],
+    }
+    filters = overrides.pop("filters", {})
+    base["filters"].update(filters)
+    base.update(overrides)
+    return base
+
+
+@pytest.fixture(scope="module")
+def vocab():
+    return load_vocab()
+
+
+def test_filters_only_query_goes_to_sql_route(vocab):
+    q, notes = normalize(answer(filters={"genres": ["Комедии"], "origin_country": ["Франция"]}), vocab)
+    assert q.route == "filters" and q.filters.genres == ["Комедии"] and not notes
+
+
+def test_genre_spelling_variant_maps_to_canonical(vocab):
+    q, _ = normalize(answer(filters={"genres": ["комедия", "Комедийные"]}), vocab)
+    assert q.filters.genres == ["Комедии"]
+
+
+def test_unknown_genre_becomes_preference_not_filter(vocab):
+    q, notes = normalize(answer(filters={"genres": ["Ситком"]}), vocab)
+    assert q.filters.genres == [] and "ситком" in q.preferences and q.route == "semantic"
+    assert notes
+
+
+def test_unknown_country_is_dropped(vocab):
+    q, notes = normalize(answer(filters={"origin_country": ["Атлантида", "франция"]}), vocab)
+    assert q.filters.origin_country == ["Франция"] and len(notes) == 1
+
+
+def test_semantic_plus_filters_is_hybrid(vocab):
+    q, _ = normalize(answer(filters={"genres": ["Комедии"]}, required_semantic=["про айтишников"]), vocab)
+    assert q.route == "hybrid"
+
+
+def test_inverted_years_are_swapped(vocab):
+    q, _ = normalize(answer(filters={"year_from": 1999, "year_to": 1990}), vocab)
+    assert (q.filters.year_from, q.filters.year_to) == (1990, 1999)
+
+
+def test_year_outside_catalog_is_kept_for_empty_result(vocab):
+    # «Французская комедия до 1900 года» должна честно дать пустую выдачу, а не сдвинуть год.
+    q, _ = normalize(answer(filters={"year_to": 1899, "genres": ["Комедии"]}), vocab)
+    assert q.filters.year_to == 1899
+
+
+def test_scene_dropped_for_recommend(vocab):
+    scene = {"setting": ["поезд"], "era": None, "characters": [], "actions": [], "objects": [], "quotes": []}
+    q, _ = normalize(answer(scene=scene), vocab)
+    assert q.scene is None
+    q, _ = normalize(answer(intent="identify", scene=scene), vocab)
+    assert q.scene is not None and q.route == "semantic"
+
+
+def test_type_categories_are_dropped(vocab):
+    q, notes = normalize(answer(filters={"categories": ["Фильмы", "Мультфильмы"]}), vocab)
+    assert q.filters.categories == ["Мультфильмы"] and notes
+
+
+def test_schema_is_strict_compatible():
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("type") == "object":
+                assert node["additionalProperties"] is False
+                assert set(node["required"]) == set(node["properties"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(PARSER_SCHEMA)
+
+
+def test_prompt_lists_catalog_vocab(vocab):
+    prompt = build_system_prompt(vocab)
+    assert "Комедии" in prompt and "СССР" in prompt and "Комедийные" not in prompt
+
+
+def test_prompt_separates_title_search_from_reference_title(vocab):
+    # от этого зависит, исключать ли просмотренное (docs/ivi/06-watch-history.md)
+    prompt = build_system_prompt(vocab)
+    assert "filters.title — только когда ищут конкретный тайтл" in prompt and "похоже на" in prompt
