@@ -1,11 +1,11 @@
-"""Ротация моделей в LLMClient без сети: ответы Groq подделаны через httpx.MockTransport."""
+"""Ротация моделей, ключей и провайдеров в LLMClient без сети: ответы API подделаны через httpx.MockTransport."""
 import asyncio
 import json
 
 import httpx
 import pytest
 
-from src.ml.llm import AUTH_COOLDOWN_S, LLMAuthError, LLMClient, LLMUnavailable
+from src.ml.llm import AUTH_COOLDOWN_S, LLMAuthError, LLMClient, LLMUnavailable, Provider
 
 MODELS = ("big", "small", "spare")
 
@@ -231,3 +231,153 @@ def test_keys_never_leak_into_reasons():
     with pytest.raises(LLMUnavailable) as err:
         run(keyed(fake, keys=("sekretA", "sekretB")).complete_json(msg(1)))
     assert "sekret" not in str(err.value) and "k1" in str(err.value)
+
+
+# --- несколько провайдеров ----------------------------------------------------------------
+
+class ProvFake:
+    """Отвечает по сценарию «хост:ключ:модель» → ответы; без сценария — ok. Пишет вызовы и тела."""
+
+    def __init__(self, script: dict[str, list[httpx.Response]] | None = None):
+        self.script = script or {}
+        self.calls: list[str] = []
+        self.bodies: list[dict] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        key = request.headers["Authorization"].removeprefix("Bearer ")
+        slot = f"{request.url.host}:{key}:{body['model']}"
+        self.calls.append(slot)
+        self.bodies.append(body)
+        queue = self.script.get(slot)
+        if not queue:
+            return ok({"slot": slot})
+        return queue.pop(0) if len(queue) > 1 else queue[0]
+
+
+def multi(fake: ProvFake, *, models, groq_keys=("G",), itmai_keys=("M",), thinking=False) -> LLMClient:
+    itmai = Provider(base_url="http://itmai/v1", api_keys=itmai_keys, strict_schema=True,
+                     thinking=thinking, reasoning_budget=4000)
+    return LLMClient(
+        api_keys=groq_keys, base_url="http://groq/v1", models=models,
+        transport=httpx.MockTransport(fake), retry_pause_s=0, providers={"itmai": itmai},
+    )
+
+
+def test_prefix_routes_to_provider_without_prefix_in_body():
+    fake = ProvFake()
+    result = run(multi(fake, models=("itmai:deepseek", "big")).complete_json(MSG, schema={"type": "object"}))
+    assert result.model == "itmai:deepseek" and fake.calls == ["itmai:M:deepseek"]
+    body = fake.bodies[0]
+    assert body["response_format"]["json_schema"]["strict"] is True
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    assert body["max_completion_tokens"] == 1500  # без размышлений запас не добавляется
+
+
+def test_thinking_adds_reasoning_budget():
+    fake = ProvFake()
+    run(multi(fake, models=("itmai:qwen",), thinking=True).complete_json(MSG, max_tokens=1000))
+    assert fake.bodies[0]["chat_template_kwargs"] == {"enable_thinking": True}
+    assert fake.bodies[0]["max_completion_tokens"] == 5000
+
+
+def test_default_provider_body_is_unchanged():
+    fake = ProvFake()
+    run(multi(fake, models=("big", "itmai:qwen")).complete_json(MSG, schema={"type": "object"}))
+    assert fake.calls == ["groq:G:big"]
+    assert "chat_template_kwargs" not in fake.bodies[0]
+    assert fake.bodies[0]["response_format"]["json_schema"]["strict"] is False
+
+
+def test_unknown_prefix_stays_with_default_provider():
+    fake = ProvFake()
+    run(multi(fake, models=("other:model",)).complete_json(MSG))
+    assert fake.calls == ["groq:G:other:model"]
+
+
+def test_provider_without_key_is_skipped():
+    fake = ProvFake()
+    result = run(multi(fake, models=("itmai:deepseek", "big"), itmai_keys=("",)).complete_json(MSG))
+    assert result.model == "big" and fake.calls == ["groq:G:big"]
+
+
+def test_only_second_provider_has_key():
+    fake = ProvFake()
+    result = run(multi(fake, models=("big", "itmai:deepseek"), groq_keys=()).complete_json(MSG))
+    assert result.model == "itmai:deepseek" and fake.calls == ["itmai:M:deepseek"]
+
+
+def test_no_key_anywhere_fails_without_network():
+    fake = ProvFake()
+    with pytest.raises(LLMAuthError):
+        run(multi(fake, models=("big", "itmai:deepseek"), groq_keys=(), itmai_keys=()).complete_json(MSG))
+    assert fake.calls == []
+
+
+def test_rejected_provider_key_does_not_block_other_provider():
+    fake = ProvFake({"itmai:M:deepseek": [httpx.Response(403)]})
+    llm = multi(fake, models=("itmai:deepseek", "big"))
+    assert run(llm.complete_json(msg(1))).model == "big"
+    assert run(llm.complete_json(msg(2))).model == "big"
+    assert fake.calls == ["itmai:M:deepseek", "groq:G:big", "groq:G:big"]
+
+
+def test_provider_reasons_name_key_slot_not_secret():
+    fake = ProvFake({"itmai:sekretM:deepseek": [httpx.Response(429)], "groq:sekretG:big": [httpx.Response(429)]})
+    with pytest.raises(LLMUnavailable) as err:
+        run(multi(fake, models=("itmai:deepseek", "big"), groq_keys=("sekretG",), itmai_keys=("sekretM",))
+            .complete_json(MSG))
+    assert "sekret" not in str(err.value) and "itmai:k1" in str(err.value)
+
+
+class SlowTransport(httpx.AsyncBaseTransport):
+    """Отвечает с задержкой и считает, сколько запросов было в работе одновременно."""
+
+    def __init__(self):
+        self.active = 0
+        self.peak = 0
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        self.active += 1
+        self.peak = max(self.peak, self.active)
+        await asyncio.sleep(0.02)
+        self.active -= 1
+        return ok({"x": 1})
+
+
+def test_max_parallel_serializes_requests_per_key():
+    transport = SlowTransport()
+    prov = Provider(base_url="http://itmai/v1", api_keys=("M",), max_parallel=1)
+    llm = LLMClient(api_keys=(), base_url="http://groq/v1", models=("itmai:deepseek",),
+                    transport=transport, retry_pause_s=0, providers={"itmai": prov})
+
+    async def burst():
+        return await asyncio.gather(*(llm.complete_json(msg(n)) for n in range(3)))
+
+    assert len(run(burst())) == 3 and transport.peak == 1
+    run(burst())  # новый цикл событий: семафор прошлого цикла не мешает
+
+
+BUSY = {"retry-after": "60", "rate_limit_type": "max_parallel_requests"}
+
+
+def test_busy_key_is_polled_not_cooled_for_a_minute():
+    fake = ProvFake({"itmai:M:deepseek": [httpx.Response(429, headers=BUSY), httpx.Response(429, headers=BUSY),
+                                          ok({"x": 1})]})
+    prov = Provider(base_url="http://itmai/v1", api_keys=("M",), busy_wait_s=10, busy_poll_s=0)
+    llm = LLMClient(api_keys=(), base_url="http://groq/v1", models=("itmai:deepseek",),
+                    transport=httpx.MockTransport(fake), retry_pause_s=0, providers={"itmai": prov})
+    assert run(llm.complete_json(MSG)).model == "itmai:deepseek"
+    assert fake.calls == ["itmai:M:deepseek"] * 3
+
+
+def test_busy_key_after_wait_budget_cools_down_briefly():
+    now = [0.0]
+    fake = ProvFake({"itmai:M:deepseek": [httpx.Response(429, headers=BUSY), ok({"x": 1})]})
+    prov = Provider(base_url="http://itmai/v1", api_keys=("M",), busy_wait_s=0, busy_poll_s=2)
+    llm = LLMClient(api_keys=("G",), base_url="http://groq/v1", models=("itmai:deepseek", "big"),
+                    transport=httpx.MockTransport(fake), clock=lambda: now[0], retry_pause_s=0,
+                    providers={"itmai": prov})
+    assert run(llm.complete_json(msg(1))).model == "big"
+    now[0] = 3  # пауза — busy_poll_s, а не retry-after: 60
+    assert run(llm.complete_json(msg(2))).model == "itmai:deepseek"
