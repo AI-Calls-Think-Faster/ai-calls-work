@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { env } from '../config/env';
 import type { ThemeMode } from '../hooks/useTheme';
 import { MoonIcon, SunIcon, UserIcon } from './Icons';
+import { TeamBadge } from './TeamBadge';
 import './AuthScreen.css';
 
 type AuthTab = 'login' | 'register' | 'forgot';
@@ -202,6 +203,7 @@ export function AuthScreen({
         >
           {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
         </button>
+        <TeamBadge />
       </div>
 
       <main className="auth-card" aria-label={headingTitle}>

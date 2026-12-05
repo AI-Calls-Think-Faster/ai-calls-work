@@ -1,11 +1,11 @@
 import type { UnverifiedItem } from '../api/types';
-import { CONTENT_TYPE_LABELS } from '../config/labels';
+import { CONTENT_TYPE_BADGE } from '../config/labels';
 import { useIviMedia } from '../hooks/useIviMedia';
-import { formatRating } from '../utils/format';
+import { formatAge, formatRating } from '../utils/format';
 import { itemKey } from '../utils/keys';
 import { formatYears } from '../utils/years';
-import { AlertIcon, ChevronRightIcon } from './Icons';
-import { Poster } from './Poster';
+import { Banner } from './Banner';
+import { AlertIcon, ChevronRightIcon, ExternalLinkIcon } from './Icons';
 import { WhyFits } from './WhyFits';
 import './UnverifiedSection.css';
 
@@ -15,39 +15,78 @@ interface UnverifiedSectionProps {
 }
 
 function UnverifiedCard({ item }: { item: UnverifiedItem }) {
-  const { item: enrichedItem, requestPosterFallback } = useIviMedia(item, 'poster');
+  const { item: enrichedItem } = useIviMedia(item, 'banner');
 
   const ratingText = formatRating(enrichedItem.ivi_rating);
+  const ageText = formatAge(enrichedItem.age_restriction);
+  const badgeText = CONTENT_TYPE_BADGE[enrichedItem.content_type];
   const metaParts = [
-    CONTENT_TYPE_LABELS[enrichedItem.content_type],
     formatYears(enrichedItem.years),
     enrichedItem.origin_country.join(', '),
-    ratingText ? `Иви ${ratingText}` : null,
   ].filter(Boolean);
 
   return (
     <article className="unverified-card">
-      <div className="unverified-head">
-        <div className="unverified-poster-wrap">
-          <Poster item={enrichedItem} onImageError={requestPosterFallback} />
-        </div>
-
-        <div className="unverified-info">
-          <h3 className="unverified-title">{enrichedItem.title}</h3>
-          <p className="unverified-meta">{metaParts.join(' · ')}</p>
-
-          <div className="unverified-missing-box">
-            <div className="unverified-missing-label">Чего не хватило</div>
-            <ul className="unverified-missing-list">
-              {enrichedItem.missing.map((gap, idx) => (
-                <li key={`${idx}-${gap.slice(0, 12)}`}>{gap}</li>
-              ))}
-            </ul>
+      <div className="unverified-banner-wrap">
+        <Banner item={enrichedItem} hideFallbackLabel>
+          <div className="unverified-banner-top">
+            <div className="unverified-banner-left">
+              <span
+                className={`unverified-type-badge ${
+                  enrichedItem.content_type === 'series'
+                    ? 'unverified-type-badge--series'
+                    : 'unverified-type-badge--film'
+                }`}
+              >
+                {badgeText}
+              </span>
+              {ageText && <span className="unverified-age-badge">{ageText}</span>}
+            </div>
           </div>
-        </div>
+
+          <div className="unverified-banner-scrim" />
+
+          <div className="unverified-banner-overlay">
+            <div className="unverified-banner-title-row">
+              <h3 className="unverified-banner-title">{enrichedItem.title}</h3>
+              {ratingText && (
+                <span className="unverified-rating-pill">{ratingText}</span>
+              )}
+            </div>
+            {metaParts.length > 0 && (
+              <p className="unverified-banner-meta">{metaParts.join(' · ')}</p>
+            )}
+            {enrichedItem.synopsis && (
+              <p className="unverified-banner-synopsis">{enrichedItem.synopsis}</p>
+            )}
+            {enrichedItem.ivi_url && (
+              <a
+                href={enrichedItem.ivi_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="unverified-watch-btn"
+              >
+                <span>Смотреть на Иви</span>
+                <ExternalLinkIcon />
+              </a>
+            )}
+          </div>
+        </Banner>
       </div>
 
-      <WhyFits reasons={enrichedItem.reasons} heading="Что подтверждено" />
+      <div className="unverified-body">
+        <WhyFits reasons={enrichedItem.reasons} heading="Что подтверждено" />
+
+        {enrichedItem.missing.length > 0 && (
+          <div className="unverified-missing-list">
+            {enrichedItem.missing.map((gap, idx) => (
+              <p key={`${idx}-${gap.slice(0, 12)}`} className="unverified-missing-text">
+                {gap}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
@@ -59,6 +98,13 @@ export function UnverifiedSection({
   if (items.length === 0) {
     return null;
   }
+
+  const gridCountClass =
+    items.length === 1
+      ? 'unverified-grid--count-1'
+      : items.length === 2
+        ? 'unverified-grid--count-2'
+        : '';
 
   return (
     <section
@@ -80,10 +126,9 @@ export function UnverifiedSection({
           <span>Частично подтверждённые варианты</span>
           <ChevronRightIcon width={20} height={20} className="ivi-section-chevron" />
         </h2>
-        <span className="ivi-section-count">{items.length}</span>
       </div>
 
-      <div className="unverified-grid">
+      <div className={`unverified-grid ${gridCountClass}`.trim()}>
         {items.map((item) => (
           <UnverifiedCard key={itemKey(item)} item={item} />
         ))}

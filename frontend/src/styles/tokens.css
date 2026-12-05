@@ -53,8 +53,10 @@
   --grad-promo: linear-gradient(135deg, #1d1426 0%, #141414 100%);
   --grad-poster-fallback: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 100%);
   --bg-ambient:
-    radial-gradient(ellipse 46% 52% at 0% 0%, rgba(168, 12, 58, 0.34) 0%, rgba(120, 8, 42, 0.14) 36%, transparent 72%),
-    radial-gradient(ellipse 48% 54% at 100% 100%, rgba(152, 10, 52, 0.30) 0%, rgba(104, 6, 36, 0.12) 38%, transparent 72%),
+    radial-gradient(ellipse 44% 48% at 4% 0%, rgba(243, 7, 69, 0.30) 0%, rgba(138, 10, 48, 0.12) 40%, transparent 74%),
+    radial-gradient(ellipse 40% 44% at 96% 6%, rgba(197, 70, 251, 0.20) 0%, rgba(124, 34, 178, 0.08) 42%, transparent 72%),
+    radial-gradient(ellipse 46% 50% at 94% 98%, rgba(216, 35, 155, 0.24) 0%, rgba(110, 12, 64, 0.10) 42%, transparent 74%),
+    radial-gradient(ellipse 42% 46% at 6% 96%, rgba(56, 86, 214, 0.18) 0%, rgba(30, 42, 118, 0.07) 42%, transparent 74%),
     #000000;
 
   /* Typography */
@@ -132,8 +134,10 @@
   --grad-promo: linear-gradient(135deg, #fff5f8 0%, #ffffff 100%);
   --grad-poster-fallback: linear-gradient(160deg, #edf0f5 0%, #dfe4ec 100%);
   --bg-ambient:
-    radial-gradient(ellipse 46% 52% at 0% 0%, rgba(243, 7, 69, 0.07) 0%, transparent 68%),
-    radial-gradient(ellipse 48% 54% at 100% 100%, rgba(184, 50, 239, 0.06) 0%, transparent 68%),
+    radial-gradient(ellipse 44% 48% at 4% 0%, rgba(243, 7, 69, 0.09) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 44% at 96% 6%, rgba(162, 39, 220, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 46% 50% at 94% 98%, rgba(216, 35, 155, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 42% 46% at 6% 96%, rgba(79, 108, 232, 0.07) 0%, transparent 70%),
     #f5f6f8;
 
   /* Shadows & Skeleton */

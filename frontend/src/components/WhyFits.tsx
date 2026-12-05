@@ -1,6 +1,6 @@
 import type { Reason } from '../api/types';
 import { EVIDENCE_SOURCE_LABELS } from '../config/labels';
-import { CheckIcon, ExternalLinkIcon, InfoIcon } from './Icons';
+import { ExternalLinkIcon, InfoIcon } from './Icons';
 import './WhyFits.css';
 
 interface WhyFitsProps {
@@ -9,12 +9,20 @@ interface WhyFitsProps {
   heading?: string;
 }
 
+function isRedundantTypeReason(reason: Reason): boolean {
+  const label = reason.condition_label.trim().toLowerCase();
+  const id = (reason.condition_id ?? '').trim().toLowerCase();
+  return label === 'тип' || id === 'f-type' || id === 'content_type';
+}
+
 export function WhyFits({
   summaryReason,
   reasons,
   heading = 'Почему подходит',
 }: WhyFitsProps) {
-  if (!summaryReason && reasons.length === 0) {
+  const visibleReasons = reasons.filter((reason) => !isRedundantTypeReason(reason));
+
+  if (!summaryReason && visibleReasons.length === 0) {
     return null;
   }
 
@@ -22,84 +30,99 @@ export function WhyFits({
     <div className="why-fits">
       <div className="why-fits-heading">{heading}</div>
 
-      {summaryReason && <p className="why-fits-summary">{summaryReason}</p>}
+      {summaryReason && visibleReasons.length === 0 && (
+        <p className="why-fits-summary">{summaryReason}</p>
+      )}
 
-      {reasons.length > 0 && (
+      {visibleReasons.length > 0 && (
         <ul className="why-fits-list">
-          {reasons.map((reason, idx) => (
-            <li
-              key={`${reason.condition_id ?? 'reason'}-${idx}`}
-              className="why-fits-item"
-            >
-              <div className="why-fits-row-top">
-                <span className="why-fits-condition">{reason.condition_label}</span>
-                <span
-                  className={`why-fits-status ${
-                    reason.status === 'confirmed'
-                      ? 'why-fits-status--confirmed'
-                      : 'why-fits-status--interpreted'
-                  }`}
-                >
-                  {reason.status === 'confirmed' ? <CheckIcon /> : <InfoIcon />}
-                  <span>
-                    {reason.status === 'confirmed' ? 'подтверждено' : 'подходит по смыслу'}
-                  </span>
-                </span>
-              </div>
+          {visibleReasons.map((reason, idx) => {
+            const catalogQuotes = reason.evidence.filter(
+              (ev) => ev.source === 'catalog' && Boolean(ev.quote),
+            );
+            const enrichmentEvidences = reason.evidence.filter(
+              (ev) => ev.source === 'enrichment',
+            );
+            const hasQuotes = reason.evidence.some((ev) => Boolean(ev.quote));
 
-              <p className="why-fits-text">{reason.text}</p>
+            return (
+              <li
+                key={`${reason.condition_id ?? 'reason'}-${idx}`}
+                className="why-fits-item"
+              >
+                <div className="why-fits-row-top">
+                  <span className="why-fits-condition">{reason.condition_label}</span>
+                  {reason.status === 'interpreted' && (
+                    <span className="why-fits-status why-fits-status--interpreted">
+                      <InfoIcon />
+                      <span>подходит по смыслу</span>
+                    </span>
+                  )}
+                </div>
 
-              {reason.evidence.length > 0 && (
-                <div className="why-fits-evidences">
-                  {reason.evidence.map((ev, evIdx) => {
-                    const sourceLabel = EVIDENCE_SOURCE_LABELS[ev.source];
-                    const showSourceBadge = !ev.title
-                      .toLowerCase()
-                      .startsWith(sourceLabel.toLowerCase());
+                {!hasQuotes && reason.text && (
+                  <p className="why-fits-text">{reason.text}</p>
+                )}
 
-                    return (
-                      <div
-                        key={`${ev.source}-${ev.title}-${evIdx}`}
-                        className="why-fits-evidence"
+                {catalogQuotes.length > 0 && (
+                  <div className="why-fits-evidences">
+                    {catalogQuotes.map((ev, evIdx) => (
+                      <p
+                        key={`cat-${evIdx}-${ev.quote?.slice(0, 12)}`}
+                        className="why-fits-quote"
                       >
-                        <div className="why-fits-source-row">
-                          {showSourceBadge && (
-                            <span
-                              className={`why-fits-source-badge ${
-                                ev.source === 'enrichment'
-                                  ? 'why-fits-source-badge--enrichment'
-                                  : 'why-fits-source-badge--catalog'
-                              }`}
-                            >
-                              {sourceLabel}
-                            </span>
-                          )}
+                        «{ev.quote}»
+                      </p>
+                    ))}
+                  </div>
+                )}
 
-                          {ev.url ? (
-                            <a
-                              href={ev.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="why-fits-link"
-                            >
-                              <span>{ev.title}</span>
-                              <ExternalLinkIcon />
-                            </a>
-                          ) : (
-                            <span className="why-fits-source-label">{ev.title}</span>
+                {enrichmentEvidences.length > 0 && (
+                  <div className="why-fits-evidences">
+                    {enrichmentEvidences.map((ev, evIdx) => {
+                      const sourceLabel = EVIDENCE_SOURCE_LABELS[ev.source];
+                      const showSourceBadge = !ev.title
+                        .toLowerCase()
+                        .startsWith(sourceLabel.toLowerCase());
+
+                      return (
+                        <div
+                          key={`${ev.source}-${ev.title}-${evIdx}`}
+                          className="why-fits-evidence"
+                        >
+                          <div className="why-fits-source-row">
+                            {showSourceBadge && (
+                              <span className="why-fits-source-badge why-fits-source-badge--enrichment">
+                                {sourceLabel}
+                              </span>
+                            )}
+
+                            {ev.url ? (
+                              <a
+                                href={ev.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="why-fits-link"
+                              >
+                                <span>{ev.title}</span>
+                                <ExternalLinkIcon />
+                              </a>
+                            ) : (
+                              <span className="why-fits-source-label">{ev.title}</span>
+                            )}
+                          </div>
+
+                          {ev.quote && (
+                            <p className="why-fits-quote">«{ev.quote}»</p>
                           )}
                         </div>
-
-                        {ev.quote && (
-                          <blockquote className="why-fits-quote">«{ev.quote}»</blockquote>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </li>
-          ))}
+                      );
+                    })}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

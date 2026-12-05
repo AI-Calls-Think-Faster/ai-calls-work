@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isValidDemoPresetKey } from '../api/mock/mockSearch';
 import { ApiError } from '../api/client';
 import {
   confirmPasswordReset,
@@ -69,6 +70,10 @@ function saveCustomProfile(profile: DemoProfile): void {
 // Профиль — это аккаунт: вход по email, сессия держится refresh-cookie на сервере.
 function readInitialAuth(customProfile: DemoProfile | null): AuthMode {
   if (typeof window === 'undefined') return 'auth_screen';
+  if (env.useMocks) {
+    const demo = new URLSearchParams(window.location.search).get('demo');
+    if (isValidDemoPresetKey(demo)) return 'guest';
+  }
   try {
     const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
     if (raw) {

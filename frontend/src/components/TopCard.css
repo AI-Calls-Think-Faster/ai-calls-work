@@ -1,5 +1,5 @@
 .top-card {
-  background: var(--bg-surface);
+  background: var(--bg-surface-secondary);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-xl);
   overflow: hidden;
@@ -21,17 +21,39 @@
 .top-card-banner-wrap .banner-frame {
   border: none;
   border-radius: 0;
+  min-height: 250px;
 }
 
 .top-card-banner-wrap .banner-cover {
   padding: 36px 18px;
 }
 
-.top-card-type-badge {
+.top-card-banner-top {
   position: absolute;
   top: 12px;
-  left: 12px;
-  z-index: 2;
+  left: 14px;
+  right: 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.top-card-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.top-card-banner-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.top-card-type-badge {
   padding: 4px 10px 5px;
   border-radius: var(--radius-pill);
   font-size: 11px;
@@ -50,17 +72,13 @@
 }
 
 .top-card-rank-pill {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 2;
   background: var(--bg-pill-dark);
   border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(8px);
   border-radius: var(--radius-sm);
-  padding: 3px 9px;
+  padding: 3px 8px;
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -70,72 +88,97 @@
 
 .top-card-banner-scrim {
   position: absolute;
-  inset: auto 0 0 0;
-  height: 62px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.84) 0%, transparent 100%);
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(to top, rgba(8, 8, 12, 0.94) 0%, rgba(8, 8, 12, 0.56) 46%, rgba(8, 8, 12, 0.14) 100%),
+    linear-gradient(to right, rgba(8, 8, 12, 0.86) 0%, rgba(8, 8, 12, 0.44) 48%, transparent 82%);
   pointer-events: none;
 }
 
 .top-card-rating-pill {
-  position: absolute;
-  left: 12px;
-  bottom: 10px;
-  z-index: 2;
   background: var(--bg-pill-dark);
   border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
   color: var(--text-on-poster);
   font-family: var(--font-display);
   font-size: 12px;
   font-weight: 800;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
+  line-height: 1.1;
 }
 
 .top-card-age-badge {
-  position: absolute;
-  right: 12px;
-  bottom: 11px;
-  z-index: 2;
-  font-size: 12px;
+  background: rgba(14, 14, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
   font-weight: 700;
-  color: var(--text-age);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  line-height: 1.1;
+  color: var(--text-on-poster);
+}
+
+.top-card-banner-overlay {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  max-width: 82%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.top-card-banner-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.top-card-banner-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.18;
+  color: var(--text-on-poster);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+.top-card-banner-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.3;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+}
+
+.top-card-banner-synopsis {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
 }
 
 .top-card-body {
-  padding: 16px 18px 18px;
+  padding: 14px 18px 18px;
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.top-card-title {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1.25;
-  color: var(--text-primary);
-}
-
-.top-card-meta {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.4;
-}
-
-.top-card-synopsis {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  gap: 14px;
 }
 
 .top-card-watch-btn {
+  margin-top: 5px;
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
@@ -145,7 +188,7 @@
   text-decoration: none;
   font-size: 13px;
   font-weight: 700;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: var(--radius-md);
   transition: background-color 0.15s ease;
 }
