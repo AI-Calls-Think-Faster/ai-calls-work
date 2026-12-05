@@ -22,7 +22,7 @@ export function useSearch() {
 
   const controllerRef = useRef<AbortController | null>(null);
 
-  const run = useCallback(async (input: SearchInput) => {
+  const run = useCallback(async (input: SearchInput): Promise<SearchResponse | null> => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -36,18 +36,19 @@ export function useSearch() {
 
     try {
       const data = await searchCatalog(input, controller.signal);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return null;
       setState({
         status: 'success',
         input,
         data,
         error: null,
       });
+      return data;
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
-        return;
+        return null;
       }
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) return null;
 
       const apiError =
         err instanceof ApiError
@@ -63,7 +64,18 @@ export function useSearch() {
         data: null,
         error: apiError,
       });
+      return null;
     }
+  }, []);
+
+  const restore = useCallback((input: SearchInput, data: SearchResponse) => {
+    controllerRef.current?.abort();
+    setState({
+      status: 'success',
+      input,
+      data,
+      error: null,
+    });
   }, []);
 
   const retry = useCallback(() => {
@@ -85,6 +97,7 @@ export function useSearch() {
   return {
     ...state,
     run,
+    restore,
     retry,
     reset,
   };

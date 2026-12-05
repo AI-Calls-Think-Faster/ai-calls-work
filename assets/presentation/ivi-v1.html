@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Иви AI Поиск — Версия 1 | Команда Think Faster</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-primary: #000000;
+      --bg-surface: #141414;
+      --bg-surface-elevated: #1a1a1a;
+      --bg-surface-promo: #21172b;
+      --border-subtle: #292929;
+      --border-bright: #3b3b3b;
+      --accent-crimson: #f30745;
+      --accent-purple: #c546fb;
+      --accent-magenta: #d8239b;
+      --accent-end: #e80447;
+      --grad-brand: linear-gradient(90deg, #c546fb 0%, #d8239b 50%, #e80447 100%);
+      --badge-green: #00bf4c;
+      --badge-green-soft: rgba(0, 191, 76, 0.14);
+      --badge-crimson-soft: rgba(243, 7, 69, 0.14);
+      --badge-purple-soft: rgba(197, 70, 251, 0.14);
+      --status-amber: #f59e0b;
+      --status-amber-soft: rgba(245, 158, 11, 0.14);
+      --text-primary: #ffffff;
+      --text-secondary: #b3b3b3;
+      --text-muted: #848484;
+      --font-main: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #090909;
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Screen presentation stage */
+    body.screen-mode {
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .deck-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      padding: 12px 16px 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .deck-stage {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px #1f1f1f;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .slide {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      padding: 42px 54px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide.is-active {
+      display: flex;
+    }
+
+    /* Bottom presenter controls */
+    .presenter-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 13px;
+      border-radius: 9999px;
+      background: rgba(20, 20, 20, 0.9);
+      border: 1px solid #2e2e2e;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      opacity: 0.94;
+      transition: opacity 0.2s ease;
+    }
+
+    .presenter-bar:hover {
+      opacity: 1;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid #333333;
+      background: #1c1c1c;
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: 13px;
+      font-weight: 700;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: #292929;
+      border-color: #4a4a4a;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+
+    .nav-btn--print {
+      background: linear-gradient(90deg, rgba(197, 70, 251, 0.2), rgba(232, 4, 71, 0.22));
+      border-color: rgba(243, 7, 69, 0.45);
+    }
+
+    .nav-btn--print:hover:not(:disabled) {
+      background: linear-gradient(90deg, rgba(197, 70, 251, 0.34), rgba(232, 4, 71, 0.36));
+      border-color: var(--accent-crimson);
+    }
+
+    .slide-counter {
+      font-size: 13px;
+      font-weight: 700;
+      color: #d4d4d4;
+      min-width: 52px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 4px;
+    }
+
+    .progress-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #3a3a3a;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .progress-dot.is-active {
+      width: 20px;
+      background: var(--accent-crimson);
+    }
+
+    /* Shared slide chrome */
+    .slide-glow-tr {
+      position: absolute;
+      top: -160px;
+      right: -140px;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(243, 7, 69, 0.15) 0%, rgba(197, 70, 251, 0.06) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slide-glow-bl {
+      position: absolute;
+      bottom: -200px;
+      left: -140px;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(197, 70, 251, 0.11) 0%, rgba(243, 7, 69, 0.04) 48%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slide-header {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--accent-crimson);
+      margin-bottom: 8px;
+    }
+
+    .kicker-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--grad-brand);
+    }
+
+    .slide-title {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.13;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+
+    .slide-subtitle {
+      margin-top: 6px;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .slide-brand-tag {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 9999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      font-weight: 700;
+      color: #a3a3a3;
+    }
+
+    .slide-brand-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-crimson);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .slide-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      margin-top: 22px;
+      margin-bottom: 16px;
+    }
+
+    .slide-footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding-top: 10px;
+      border-top: 1px solid #1a1a1a;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+    }
+
+    .grad-text {
+      background: var(--grad-brand);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* ==========================================
+       SLIDE 1: TITLE (matching reference layout)
+       ========================================== */
+    .slide-title-cover {
+      padding: 58px 76px;
+      justify-content: space-between;
+    }
+
+    .cover-ambient-tl {
+      position: absolute;
+      top: -80px;
+      left: -60px;
+      width: 560px;
+      height: 460px;
+      background: radial-gradient(circle, rgba(243, 7, 69, 0.28) 0%, rgba(120, 4, 34, 0.08) 48%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .cover-ambient-br {
+      position: absolute;
+      bottom: -140px;
+      right: -100px;
+      width: 720px;
+      height: 580px;
+      background: radial-gradient(circle, rgba(243, 7, 69, 0.25) 0%, rgba(197, 70, 251, 0.12) 44%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .decor-circle {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .decor-circle--tl {
+      top: -155px;
+      left: -135px;
+      width: 340px;
+      height: 340px;
+      background: var(--accent-crimson);
+      z-index: 1;
+    }
+
+    .decor-circle--tr {
+      top: -135px;
+      right: -95px;
+      width: 390px;
+      height: 390px;
+      background: linear-gradient(145deg, #f30745 0%, #d8239b 88%);
+      z-index: 1;
+    }
+
+    .decor-circle--br {
+      bottom: -245px;
+      right: 260px;
+      width: 470px;
+      height: 470px;
+      background: var(--accent-crimson);
+      z-index: 1;
+    }
+
+    .cover-ring-wrap {
+      position: absolute;
+      right: 92px;
+      top: 50%;
+      transform: translateY(-48%);
+      width: 416px;
+      height: 416px;
+      border-radius: 50%;
+      padding: 26px;
+      background: linear-gradient(135deg, #f30745 0%, #e80447 55%, #c546fb 100%);
+      box-shadow: 0 24px 70px rgba(243, 7, 69, 0.24);
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cover-ring-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cover-content {
+      position: relative;
+      z-index: 3;
+      max-width: 610px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-left: 66px;
+    }
+
+    .cover-eyebrow {
+      font-size: 17px;
+      font-weight: 500;
+      color: #a8a8a8;
+      letter-spacing: 0.01em;
+      padding-top: 22px;
+    }
+
+    .cover-hero {
+      margin-top: -12px;
+    }
+
+    .cover-h1 {
+      font-size: 76px;
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+
+    .cover-h1-accent {
+      display: block;
+      color: var(--accent-crimson);
+    }
+
+    .cover-lead {
+      margin-top: 22px;
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: #e6e6e6;
+      max-width: 520px;
+    }
+
+    .cover-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 16px;
+    }
+
+    .cover-team-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      background: rgba(20, 20, 20, 0.9);
+      border: 1px solid #333333;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .cover-team-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--grad-brand);
+    }
+
+    .cover-meta-note {
+      font-size: 15px;
+      font-weight: 500;
+      color: #8f8f8f;
+    }
+
+    /* ==========================================
+       SLIDE 2: PROBLEM (2x2 GRID)
+       ========================================== */
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 20px;
+      flex: 1;
+    }
+
+    .problem-card {
+      padding: 26px 28px;
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .problem-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--badge-crimson-soft);
+      border: 1px solid rgba(243, 7, 69, 0.28);
+      color: var(--accent-crimson);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .problem-card--amber .problem-icon-box {
+      background: var(--status-amber-soft);
+      border-color: rgba(245, 158, 11, 0.3);
+      color: var(--status-amber);
+    }
+
+    .problem-card--purple .problem-icon-box {
+      background: var(--badge-purple-soft);
+      border-color: rgba(197, 70, 251, 0.3);
+      color: var(--accent-purple);
+    }
+
+    .problem-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .problem-title {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.24;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .problem-desc {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .bottom-callout {
+      margin-top: 18px;
+      padding: 15px 22px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(197, 70, 251, 0.12), rgba(243, 7, 69, 0.12) 65%, #141414 100%);
+      border: 1px solid #2f2338;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .bottom-callout-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .bottom-callout-pill {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: #141414;
+      border: 1px solid var(--border-bright);
+      font-size: 13px;
+      font-weight: 700;
+      color: #e5e5e5;
+    }
+
+    /* ==========================================
+       SLIDE 3: SOLUTION (SPLIT + SCREENSHOT)
+       ========================================== */
+    .split-solution {
+      display: grid;
+      grid-template-columns: 500px 1fr;
+      gap: 30px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .solution-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .solution-card {
+      padding: 20px 22px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .solution-card--featured {
+      border-color: #3a233d;
+      background: linear-gradient(135deg, #1b1320 0%, #141414 70%);
+    }
+
+    .solution-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--grad-brand);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .solution-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 5px;
+      line-height: 1.25;
+    }
+
+    .solution-desc {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .format-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .mini-chip {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: #1f1f1f;
+      border: 1px solid #333333;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e5e5e5;
+    }
+
+    .screenshot-frame {
+      background: #141414;
+      border: 1px solid var(--border-bright);
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .frame-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 8px;
+    }
+
+    .frame-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .frame-dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #333333;
+    }
+
+    .frame-dots span:first-child { background: #f30745; }
+    .frame-dots span:nth-child(2) { background: #f59e0b; }
+    .frame-dots span:nth-child(3) { background: #00bf4c; }
+
+    .frame-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .screenshot-img {
+      width: 100%;
+      display: block;
+      border-radius: 12px;
+      border: 1px solid #242424;
+      background: #000000;
+    }
+
+    /* ==========================================
+       SLIDE 4: ROUTING (PIPELINE + 3 COLUMNS)
+       ========================================== */
+    .pipeline-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      background: #111111;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 20px;
+    }
+
+    .pipe-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .pipe-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #222222;
+      border: 1px solid #3a3a3a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #d4d4d4;
+    }
+
+    .pipe-step--accent .pipe-num {
+      background: var(--grad-brand);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .pipe-arrow {
+      color: #525252;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      flex: 1;
+    }
+
+    .route-card {
+      padding: 24px 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .route-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .route-card--filters::before { background: var(--badge-green); }
+    .route-card--semantic::before { background: var(--accent-purple); }
+    .route-card--hybrid::before { background: var(--grad-brand); }
+
+    .route-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      width: fit-content;
+    }
+
+    .route-pill--green {
+      background: var(--badge-green-soft);
+      color: var(--badge-green);
+      border: 1px solid rgba(0, 191, 76, 0.35);
+    }
+
+    .route-pill--purple {
+      background: var(--badge-purple-soft);
+      color: #df8cff;
+      border: 1px solid rgba(197, 70, 251, 0.35);
+    }
+
+    .route-pill--crimson {
+      background: var(--badge-crimson-soft);
+      color: #ff5b84;
+      border: 1px solid rgba(243, 7, 69, 0.35);
+    }
+
+    .route-name {
+      font-size: 25px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .route-desc {
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .route-example {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #0b0b0b;
+      border: 1px solid #242424;
+    }
+
+    .route-example-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .route-example-query {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .route-example-result {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #cfcfcf;
+      line-height: 1.4;
+    }
+
+    .route-example-result strong {
+      color: var(--badge-green);
+    }
+
+    /* ==========================================
+       SLIDE 5: AUDIT 5000 & ENRICHMENT (2 BLOCKS)
+       ========================================== */
+    .split-audit {
+      display: grid;
+      grid-template-columns: 490px 1fr;
+      gap: 28px;
+      align-items: stretch;
+      flex: 1;
+    }
+
+    .audit-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      justify-content: space-between;
+    }
+
+    .kpi-banner {
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: linear-gradient(135deg, #1d1424 0%, #141414 75%);
+      border-color: #35243b;
+    }
+
+    .kpi-big {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+
+    .kpi-sub {
+      font-size: 14px;
+      font-weight: 600;
+      color: #d4d4d4;
+      margin-top: 4px;
+    }
+
+    .kpi-split {
+      text-align: right;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .kpi-split span {
+      color: #ffffff;
+    }
+
+    .audit-item {
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .audit-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .audit-item-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .audit-tag {
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .audit-tag--crimson {
+      background: var(--badge-crimson-soft);
+      color: #ff618a;
+      border: 1px solid rgba(243, 7, 69, 0.3);
+    }
+
+    .audit-tag--amber {
+      background: var(--status-amber-soft);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .audit-tag--green {
+      background: var(--badge-green-soft);
+      color: var(--badge-green);
+      border: 1px solid rgba(0, 191, 76, 0.3);
+    }
+
+    .audit-item-desc {
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.42;
+      color: var(--text-secondary);
+    }
+
+    .enrichment-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .compare-shot-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .compare-caption-bar {
+      padding: 13px 18px;
+      border-radius: 14px;
+      background: #141414;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #d4d4d4;
+      line-height: 1.38;
+    }
+
+    .compare-caption-badge {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--badge-green-soft);
+      color: var(--badge-green);
+      border: 1px solid rgba(0, 191, 76, 0.3);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* ==========================================
+       SLIDE 6: INTERFACE (2 OVERLAPPING SCREENSHOTS)
+       ========================================== */
+    .slide-interface {
+      padding: 36px 54px;
+    }
+
+    .slide-interface .slide-body {
+      margin-top: 14px;
+      margin-bottom: 10px;
+      justify-content: space-between;
+    }
+
+    .showcase-stage {
+      position: relative;
+      width: 1020px;
+      height: 446px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+    }
+
+    .shot-back {
+      width: 690px;
+      background: #141414;
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 9px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+    }
+
+    .shot-back .frame-chrome {
+      justify-content: flex-start;
+      gap: 12px;
+    }
+
+    .shot-front {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 370px;
+      height: 444px;
+      background: #141414;
+      border: 1px solid #4a2342;
+      border-radius: 20px;
+      padding: 9px;
+      box-shadow: -22px 24px 70px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(243, 7, 69, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 4;
+    }
+
+    .shot-front-viewport {
+      flex: 1;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid #292929;
+      background: #0a0a0a;
+    }
+
+    .shot-front-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 100% 0%;
+      display: block;
+    }
+
+    .showcase-legends {
+      width: 1020px;
+      margin: 10px auto 0;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 20px;
+    }
+
+    .legend-pill {
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: #141414;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #d4d4d4;
+      line-height: 1.35;
+    }
+
+    .legend-tag {
+      flex-shrink: 0;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .legend-tag--viewer {
+      background: var(--badge-crimson-soft);
+      color: #ff618a;
+    }
+
+    .legend-tag--expert {
+      background: var(--badge-green-soft);
+      color: var(--badge-green);
+    }
+
+    /* ==========================================
+       SLIDE 7: QUALITY & V1 STATUS
+       ========================================== */
+    .quality-top {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .quality-card {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quality-stat {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .quality-stat--green { color: var(--badge-green); }
+    .quality-stat--crimson { color: #ff5b84; }
+    .quality-stat--purple { color: #df8cff; }
+
+    .quality-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .quality-desc {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .v1-banner {
+      padding: 22px 26px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #1b1423 0%, #121714 55%, #141414 100%);
+      border: 1px solid #2f2f2f;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .v1-banner::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 5px;
+      background: var(--grad-brand);
+    }
+
+    .v1-banner-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .v1-banner-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .v1-status-badge {
+      padding: 4px 12px;
+      border-radius: 9999px;
+      background: var(--badge-green-soft);
+      border: 1px solid rgba(0, 191, 76, 0.4);
+      color: var(--badge-green);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .v1-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .v1-item {
+      background: rgba(10, 10, 10, 0.72);
+      border: 1px solid #262626;
+      border-radius: 14px;
+      padding: 15px 17px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .v1-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--badge-green-soft);
+      color: var(--badge-green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .v1-item-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .v1-item-desc {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================
+       SLIDE 8: LIVE DEMO
+       ========================================== */
+    .demo-hero-title {
+      font-size: 44px;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+      max-width: 960px;
+    }
+
+    .demo-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-top: 28px;
+    }
+
+    .demo-step-card {
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 270px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .demo-step-card--final {
+      background: linear-gradient(155deg, #24132b 0%, #1a0f18 55%, #141414 100%);
+      border-color: rgba(243, 7, 69, 0.45);
+    }
+
+    .demo-step-num {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: #383838;
+      margin-bottom: 16px;
+    }
+
+    .demo-step-card--final .demo-step-num {
+      background: var(--grad-brand);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .demo-step-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 10px;
+      line-height: 1.25;
+    }
+
+    .demo-step-desc {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.48;
+      color: var(--text-secondary);
+    }
+
+    .demo-step-pill {
+      margin-top: 16px;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      background: #1d1d1d;
+      border: 1px solid #2e2e2e;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e5e5e5;
+      width: fit-content;
+    }
+
+    .demo-step-card--final .demo-step-pill {
+      background: var(--badge-crimson-soft);
+      border-color: rgba(243, 7, 69, 0.4);
+      color: #ff6b90;
+    }
+
+    .demo-brand-bar {
+      margin-top: 24px;
+      padding: 16px 24px;
+      border-radius: 16px;
+      background: #141414;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .demo-brand-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .demo-brand-text {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .demo-brand-sub {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================
+       PRINT / EXPORT TO PDF (1 slide = 1 page)
+       ========================================== */
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      html, body, body.screen-mode {
+        width: 1280px !important;
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
+        background: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .presenter-bar {
+        display: none !important;
+      }
+
+      .deck-viewport {
+        width: 1280px !important;
+        height: auto !important;
+        padding: 0 !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+
+      .deck-stage {
+        width: 1280px !important;
+        height: auto !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+
+      .slide {
+        display: flex !important;
+        width: 1280px !important;
+        height: 720px !important;
+        page-break-after: always;
+        break-after: page;
+        break-inside: avoid;
+      }
+
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="screen-mode">
+  <div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+
+      <!-- SLIDE 1: TITLE -->
+      <section class="slide slide-title-cover is-active" data-slide="1" aria-label="Слайд 1: Титульник">
+        <div class="cover-ambient-tl"></div>
+        <div class="cover-ambient-br"></div>
+
+        <div class="decor-circle decor-circle--tl" aria-hidden="true"></div>
+        <div class="decor-circle decor-circle--tr" aria-hidden="true"></div>
+        <div class="decor-circle decor-circle--br" aria-hidden="true"></div>
+
+        <div class="cover-ring-wrap" aria-hidden="true">
+          <div class="cover-ring-inner">
+            <!-- Vector IVI logo matching user reference -->
+            <svg width="248" height="140" viewBox="0 0 248 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="iviTileGrad" x1="18" y1="16" x2="118" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FF4778" />
+                  <stop offset="55%" stop-color="#F30745" />
+                  <stop offset="100%" stop-color="#D8239B" />
+                </linearGradient>
+                <linearGradient id="iviTileShine" x1="24" y1="18" x2="72" y2="66" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
+                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <rect x="20" y="18" width="96" height="96" rx="28" transform="rotate(-7 68 66)" fill="url(#iviTileGrad)" />
+              <rect x="20" y="18" width="96" height="96" rx="28" transform="rotate(-7 68 66)" fill="url(#iviTileShine)" />
+              <text
+                x="128"
+                y="84"
+                text-anchor="middle"
+                fill="#FFFFFF"
+                font-family="Manrope, system-ui, sans-serif"
+                font-size="68"
+                font-weight="800"
+                font-style="italic"
+                letter-spacing="-2"
+              >иви</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="cover-content">
+          <div class="cover-eyebrow">Онлайн-кинотеатр ИВИ · Хакатон «ИИ-вызовы» МАИ</div>
+
+          <div class="cover-hero">
+            <h1 class="cover-h1">
+              Иви AI
+              <span class="cover-h1-accent">Поиск</span>
+            </h1>
+            <p class="cover-lead">
+              Умный поиск фильмов и сериалов под настроение, сюжет и любой формат запроса
+            </p>
+          </div>
+
+          <div class="cover-meta">
+            <span class="cover-team-pill">
+              <span class="cover-team-dot"></span>
+              Команда Think Faster
+            </span>
+            <span class="cover-meta-note">Версия 1 · Защита кейса Иви</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: PROBLEM (2x2 GRID) -->
+      <section class="slide" data-slide="2" aria-label="Слайд 2: Проблема зрителя">
+        <div class="slide-glow-tr"></div>
+        <div class="slide-glow-bl"></div>
+
+        <header class="slide-header">
+          <div>
+            <div class="kicker"><span class="kicker-dot"></span>01 · Проблема</div>
+            <h2 class="slide-title">Почему обычный поиск не справляется</h2>
+          </div>
+          <div class="slide-brand-tag">
+            <span class="slide-brand-pill">иви</span>
+            <span>Think Faster</span>
+          </div>
+        </header>
+
+        <div class="slide-body">
+          <div class="grid-2x2">
+            <article class="card problem-card">
+              <div class="problem-icon-box">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
+                  <circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="15" cy="12" r="2" fill="currentColor" /><circle cx="10" cy="18" r="2" fill="currentColor" />
+                </svg>
+              </div>
+              <div>
+                <div class="problem-num">01 · ЖЁСТКИЕ ФИЛЬТРЫ</div>
+                <h3 class="problem-title">Фильтры не понимают настроение и сюжет</h3>
+                <p class="problem-desc">
+                  Поля жанра, страны и года не отвечают на запрос «лёгкая комедия про айтишников для вечера с друзьями» или «бои на истребителях».
+                </p>
+              </div>
+            </article>
+
+            <article class="card problem-card problem-card--amber">
+              <div class="problem-icon-box">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                </svg>
+              </div>
+              <div>
+                <div class="problem-num">02 · ВРЕМЯ ЗРИТЕЛЯ</div>
+                <h3 class="problem-title">Ручной перебор описаний и трейлеров</h3>
+                <p class="problem-desc">
+                  Зрителю приходится вручную открывать десятки карточек, читать синопсисы и проверять, подходит ли атмосфера.
+                </p>
+              </div>
+            </article>
+
+            <article class="card problem-card problem-card--amber">
+              <div class="problem-icon-box">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+                  <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
+                </svg>
+              </div>
+              <div>
+                <div class="problem-num">03 · ПРОБЕЛЫ В КАТАЛОГЕ</div>
+                <h3 class="problem-title">Неполные карточки в базе</h3>
+                <p class="problem-desc">
+                  В дампе нет списка актёров, места действия и деталей сюжета, а часть записей имеет пустые постеры, годы или ограничения.
+                </p>
+              </div>
+            </article>
+
+            <article class="card problem-card problem-card--purple">
+              <div class="problem-icon-box">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3 14.4 8.6 20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3Z" />
+                </svg>
+              </div>
+              <div>
+                <div class="problem-num">04 · НАИВНЫЙ ИИ</div>
+                <h3 class="problem-title">«Тупой» RAG в лоб — дорого и галлюцинирует</h3>
+                <p class="problem-desc">
+                  Гонять смысловой поиск на каждый запрос неэффективно, а без строгой проверки фактов модель додумывает актёров и сюжет.
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <div class="bottom-callout">
+            <span class="bottom-callout-text">
+              Цель: подобрать релевантные тайтлы строго из каталога и доказать каждое обязательное условие.
+            </span>
+            <span class="bottom-callout-pill">Каталог: 5 000 позиций</span>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Иви AI Поиск · Версия 1</span>
+          <span>Слайд 2 / 8</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 3: OUR SOLUTION + SEARCH SCREENSHOT -->
+      <section class="slide" data-slide="3" aria-label="Слайд 3: Наше решение">
+        <div class="slide-glow-tr"></div>
+
+        <header class="slide-header">
+          <div>
+            <div class="kicker"><span class="kicker-dot"></span>02 · Решение</div>
+            <h2 class="slide-title">Любой формат запроса → точная подборка</h2>
+          </div>
+          <div class="slide-brand-tag">
+            <span class="slide-brand-pill">иви</span>
+            <span>Продукт</span>
+          </div>
+        </header>
+
+        <div class="slide-body">
+          <div class="split-solution">
+            <div class="solution-list">
+              <article class="card solution-card solution-card--featured">
+                <div class="solution-badge">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="m21 16-5-5L5 20" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="solution-title">4 формата ввода → единый смысловой профиль</h3>
+                  <p class="solution-desc">
+                    Зритель описывает фильм текстом, загружает кадр, голосовую запись или видеофрагмент — агент сводит вход в общий запрос к каталогу.
+                  </p>
+                  <div class="format-chips">
+                    <span class="mini-chip">Текст</span>
+                    <span class="mini-chip">Фото / кадр</span>
+                    <span class="mini-chip">Аудио / голос</span>
+                    <span class="mini-chip">Видеоролик</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="card solution-card">
+                <div class="solution-badge">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="solution-title">Диалог с уточнением при неоднозначности</h3>
+                  <p class="solution-desc">
+                    Когда запрос можно понять по-разному (например, «Комедия во Франции» — страна или место действия), агент предлагает точное уточнение в один клик.
+                  </p>
+                </div>
+              </article>
+
+              <article class="card solution-card">
+                <div class="solution-badge">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="solution-title">Понятный блок «Почему подходит» со ссылками</h3>
+                  <p class="solution-desc">
+                    Для каждой карточки Топ-3 указаны закрытые условия, статус подтверждения и кликабельная ссылка на источник факта.
+                  </p>
+                </div>
+              </article>
+            </div>
+
+            <div class="screenshot-frame">
+              <div class="frame-chrome">
+                <div class="frame-dots"><span></span><span></span><span></span></div>
+                <span class="frame-label">Готовый интерфейс · Стартовый экран поиска</span>
+              </div>
+              <img
+                src="screenshots/01-search-home.png"
+                alt="Экран поиска Иви AI с 4 форматами ввода"
+                class="screenshot-img"
+              />
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Иви AI Поиск · Единый вход для 4 модальностей</span>
+          <span>Слайд 3 / 8</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 4: SMART ROUTING (3 COLUMNS) -->
+      <section class="slide" data-slide="4" aria-label="Слайд 4: Умная маршрутизация">
+        <div class="slide-glow-tr"></div>
+        <div class="slide-glow-bl"></div>
+
+        <header class="slide-header">
+          <div>
+            <div class="kicker"><span class="kicker-dot"></span>03 · Архитектура отбора</div>
+            <h2 class="slide-title">Умная маршрутизация без перерасхода ИИ</h2>
+          </div>
+          <div class="slide-brand-tag">
+            <span class="slide-brand-pill">иви</span>
+            <span>3 маршрута</span>
+          </div>
+        </header>
+
+        <div class="slide-body">
+          <div class="pipeline-strip" aria-label="Единый пайплайн">
+            <span class="pipe-step"><span class="pipe-num">1</span>Запрос</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-step"><span class="pipe-num">2</span>Разбор условий</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-step pipe-step--accent"><span class="pipe-num">3</span>Выбор маршрута</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-step"><span class="pipe-num">4</span>Проверка фактов</span>
+            <span class="pipe-arrow">→</span>
+            <span class="pipe-step"><span class="pipe-num">5</span>Топ-3 с причинами</span>
+          </div>
+
+          <div class="cols-3">
+            <article class="card route-card route-card--filters">
+              <div>
+                <span class="route-pill route-pill--green">0 вызовов RAG</span>
+                <h3 class="route-name">Filters</h3>
+                <p class="route-desc">
+                  Достаточно структурированных полей каталога в SQLite: жанр, страна производства и годы выхода.
+                </p>
+              </div>
+              <div class="route-example">
+                <div class="route-example-label">Контрольный пример</div>
+                <div class="route-example-query">«Французские комедии»</div>
+                <div class="route-example-result">
+                  Найдено <strong>34</strong> фильма в SQLite · <strong>semantic_calls = 0</strong>
+                </div>
+              </div>
+            </article>
+
+            <article class="card route-card route-card--semantic">
+              <div>
+                <span class="route-pill route-pill--purple">Сюжет и настроение</span>
+                <h3 class="route-name">Semantic</h3>
+                <p class="route-desc">
+                  Включается, когда в запросе заданы тема, атмосфера или конкретные сцены, которых нет в жанровых фильтрах.
+                </p>
+              </div>
+              <div class="route-example">
+                <div class="route-example-label">Контрольный пример</div>
+                <div class="route-example-query">«Фильмы про бои на истребителях»</div>
+                <div class="route-example-result">
+                  Подбор по синопсисам и подтверждение воздушных сцен в источниках
+                </div>
+              </div>
+            </article>
+
+            <article class="card route-card route-card--hybrid">
+              <div>
+                <span class="route-pill route-pill--crimson">Фильтры + источники</span>
+                <h3 class="route-name">Hybrid</h3>
+                <p class="route-desc">
+                  Сначала отсеиваем кандидатов жёсткими SQL-фильтрами, затем смыслом и внешними фактами проверяем детали.
+                </p>
+              </div>
+              <div class="route-example">
+                <div class="route-example-label">Контрольный пример</div>
+                <div class="route-example-query">«Комедия 1990-х, действие во Франции»</div>
+                <div class="route-example-result">
+                  Жанр и годы из БД Иви, место действия подтверждается из источника
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Дорогой поиск только при необходимости</span>
+          <span>Слайд 4 / 8</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 5: AUDIT 5000 & ENRICHMENT (2 BLOCKS) -->
+      <section class="slide" data-slide="5" aria-label="Слайд 5: Аудит 5000 тайтлов и обогащение">
+        <div class="slide-glow-tr"></div>
+
+        <header class="slide-header">
+          <div>
+            <div class="kicker"><span class="kicker-dot"></span>04 · Данные и обогащение</div>
+            <h2 class="slide-title">Аудит 5 000 тайтлов и польза обогащения</h2>
+          </div>
+          <div class="slide-brand-tag">
+            <span class="slide-brand-pill">иви</span>
+            <span>ivi_aviahackathon.db</span>
+          </div>
+        </header>
+
+        <div class="slide-body">
+          <div class="split-audit">
+            <div class="audit-col">
+              <div class="card kpi-banner">
+                <div>
+                  <div class="kpi-big">5 000</div>
+                  <div class="kpi-sub">позиций в дампе SQLite</div>
+                </div>
+                <div class="kpi-split">
+                  <div><span>1 916</span> movie (фильмы)</div>
+                  <div><span>3 084</span> compilation (сериалы/сборники)</div>
+                </div>
+              </div>
+
+              <article class="card audit-item">
+                <div class="audit-item-head">
+                  <h3 class="audit-item-title">Коллизия 4 пар ID между таблицами</h3>
+                  <span class="audit-tag audit-tag--crimson">Ключ (table, id)</span>
+                </div>
+                <p class="audit-item-desc">
+                  Например, <strong>id 19761</strong> — это «Полосатый рейс» в movie и «Одноклассники. Бывших не бывает» в compilation. Составной ключ исключает смешивание фактов.
+                </p>
+              </article>
+
+              <article class="card audit-item">
+                <div class="audit-item-head">
+                  <h3 class="audit-item-title">15 пустых постеров и пропуски полей</h3>
+                  <span class="audit-tag audit-tag--amber">Защита UI</span>
+                </div>
+                <p class="audit-item-desc">
+                  Пустой poster у 2 movie и 13 compilation, а также единичные пропуски в years, synopsis и age_restriction — интерфейс показывает заглушку и честный пробел.
+                </p>
+              </article>
+
+              <article class="card audit-item">
+                <div class="audit-item-head">
+                  <h3 class="audit-item-title">Проверяемое обогащение со ссылками</h3>
+                  <span class="audit-tag audit-tag--green">Топ-1 с доказательством</span>
+                </div>
+                <p class="audit-item-desc">
+                  Внешние источники добавляют детали сюжета и место действия с URL-опорой, но список рекомендаций остаётся строго из дампа Иви.
+                </p>
+              </article>
+            </div>
+
+            <div class="enrichment-col">
+              <div class="compare-shot-wrap">
+                <div class="screenshot-frame">
+                  <div class="frame-chrome">
+                    <div class="frame-dots"><span></span><span></span><span></span></div>
+                    <span class="frame-label">Режим сравнения До / После обогащения</span>
+                  </div>
+                  <img
+                    src="screenshots/04-compare-before-after.png"
+                    alt="Сравнение выдачи До и После обогащения"
+                    class="screenshot-img"
+                  />
+                </div>
+              </div>
+
+              <div class="compare-caption-bar">
+                <span class="compare-caption-badge">До → После</span>
+                <span>
+                  После подключения источников «В бой идут одни «старики»» поднимается в <strong>Топ-1</strong> с подтверждением воздушных боёв и прямой ссылкой на источник.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>SHA-256 дампа зафиксирован · 4eab636f…5bde0ff</span>
+          <span>Слайд 5 / 8</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 6: INTERFACE FOR VIEWER & EXPERT (2 OVERLAPPING SCREENSHOTS) -->
+      <section class="slide slide-interface" data-slide="6" aria-label="Слайд 6: Интерфейс для зрителя и эксперта">
+        <div class="slide-glow-tr"></div>
+        <div class="slide-glow-bl"></div>
+
+        <header class="slide-header">
+          <div>
+            <div class="kicker"><span class="kicker-dot"></span>05 · Живой прототип UI</div>
+            <h2 class="slide-title">Для зрителя — просто, для эксперта — прозрачно</h2>
+          </div>
+          <div class="slide-brand-tag">
+            <span class="slide-brand-pill">иви</span>
+            <span>React + Vite</span>
+          </div>
+        </header>
+
+        <div class="slide-body">
+          <div class="showcase-stage">
+            <div class="shot-back">
+              <div class="frame-chrome">
+                <div class="frame-dots"><span></span><span></span><span></span></div>
+                <span class="frame-label">Экран зрителя · Топ-3, блок «Почему подходит» и заглушка постера</span>
+              </div>
+              <img
+                src="screenshots/02-top3-results.png"
+                alt="Экран Топ-3 с причинами и ссылками"
+                class="screenshot-img"
+              />
+            </div>
+
+            <div class="shot-front">
+              <div class="frame-chrome">
+                <div class="frame-dots"><span></span><span></span><span></span></div>
+                <span class="frame-label">Панель эксперта</span>
+              </div>
+              <div class="shot-front-viewport">
+                <img
+                  src="screenshots/03-expert-panel.png"
+                  alt="Выдвижная панель эксперта с трассой маршрута"
+                  class="shot-front-img"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="showcase-legends">
+            <div class="legend-pill">
+              <span class="legend-tag legend-tag--viewer">Зритель</span>
+              <span>Топ-3 карточки с объяснением условий, открываемыми ссылками и безопасной заглушкой без постера</span>
+            </div>
+            <div class="legend-pill">
+              <span class="legend-tag legend-tag--expert">Эксперт</span>
+              <span>Трасса маршрута, <strong>semantic_calls = 0</strong> и До / После</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Прототип UI готов к интеграции с бэкендом</span>
+          <span>Слайд 6 / 8</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 7: QUALITY CONTROL & V1 STATUS -->
+      <section class="slide" data-slide="7" aria-label="Слайд 7: Контроль качества и статус v1">
+        <div class="slide-glow-tr"></div>
+        <div class="slide-glow-bl"></div>
+
+        <header class="slide-header">
+          <div>
+            <div class="kicker"><span class="kicker-dot"></span>06 · Качество и прогресс</div>
+            <h2 class="slide-title">Контроль качества и статус версии v1</h2>
+          </div>
+          <div class="slide-brand-tag">
+            <span class="slide-brand-pill">иви</span>
+            <span>Чек-лист защиты</span>
+          </div>
+        </header>
+
+        <div class="slide-body">
+          <div class="quality-top">
+            <article class="card quality-card">
+              <div class="quality-stat quality-stat--green">0 фактов</div>
+              <h3 class="quality-title">Без выдумок и домыслов</h3>
+              <p class="quality-desc">
+                Рекомендации берутся строго из 5 000 позиций дампа. Каждое проверяемое утверждение опирается на поле каталога или сохранённую ссылку.
+              </p>
+            </article>
+
+            <article class="card quality-card">
+              <div class="quality-stat quality-stat--crimson">Честный отказ</div>
+              <h3 class="quality-title">Пустая выдача и статус пробела</h3>
+              <p class="quality-desc">
+                «Французская комедия до 1900 года» возвращает пустую выдачу, а при неизвестном актёре — отдельный статус «не удалось подтвердить».
+              </p>
+            </article>
+
+            <article class="card quality-card">
+              <div class="quality-stat quality-stat--purple">Precision@3</div>
+              <h3 class="quality-title">Контрольные сценарии</h3>
+              <p class="quality-desc">
+                Разметка первых трёх позиций на контрольных запросах, ноль нарушений обязательных условий и фиксация задержек на этапе ответа.
+              </p>
+            </article>
+          </div>
+
+          <section class="v1-banner" aria-label="Готово к v1">
+            <div class="v1-banner-head">
+              <h3 class="v1-banner-title">Готово к v1</h3>
+              <span class="v1-status-badge">Фундамент собран</span>
+            </div>
+
+            <div class="v1-grid">
+              <div class="v1-item">
+                <div class="v1-check">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                </div>
+                <div>
+                  <div class="v1-item-title">Аудит БД 5 000 тайтлов</div>
+                  <p class="v1-item-desc">
+                    Проверены схема SQLite, 4 пары конфликтующих ID, 15 пустых постеров и эталон на 34 французских комедиях.
+                  </p>
+                </div>
+              </div>
+
+              <div class="v1-item">
+                <div class="v1-check">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                </div>
+                <div>
+                  <div class="v1-item-title">Каркас FastAPI</div>
+                  <p class="v1-item-desc">
+                    Поднят сервис с /api/v1/health и валидацией маршрутов /search/text, /search/audio и /search/video.
+                  </p>
+                </div>
+              </div>
+
+              <div class="v1-item">
+                <div class="v1-check">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                </div>
+                <div>
+                  <div class="v1-item-title">Полный прототип UI</div>
+                  <p class="v1-item-desc">
+                    Экран поиска на 4 модальности, Топ-3 со ссылками и заглушками, панель эксперта и сравнение До / После.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Следующий шаг — интеграция ML-пайплайна</span>
+          <span>Слайд 7 / 8</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 8: LIVE DEMO -->
+      <section class="slide" data-slide="8" aria-label="Слайд 8: Живое демо">
+        <div class="cover-ambient-tl"></div>
+        <div class="cover-ambient-br"></div>
+
+        <header class="slide-header">
+          <div>
+            <div class="kicker"><span class="kicker-dot"></span>07 · План защиты</div>
+          </div>
+          <div class="slide-brand-tag">
+            <span class="slide-brand-pill">иви</span>
+            <span>Живое демо</span>
+          </div>
+        </header>
+
+        <div class="slide-body">
+          <h2 class="demo-hero-title">
+            Проверим агента вживую <span class="grad-text">на новом запросе жюри</span>
+          </h2>
+
+          <div class="demo-steps">
+            <article class="card demo-step-card">
+              <div>
+                <div class="demo-step-num">01</div>
+                <h3 class="demo-step-title">Дешёвый маршрут</h3>
+                <p class="demo-step-desc">
+                  Запускаем «Французские комедии» и открываем панель эксперта: 34 кандидата по SQLite и semantic_calls = 0.
+                </p>
+              </div>
+              <span class="demo-step-pill">Трасса filters</span>
+            </article>
+
+            <article class="card demo-step-card">
+              <div>
+                <div class="demo-step-num">02</div>
+                <h3 class="demo-step-title">Смысл и обогащение</h3>
+                <p class="demo-step-desc">
+                  Показываем «Бои на истребителях» и «Комедия 1990-х, действие во Франции»: сравнение До / После и переход по ссылке.
+                </p>
+              </div>
+              <span class="demo-step-pill">Сравнение До / После</span>
+            </article>
+
+            <article class="card demo-step-card">
+              <div>
+                <div class="demo-step-num">03</div>
+                <h3 class="demo-step-title">Честные границы</h3>
+                <p class="demo-step-desc">
+                  Проверяем пустую выдачу до 1900 года, статус «не удалось подтвердить» при нехватке данных и карточку без постера.
+                </p>
+              </div>
+              <span class="demo-step-pill">0 галлюцинаций</span>
+            </article>
+
+            <article class="card demo-step-card demo-step-card--final">
+              <div>
+                <div class="demo-step-num">04</div>
+                <h3 class="demo-step-title">Новый запрос жюри</h3>
+                <p class="demo-step-desc">
+                  Жюри вводит любой новый запрос с клавиатуры прямо в интерфейсе — от разбора условий до открытия источника.
+                </p>
+              </div>
+              <span class="demo-step-pill">Ввод с клавиатуры</span>
+            </article>
+          </div>
+
+          <div class="demo-brand-bar">
+            <div class="demo-brand-left">
+              <span class="slide-brand-pill">иви</span>
+              <span class="demo-brand-text">Иви AI Поиск</span>
+              <span class="demo-brand-sub">· Команда Think Faster</span>
+            </div>
+            <span class="demo-brand-sub">Хакатон «ИИ-вызовы» МАИ · Версия 1</span>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Готовы к вопросам и проверке в интерфейсе</span>
+          <span>Слайд 8 / 8</span>
+        </footer>
+      </section>
+
+    </main>
+  </div>
+
+  <nav class="presenter-bar" aria-label="Навигация по слайдам">
+    <button type="button" class="nav-btn" id="prevBtn" aria-label="Предыдущий слайд">← Назад</button>
+    <div class="progress-dots" id="progressDots" aria-label="Выбор слайда"></div>
+    <span class="slide-counter" id="slideCounter">1 / 8</span>
+    <button type="button" class="nav-btn" id="nextBtn" aria-label="Следующий слайд">Далее →</button>
+    <button type="button" class="nav-btn nav-btn--print" id="printBtn" title="Экспорт в PDF (1 слайд = 1 страница)">PDF / Печать</button>
+  </nav>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('deckStage');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const printBtn = document.getElementById('printBtn');
+      const counterEl = document.getElementById('slideCounter');
+      const dotsWrap = document.getElementById('progressDots');
+      const total = slides.length;
+      let current = 0;
+
+      function parseInitialIndex() {
+        const hashMatch = window.location.hash.match(/^#?(\d+)$/);
+        if (hashMatch) {
+          const idx = Number(hashMatch[1]) - 1;
+          if (idx >= 0 && idx < total) return idx;
+        }
+        const params = new URLSearchParams(window.location.search);
+        const q = Number(params.get('slide'));
+        if (Number.isInteger(q) && q >= 1 && q <= total) return q - 1;
+        return 0;
+      }
+
+      const dots = slides.map((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'progress-dot';
+        dot.setAttribute('aria-label', 'Слайд ' + (idx + 1));
+        dot.addEventListener('click', () => goTo(idx));
+        dotsWrap.appendChild(dot);
+        return dot;
+      });
+
+      function goTo(index) {
+        current = Math.max(0, Math.min(total - 1, index));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('is-active', i === current);
+        });
+        dots.forEach((dot, i) => {
+          dot.classList.toggle('is-active', i === current);
+        });
+        counterEl.textContent = (current + 1) + ' / ' + total;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+        if (window.location.hash !== '#' + (current + 1)) {
+          history.replaceState(null, '', '#' + (current + 1));
+        }
+      }
+
+      function fitStage() {
+        const vw = Math.max(320, window.innerWidth - 32);
+        const vh = Math.max(200, window.innerHeight - 70);
+        const scale = Math.min(vw / 1280, vh / 720, 1.35);
+        stage.style.transform = 'scale(' + scale.toFixed(4) + ')';
+      }
+
+      prevBtn.addEventListener('click', () => goTo(current - 1));
+      nextBtn.addEventListener('click', () => goTo(current + 1));
+      printBtn.addEventListener('click', () => window.print());
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goTo(total - 1);
+        }
+      });
+
+      window.addEventListener('hashchange', () => {
+        goTo(parseInitialIndex());
+      });
+
+      window.addEventListener('resize', fitStage);
+      window.addEventListener('beforeprint', () => {
+        stage.style.transform = 'none';
+      });
+      window.addEventListener('afterprint', fitStage);
+
+      goTo(parseInitialIndex());
+      fitStage();
+    })();
+  </script>
+</body>
+</html>

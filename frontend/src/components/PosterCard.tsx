@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import type { ResultItem } from '../api/types';
 import { CONTENT_TYPE_LABELS } from '../config/labels';
-import type { ItemDiff } from '../utils/diff';
 import { formatRating } from '../utils/format';
 import { formatYears } from '../utils/years';
-import { DeltaBadge } from './DeltaBadge';
 import { ChevronDownIcon, ExternalLinkIcon } from './Icons';
 import { Poster } from './Poster';
 import { WhyFits } from './WhyFits';
@@ -12,10 +10,9 @@ import './PosterCard.css';
 
 interface PosterCardProps {
   item: ResultItem;
-  diff?: ItemDiff;
 }
 
-export function PosterCard({ item, diff }: PosterCardProps) {
+export function PosterCard({ item }: PosterCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   const yearsText = formatYears(item.years);
@@ -38,10 +35,8 @@ export function PosterCard({ item, diff }: PosterCardProps) {
 
         <p className="poster-card-meta">{metaParts.join(' · ')}</p>
 
-        <DeltaBadge diff={diff} />
-
         <div className="poster-card-actions">
-          {item.reasons.length > 0 && (
+          {(item.reason || item.reasons.length > 0) && (
             <button
               type="button"
               className="poster-card-why-btn"
@@ -75,7 +70,7 @@ export function PosterCard({ item, diff }: PosterCardProps) {
 
         {expanded && (
           <div className="poster-card-why-drawer">
-            <WhyFits reasons={item.reasons} />
+            <WhyFits summaryReason={item.reason} reasons={item.reasons} />
           </div>
         )}
       </div>

@@ -21,11 +21,11 @@ export function EmptyState({ emptyReason, onSelectExample }: EmptyStateProps) {
 
         <p className="state-reason">
           {emptyReason ||
-            'В каталоге Иви не нашлось позиций, которые строго подтверждают все заданные условия.'}
+            'В каталоге Иви не нашлось позиций, которые подтверждают все заданные условия.'}
         </p>
 
         <p className="state-hint">
-          Попробуйте смягчить ограничения или выберите один из готовых сценариев:
+          Попробуйте смягчить ограничения или выберите один из примеров:
         </p>
 
         <div className="state-chips">
@@ -36,7 +36,7 @@ export function EmptyState({ emptyReason, onSelectExample }: EmptyStateProps) {
               className="state-chip-btn"
               onClick={() => onSelectExample(item.query)}
             >
-              {item.icon} {item.label}
+              {item.label}
             </button>
           ))}
         </div>

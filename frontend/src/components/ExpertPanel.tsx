@@ -1,34 +1,29 @@
 import { useEffect, useRef } from 'react';
-import type { Route, SearchResponse } from '../api/types';
-import { ROUTE_LABELS } from '../config/labels';
+import type { Intent, Route, SearchResponse } from '../api/types';
+import {
+  INTENT_LABELS,
+  ROUTE_LABELS,
+  WATCH_HISTORY_STATUS_LABELS,
+} from '../config/labels';
 import { formatMs } from '../utils/format';
-import { CloseIcon, CompareIcon, SlidersIcon } from './Icons';
+import { CloseIcon, SlidersIcon } from './Icons';
 import './ExpertPanel.css';
 
 interface ExpertPanelProps {
   isOpen: boolean;
-  enrichment: boolean;
   data: SearchResponse | null;
-  hasActiveQuery: boolean;
-  isComparing: boolean;
   onOpen: () => void;
   onClose: () => void;
-  onToggleEnrichment: (next: boolean) => void;
-  onCompare: () => void;
 }
 
+const INTENTS: Intent[] = ['recommend', 'identify'];
 const ROUTES: Route[] = ['filters', 'semantic', 'hybrid'];
 
 export function ExpertPanel({
   isOpen,
-  enrichment,
   data,
-  hasActiveQuery,
-  isComparing,
   onOpen,
   onClose,
-  onToggleEnrichment,
-  onCompare,
 }: ExpertPanelProps) {
   const drawerRef = useRef<HTMLElement>(null);
 
@@ -46,25 +41,18 @@ export function ExpertPanel({
   }, [isOpen, onClose]);
 
   const trace = data?.trace;
+  const totalMs = trace?.timings_ms.total_ms ?? 0;
+  const semanticMs = trace?.timings_ms.semantic_ms ?? 0;
   const semanticRatio =
-    trace && trace.total_ms > 0
-      ? Math.min(100, Math.round((trace.semantic_ms / trace.total_ms) * 100))
-      : 0;
+    totalMs > 0 ? Math.min(100, Math.round((semanticMs / totalMs) * 100)) : 0;
+
+  const historyMeta = trace
+    ? WATCH_HISTORY_STATUS_LABELS[trace.watch_history_status]
+    : null;
 
   return (
     <>
       <div className="expert-fab-wrap">
-        <button
-          type="button"
-          className="expert-fab-tooltip"
-          onClick={onOpen}
-        >
-          <span>Режим эксперта</span>
-          {trace && trace.semantic_calls === 0 && (
-            <span className="expert-fab-dot" title="semantic_calls = 0" />
-          )}
-        </button>
-
         <button
           type="button"
           className="expert-fab-btn"
@@ -72,6 +60,10 @@ export function ExpertPanel({
           onClick={onOpen}
         >
           <SlidersIcon />
+          <span>Панель эксперта</span>
+          {trace && trace.semantic_calls === 0 && (
+            <span className="expert-fab-dot" title="Смысловой поиск не вызывался (0)" />
+          )}
         </button>
       </div>
 
@@ -90,7 +82,7 @@ export function ExpertPanel({
             className="expert-drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="Панель эксперта и трассировка маршрута"
+            aria-label="Панель эксперта и трассировка поиска"
           >
             <div className="expert-drawer-head">
               <h2 className="expert-drawer-title">Панель эксперта</h2>
@@ -105,61 +97,46 @@ export function ExpertPanel({
             </div>
 
             <div className="expert-drawer-body">
-              <div className="expert-block">
-                <div className="expert-block-label">Внешнее обогащение</div>
-                <div className="expert-toggle-row">
-                  <div>
-                    <div className="expert-toggle-title">
-                      Обогащение (Enrichment): {enrichment ? 'ВКЛ' : 'ВЫКЛ'}
-                    </div>
-                    <div className="expert-toggle-sub">
-                      Передаётся в запрос поиска и перезапускает текущий запрос
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={enrichment}
-                    aria-label="Обогащение (Enrichment)"
-                    className={`expert-switch ${enrichment ? 'expert-switch--on' : ''}`}
-                    onClick={() => onToggleEnrichment(!enrichment)}
-                  >
-                    <span className="expert-switch-thumb" />
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  className="expert-compare-btn"
-                  disabled={!hasActiveQuery || isComparing}
-                  onClick={onCompare}
-                >
-                  <CompareIcon />
-                  <span>{isComparing ? 'Сравниваем…' : 'Сравнить До / После'}</span>
-                </button>
-              </div>
-
               {!trace ? (
                 <div className="expert-block">
-                  <div className="expert-block-label">Трассировка маршрута</div>
+                  <div className="expert-block-label">Трассировка конвейера</div>
                   <p className="expert-empty-hint">
-                    Выполните поиск, чтобы увидеть выбранный маршрут (filters / semantic / hybrid),
-                    воронку кандидатов, число вызовов смыслового поиска и тайминги.
+                    Выполните поиск, чтобы увидеть задачу (подбор или поиск по фрагменту),
+                    маршрут агента, извлечённые условия, число кандидатов, статус истории
+                    просмотров и тайминги.
                   </p>
                 </div>
               ) : (
                 <>
                   <div className="expert-block">
-                    <div className="expert-block-label">Маршрут агента</div>
+                    <div className="expert-block-label">Задача (intent)</div>
+                    <div className="expert-intent-grid">
+                      {INTENTS.map((intentKey) => (
+                        <div
+                          key={intentKey}
+                          className={`expert-seg ${
+                            trace.intent === intentKey ? 'expert-seg--active' : ''
+                          }`}
+                        >
+                          <span>{INTENT_LABELS[intentKey].title}</span>
+                          <span className="expert-seg-code">{intentKey}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="expert-block">
+                    <div className="expert-block-label">Маршрут (route)</div>
                     <div className="expert-route-segments">
                       {ROUTES.map((routeKey) => (
                         <div
                           key={routeKey}
-                          className={`expert-route-seg ${
-                            trace.route === routeKey ? 'expert-route-seg--active' : ''
+                          className={`expert-seg ${
+                            trace.route === routeKey ? 'expert-seg--active' : ''
                           }`}
                         >
-                          {ROUTE_LABELS[routeKey].title} ({routeKey})
+                          <span>{ROUTE_LABELS[routeKey].title}</span>
+                          <span className="expert-seg-code">{routeKey}</span>
                         </div>
                       ))}
                     </div>
@@ -167,35 +144,50 @@ export function ExpertPanel({
                   </div>
 
                   <div className="expert-block">
-                    <div className="expert-block-label">Выделенные фильтры</div>
-                    {trace.filters_applied.length > 0 ? (
-                      <div className="expert-filter-chips">
+                    <div className="expert-block-label">Извлечённые условия</div>
+                    {trace.filters_applied.length > 0 ||
+                    (trace.semantic_conditions && trace.semantic_conditions.length > 0) ? (
+                      <ul className="expert-conditions-list">
                         {trace.filters_applied.map((f) => (
-                          <span key={`${f.field}-${f.value}`} className="expert-filter-chip">
-                            {f.label}: {f.value}
-                          </span>
+                          <li
+                            key={`${f.field}-${f.value}`}
+                            className="expert-condition-row"
+                          >
+                            <span className="expert-condition-key">{f.label}:</span>
+                            <span className="expert-condition-val">{f.value}</span>
+                          </li>
                         ))}
-                      </div>
+                        {trace.semantic_conditions?.map((cond) => (
+                          <li
+                            key={cond}
+                            className="expert-condition-row expert-condition-row--semantic"
+                          >
+                            <span>{cond}</span>
+                          </li>
+                        ))}
+                      </ul>
                     ) : (
-                      <p className="expert-empty-hint">Жёсткие фильтры не применялись.</p>
+                      <p className="expert-empty-hint">
+                        Дополнительные ограничения не выделялись.
+                      </p>
                     )}
                   </div>
 
                   <div className="expert-block">
                     <div className="expert-block-label">Вызовы смыслового поиска</div>
                     <div
-                      className={`expert-semantic-hero ${
+                      className={`expert-semantic-row ${
                         trace.semantic_calls === 0
-                          ? 'expert-semantic-hero--zero'
-                          : 'expert-semantic-hero--nonzero'
+                          ? 'expert-semantic-row--zero'
+                          : 'expert-semantic-row--nonzero'
                       }`}
                     >
                       <div>
                         <div className="expert-semantic-caption">semantic_calls</div>
                         <div className="expert-empty-hint">
                           {trace.semantic_calls === 0
-                            ? 'Дорогой поиск не вызывался'
-                            : 'Выполнен смысловой этап'}
+                            ? 'Только фильтры каталога, без смысловых вызовов'
+                            : 'Задействован смысловой этап'}
                         </div>
                       </div>
                       <span className="expert-semantic-num">{trace.semantic_calls}</span>
@@ -203,33 +195,69 @@ export function ExpertPanel({
                   </div>
 
                   <div className="expert-block">
-                    <div className="expert-block-label">Воронка и тайминги</div>
+                    <div className="expert-block-label">История просмотров</div>
+                    <div className="expert-history-summary">
+                      <div className="expert-history-top">
+                        <span className="expert-history-title">
+                          {historyMeta?.title ?? trace.watch_history_status}
+                        </span>
+                        <span
+                          className={`expert-history-code expert-history-code--${trace.watch_history_status}`}
+                        >
+                          {trace.watch_history_status}
+                        </span>
+                      </div>
+                      <div className="expert-history-row">
+                        <span className="expert-empty-hint">{historyMeta?.hint}</span>
+                        <span className="expert-history-excluded">
+                          Исключено: <strong>{trace.excluded_watched}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="expert-block">
+                    <div className="expert-block-label">Кандидаты и тайминги</div>
                     <div className="expert-metrics-grid">
-                      <div className="expert-metric-tile">
-                        <div className="expert-metric-key">candidates_after_filter</div>
+                      <div className="expert-metric-row">
+                        <div className="expert-metric-key">После фильтров</div>
                         <div className="expert-metric-val">
                           {trace.candidates_after_filter} / {trace.candidates_total}
                         </div>
                       </div>
-                      <div className="expert-metric-tile">
-                        <div className="expert-metric-key">enrichment_used</div>
-                        <div className="expert-metric-val">
-                          {trace.enrichment_used ? 'ВКЛ' : 'ВЫКЛ'}
+                      <div className="expert-metric-row">
+                        <div className="expert-metric-key">Общее время</div>
+                        <div className="expert-metric-val">{formatMs(totalMs)}</div>
+                      </div>
+                      {trace.timings_ms.parse_ms !== undefined && (
+                        <div className="expert-metric-row">
+                          <div className="expert-metric-key">Разбор запроса</div>
+                          <div className="expert-metric-val">
+                            {formatMs(trace.timings_ms.parse_ms)}
+                          </div>
                         </div>
+                      )}
+                      {trace.timings_ms.retrieval_ms !== undefined && (
+                        <div className="expert-metric-row">
+                          <div className="expert-metric-key">Отбор кандидатов</div>
+                          <div className="expert-metric-val">
+                            {formatMs(trace.timings_ms.retrieval_ms)}
+                          </div>
+                        </div>
+                      )}
+                      <div className="expert-metric-row">
+                        <div className="expert-metric-key">Смысловой этап</div>
+                        <div className="expert-metric-val">{formatMs(semanticMs)}</div>
                       </div>
-                      <div className="expert-metric-tile">
-                        <div className="expert-metric-key">total_ms</div>
-                        <div className="expert-metric-val">{formatMs(trace.total_ms)}</div>
-                      </div>
-                      <div className="expert-metric-tile">
-                        <div className="expert-metric-key">semantic_ms</div>
-                        <div className="expert-metric-val">{formatMs(trace.semantic_ms)}</div>
+                      <div className="expert-metric-row">
+                        <div className="expert-metric-key">Исключено историей</div>
+                        <div className="expert-metric-val">{trace.excluded_watched}</div>
                       </div>
                     </div>
 
                     <div
                       className="expert-latency-bar"
-                      title={`Доля semantic_ms: ${semanticRatio}%`}
+                      title={`Доля смыслового этапа: ${semanticRatio}%`}
                     >
                       <div
                         className="expert-latency-fill"
@@ -237,20 +265,6 @@ export function ExpertPanel({
                       />
                     </div>
                   </div>
-
-                  {data && (
-                    <div className="expert-block">
-                      <div className="expert-block-label">
-                        Отладка · {data.request_id}
-                      </div>
-                      <details className="expert-raw-details">
-                        <summary>Сырой JSON ответа</summary>
-                        <pre className="expert-raw-pre">
-                          {JSON.stringify(data, null, 2)}
-                        </pre>
-                      </details>
-                    </div>
-                  )}
                 </>
               )}
             </div>

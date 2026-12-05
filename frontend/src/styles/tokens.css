@@ -1,22 +1,24 @@
-:root {
-  /* Backgrounds */
+:root,
+[data-theme='dark'] {
+  /* Backgrounds — OLED Ivi */
   --bg-primary: #000000;
   --bg-surface: #141414;
-  --bg-surface-secondary: #0a0a0a;
-  --bg-surface-elevated: #1a1a1a;
-  --bg-surface-promo: #21172b;
+  --bg-surface-secondary: #0c0c0c;
+  --bg-surface-elevated: #1e1e1e;
+  --bg-surface-promo: #1c1424;
   --bg-overlay: rgba(0, 0, 0, 0.78);
-  --bg-pill-dark: rgba(10, 10, 10, 0.78);
+  --bg-pill-dark: rgba(10, 10, 10, 0.82);
 
   /* Borders */
   --border-subtle: #292929;
-  --border-control: #1f1f1f;
-  --border-bright: #3b3b3b;
+  --border-control: #202020;
+  --border-bright: #3e3e3e;
 
   /* Brand & Accents */
   --accent-crimson: #f30745;
   --accent-crimson-hover: #f8104c;
   --accent-purple-start: #c546fb;
+  --accent-purple-text: #d575ff;
   --accent-magenta-mid: #d8239b;
   --accent-crimson-end: #e80447;
   --accent-crimson-soft: rgba(243, 7, 69, 0.14);
@@ -25,26 +27,30 @@
   /* Badges & Status */
   --badge-green: #00bf4c;
   --badge-green-soft: rgba(0, 191, 76, 0.14);
-  --badge-avatar-green: #03be4d;
+  --badge-avatar-green: #00bf4c;
   --badge-crimson: #f30745;
   --status-amber: #f59e0b;
   --status-amber-soft: rgba(245, 158, 11, 0.14);
 
-  /* Light Search Input */
-  --search-bg: #e0e0e0;
-  --search-bg-hover: #ebebeb;
-  --search-placeholder: #aaaaaa;
-  --search-text: #141414;
+  /* Search Input */
+  --search-bg: #16161a;
+  --search-bg-hover: #1d1d22;
+  --search-border: #2c2c34;
+  --search-placeholder: #848490;
+  --search-text: #ffffff;
+  --search-btn-hover: rgba(255, 255, 255, 0.09);
 
   /* Text */
   --text-primary: #ffffff;
-  --text-secondary: #8f8f8f;
-  --text-muted: #848484;
-  --text-age: rgba(255, 255, 255, 0.68);
+  --text-secondary: #a1a1aa;
+  --text-muted: #7e7e88;
+  --text-on-accent: #ffffff;
+  --text-on-poster: #ffffff;
+  --text-age: rgba(255, 255, 255, 0.72);
 
   /* Gradients */
   --grad-brand: linear-gradient(90deg, #c546fb 0%, #d8239b 50%, #e80447 100%);
-  --grad-promo: linear-gradient(90deg, #21172b 0%, #141414 100%);
+  --grad-promo: linear-gradient(135deg, #1d1426 0%, #141414 100%);
   --grad-poster-fallback: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 100%);
 
   /* Typography */
@@ -60,9 +66,73 @@
   --radius-pill: 9999px;
 
   /* Shadows & Skeleton */
-  --shadow-fab: 0 12px 30px rgba(248, 16, 76, 0.35);
+  --shadow-fab: 0 12px 30px rgba(243, 7, 69, 0.36);
   --shadow-drawer: -16px 0 48px rgba(0, 0, 0, 0.75);
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.72);
   --skeleton-base: #141414;
   --skeleton-highlight: #222222;
+}
+
+[data-theme='light'] {
+  /* Backgrounds — Clean Light */
+  --bg-primary: #f5f6f8;
+  --bg-surface: #ffffff;
+  --bg-surface-secondary: #eef0f4;
+  --bg-surface-elevated: #e5e8ef;
+  --bg-surface-promo: #fdf2f6;
+  --bg-overlay: rgba(17, 18, 22, 0.42);
+  --bg-pill-dark: rgba(17, 18, 22, 0.82);
+
+  /* Borders */
+  --border-subtle: #d5dae3;
+  --border-control: #e3e6ee;
+  --border-bright: #b8c0cf;
+
+  /* Brand & Accents */
+  --accent-crimson: #f30745;
+  --accent-crimson-hover: #d8063d;
+  --accent-purple-start: #a227dc;
+  --accent-purple-text: #8f1fc4;
+  --accent-magenta-mid: #d8239b;
+  --accent-crimson-end: #e80447;
+  --accent-crimson-soft: rgba(243, 7, 69, 0.1);
+  --accent-purple-soft: rgba(162, 39, 220, 0.1);
+
+  /* Badges & Status */
+  --badge-green: #00bf4c;
+  --badge-green-soft: rgba(0, 191, 76, 0.12);
+  --badge-avatar-green: #00bf4c;
+  --badge-crimson: #f30745;
+  --status-amber: #d97706;
+  --status-amber-soft: rgba(217, 119, 6, 0.12);
+
+  /* Search Input */
+  --search-bg: #ffffff;
+  --search-bg-hover: #ffffff;
+  --search-border: #d5dae3;
+  --search-placeholder: #7a8194;
+  --search-text: #111216;
+  --search-btn-hover: rgba(17, 18, 22, 0.06);
+
+  /* Text */
+  --text-primary: #111216;
+  --text-secondary: #4a5060;
+  --text-muted: #6b7280;
+  --text-on-accent: #ffffff;
+  --text-on-poster: #ffffff;
+  --text-age: rgba(255, 255, 255, 0.86);
+
+  /* Gradients */
+  --grad-brand: linear-gradient(90deg, #b832ef 0%, #d8239b 50%, #f30745 100%);
+  --grad-promo: linear-gradient(135deg, #fff5f8 0%, #ffffff 100%);
+  --grad-poster-fallback: linear-gradient(160deg, #edf0f5 0%, #dfe4ec 100%);
+
+  /* Shadows & Skeleton */
+  --shadow-fab: 0 10px 26px rgba(243, 7, 69, 0.25);
+  --shadow-drawer: -12px 0 36px rgba(17, 18, 22, 0.14);
+  --shadow-card: 0 8px 24px rgba(17, 18, 22, 0.08);
+  --shadow-popover: 0 14px 36px rgba(17, 18, 22, 0.14);
+  --skeleton-base: #e9ecf2;
+  --skeleton-highlight: #f4f6fa;
 }

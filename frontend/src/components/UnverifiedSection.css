@@ -70,10 +70,11 @@
 }
 
 .unverified-missing-box {
-  background: var(--status-amber-soft);
-  border: 1px solid var(--status-amber);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--status-amber);
+  border-radius: 0;
+  padding: 2px 0 2px 12px;
 }
 
 .unverified-missing-label {

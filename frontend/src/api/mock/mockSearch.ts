@@ -1,15 +1,22 @@
 import { env } from '../../config/env';
+import { CONTENT_TYPE_LABELS } from '../../config/labels';
+import { detectVideoLink } from '../../config/modalities';
+import { itemKey } from '../../utils/keys';
+import { formatYears } from '../../utils/years';
 import { ApiError } from '../client';
 import type {
+  CatalogItem,
   InputAnalysis,
   Modality,
   PipelineStep,
   ResultItem,
+  Route,
   SearchInput,
   SearchResponse,
   UnverifiedItem,
+  WatchHistoryStatus,
 } from '../types';
-import { CATALOG_POOL } from './fixtures';
+import { CATALOG_LIST, CATALOG_POOL } from './fixtures';
 
 function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
   if (ms <= 0) return Promise.resolve();
@@ -33,123 +40,6 @@ function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-function buildInputAnalysis(
-  modality: Modality,
-  query: string,
-  file: File | null,
-  structuredQuery: Record<string, unknown>,
-): InputAnalysis {
-  const fileLabel = file ? file.name : 'демо-фрагмент';
-
-  if (modality === 'image') {
-    const steps: PipelineStep[] = [
-      {
-        kind: 'vision',
-        label: 'Vision-описание кадра',
-        status: 'done',
-        output: `Изображение (${fileLabel}): реактивные истребители в плотном вираже над облаками, кабина пилота в тёплом контровом свете.`,
-        ms: 210,
-      },
-      {
-        kind: 'llm',
-        label: 'Модель сцены и контекста',
-        status: 'done',
-        output: query
-          ? `Синтез с подписью пользователя «${query}»: требуется фильм о воздушных боях и военных лётчиках.`
-          : 'Запрос пользователя не задан — сформирован смысловой профиль: воздушные бои на истребителях, фронтовая эскадрилья или авиационный экшен.',
-        ms: 145,
-      },
-      {
-        kind: 'json',
-        label: 'Упаковка в JSON-запрос',
-        status: 'done',
-        output: 'Собран нормализованный SearchQuery для маршрутизатора.',
-        ms: 18,
-      },
-    ];
-    return { modality, steps, structured_query: structuredQuery };
-  }
-
-  if (modality === 'audio') {
-    const steps: PipelineStep[] = [
-      {
-        kind: 'whisper',
-        label: 'Whisper-транскрибация',
-        status: 'done',
-        output: `Расшифровка (${fileLabel}): «Хочется что-нибудь лёгкое и тёплое на вечер с друзьями, про айтишников или смешные недоразумения, но не слишком серьёзное».`,
-        ms: 260,
-      },
-      {
-        kind: 'llm',
-        label: 'Модель описания фрагмента',
-        status: 'done',
-        output: query
-          ? `Объединение транскрипта и уточнения «${query}»: комедийный настрой, лёгкая атмосфера компании.`
-          : 'Извлечены жанровые предпочтения (комедии) и тональность (лёгкий вечерний просмотр).',
-        ms: 130,
-      },
-      {
-        kind: 'json',
-        label: 'Упаковка в JSON-запрос',
-        status: 'done',
-        output: 'Собран нормализованный SearchQuery для маршрутизатора.',
-        ms: 16,
-      },
-    ];
-    return { modality, steps, structured_query: structuredQuery };
-  }
-
-  if (modality === 'video') {
-    const steps: PipelineStep[] = [
-      {
-        kind: 'whisper',
-        label: 'Whisper-транскрибация речи',
-        status: 'done',
-        output: `Аудиодорожка (${fileLabel}): «Ведущий заходит в атаку, прикрываю хвост! Машина уходит в облака!»`,
-        ms: 290,
-      },
-      {
-        kind: 'vision',
-        label: 'Vision-анализ ключевых кадров',
-        status: 'done',
-        output: 'Кадры 00:02–00:09: винтовой и реактивный самолёты в небе, трассирующие очереди, крупный план шлемофона пилота.',
-        ms: 340,
-      },
-      {
-        kind: 'llm',
-        label: 'Мультимодальная модель сцены',
-        status: 'done',
-        output: query
-          ? `Учтена заметка «${query}»: воздушный бой и лётное братство.`
-          : 'Сведён аудиоконтекст и видеоряд: фильмы про бои на истребителях и военных лётчиков.',
-        ms: 175,
-      },
-      {
-        kind: 'json',
-        label: 'Упаковка в JSON-запрос',
-        status: 'done',
-        output: 'Собран нормализованный SearchQuery для маршрутизатора.',
-        ms: 21,
-      },
-    ];
-    return { modality, steps, structured_query: structuredQuery };
-  }
-
-  return {
-    modality: 'text',
-    steps: [
-      {
-        kind: 'json',
-        label: 'Разбор текста в JSON-вектор',
-        status: 'done',
-        output: `Текстовый запрос «${query}» разложен на структурированные фильтры и смысловые признаки.`,
-        ms: 24,
-      },
-    ],
-    structured_query: structuredQuery,
-  };
-}
-
 function makeRequestId(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i += 1) {
@@ -158,28 +48,388 @@ function makeRequestId(seed: string): string {
   return `req_${hash.toString(16).padStart(8, '0')}`;
 }
 
-function scenarioEmptyBefore1900(input: SearchInput): SearchResponse {
-  const structured = {
-    filters: {
-      title: null,
-      content_type: null,
-      genres: ['Комедии'],
-      categories: [],
-      origin_country: ['Франция'],
-      year_from: null,
-      year_to: 1899,
-      age_max: null,
-      rating_min: null,
+function buildInputAnalysis(
+  modality: Modality,
+  query: string,
+  file: File | null,
+  linkUrl?: string | null,
+): InputAnalysis | null {
+  if (modality === 'text') {
+    return null;
+  }
+
+  const fileLabel = file ? file.name : 'фрагмент';
+
+  if (modality === 'link') {
+    const linkInfo = linkUrl ? detectVideoLink(linkUrl, true) : null;
+    const platformName = linkInfo?.platform ?? 'Видеоссылка';
+    const steps: PipelineStep[] = [
+      {
+        kind: 'link',
+        label: `Загрузка ролика (${platformName})`,
+        status: 'done',
+        output: linkUrl
+          ? `Получена звуковая дорожка и ключевые кадры из ролика ${linkUrl}`
+          : 'Получены ключевые кадры и звуковая дорожка ролика.',
+        ms: 620,
+      },
+      {
+        kind: 'whisper',
+        label: 'Распознавание речи',
+        status: 'done',
+        output: 'Реплика из ролика: «Тигры на палубе! Кто пустил хищников из клеток?!»',
+        ms: 240,
+      },
+      {
+        kind: 'vision',
+        label: 'Анализ ключевых кадров',
+        status: 'done',
+        output: query
+          ? `На кадрах — палуба судна, полосатые хищники и комедийная сцена. Учтено уточнение: «${query}».`
+          : 'На кадрах — советское судно, тигры на палубе и комедийная сцена в духе классики 1960-х.',
+        ms: 290,
+      },
+    ];
+    return { modality, steps };
+  }
+
+  if (modality === 'image') {
+    const steps: PipelineStep[] = [
+      {
+        kind: 'vision',
+        label: 'Анализ кадра',
+        status: 'done',
+        output: `На изображении (${fileLabel}) видны реактивные истребители в плотном вираже над облаками и кабина пилота.`,
+        ms: 210,
+      },
+      {
+        kind: 'llm',
+        label: 'Понимание сцены и контекста',
+        status: 'done',
+        output: query
+          ? `Связано с подписью «${query}»: поиск фильма про воздушные бои и военных лётчиков.`
+          : 'Сформировано описание сцены: воздушные бои на истребителях, фронтовая эскадрилья или авиационный экшен.',
+        ms: 145,
+      },
+    ];
+    return { modality, steps };
+  }
+
+  if (modality === 'audio') {
+    const steps: PipelineStep[] = [
+      {
+        kind: 'whisper',
+        label: 'Распознавание речи',
+        status: 'done',
+        output: `Расшифровка (${fileLabel}): «Хочется что-нибудь лёгкое и тёплое на вечер с друзьями, про айтишников или смешные недоразумения».`,
+        ms: 260,
+      },
+      {
+        kind: 'llm',
+        label: 'Выделение условий запроса',
+        status: 'done',
+        output: query
+          ? `Учтено дополнение «${query}»: комедийный настрой и лёгкая атмосфера для компании.`
+          : 'Определены жанр и настроение: лёгкая комедия для вечернего просмотра.',
+        ms: 130,
+      },
+    ];
+    return { modality, steps };
+  }
+
+  const steps: PipelineStep[] = [
+    {
+      kind: 'whisper',
+      label: 'Распознавание речи и диалогов',
+      status: 'done',
+      output: `Аудиодорожка (${fileLabel}): «Ведущий заходит в атаку, прикрываю хвост! Машина уходит в облака!»`,
+      ms: 290,
     },
-    required_semantic: [],
-    excluded_semantic: [],
-    preferences: [],
-  };
+    {
+      kind: 'vision',
+      label: 'Анализ ключевых кадров',
+      status: 'done',
+      output: 'Самолёты в небе, воздушный бой и крупный план шлемофона пилота.',
+      ms: 340,
+    },
+    {
+      kind: 'llm',
+      label: 'Определение фильма по фрагменту',
+      status: 'done',
+      output: query
+        ? `Совмещены звук, кадры и уточнение «${query}»: фильмы про лётчиков и воздушные бои.`
+        : 'Совмещены звук и видеоряд: фильмы о военных лётчиках и воздушных сражениях.',
+      ms: 175,
+    },
+  ];
+  return { modality, steps };
+}
+
+function applyWatchHistoryFilter(
+  items: ResultItem[],
+  input: SearchInput,
+  route: Route,
+  allowExclusion: boolean,
+): {
+  items: ResultItem[];
+  watch_history_status: WatchHistoryStatus;
+  excluded_watched: number;
+  empty_reason: string | null;
+} {
+  if (!allowExclusion) {
+    return {
+      items: items.map((item, idx) => ({ ...item, rank: idx + 1 })),
+      watch_history_status: 'skipped',
+      excluded_watched: 0,
+      empty_reason: null,
+    };
+  }
+
+  const watchedList = input.watchedKeys ?? [];
+  if (!input.hasProfile || watchedList.length === 0) {
+    return {
+      items: items.map((item, idx) => ({ ...item, rank: idx + 1 })),
+      watch_history_status: 'empty',
+      excluded_watched: 0,
+      empty_reason: null,
+    };
+  }
+
+  const watchedSet = new Set(watchedList);
+  const filtered = items.filter((item) => !watchedSet.has(itemKey(item)));
+  const excludedCount = items.length - filtered.length;
+
+  const emptyReason =
+    filtered.length === 0 && items.length > 0
+      ? route === 'filters'
+        ? 'Все подходящие варианты из каталога уже есть в вашей истории просмотров.'
+        : 'Подходящих непросмотренных вариантов не найдено.'
+      : null;
 
   return {
-    request_id: makeRequestId(input.query + input.enrichment),
+    items: filtered.map((item, idx) => ({ ...item, rank: idx + 1 })),
+    watch_history_status: 'applied',
+    excluded_watched: excludedCount,
+    empty_reason: emptyReason,
+  };
+}
+
+function humanMetaSummary(item: CatalogItem): string {
+  const parts = [
+    CONTENT_TYPE_LABELS[item.content_type],
+    item.years.length > 0 ? `${formatYears(item.years)} г.` : null,
+    item.origin_country.length > 0 ? item.origin_country.join(', ') : null,
+    item.genres.length > 0 ? item.genres.join(', ').toLowerCase() : null,
+  ].filter(Boolean);
+  return parts.join(' · ');
+}
+
+function buildDirectTitleItem(item: CatalogItem, rank: number): ResultItem {
+  const yearsLabel = item.years.length > 0 ? formatYears(item.years) : '';
+  const countryLabel = item.origin_country.join(', ');
+  const genresLabel = item.genres.join(', ');
+
+  return {
+    ...item,
+    rank,
+    reason: `Точное совпадение по названию «${item.title}» (${humanMetaSummary(item)}).`,
+    reasons: [
+      {
+        condition_id: 'f-title',
+        condition_label: 'Название в каталоге',
+        text: `Карточка «${item.title}» доступна для просмотра и пересмотра даже если уже есть в истории.`,
+        status: 'confirmed',
+        evidence: [
+          {
+            source: 'catalog',
+            title: 'Описание Иви',
+            url: item.ivi_url,
+            quote: item.synopsis ?? `${CONTENT_TYPE_LABELS[item.content_type]}${yearsLabel ? `, ${yearsLabel}` : ''}${countryLabel ? `, ${countryLabel}` : ''}${genresLabel ? ` — ${genresLabel.toLowerCase()}` : ''}.`,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function scenarioDirectTitle(
+  input: SearchInput,
+  matched: CatalogItem[],
+  clarificationQuery: string | null,
+): SearchResponse {
+  const isCrewAmbiguous =
+    matched.length > 1 && matched.every((m) => m.title.toLowerCase() === 'экипаж');
+
+  const items = matched.map((item, idx) => buildDirectTitleItem(item, idx + 1));
+
+  return {
+    request_id: makeRequestId(`title:${input.query}:${matched.map(itemKey).join(',')}`),
     query: input.query,
-    enrichment: input.enrichment,
+    interpretation: {
+      hard_filters: [
+        {
+          id: 'f-title',
+          kind: 'filter',
+          field: 'title',
+          label: 'Название',
+          value: matched[0].title,
+          source_phrase: input.query,
+        },
+      ],
+      semantic_conditions: [],
+      excluded: [],
+      preferences: [],
+      assumptions: [
+        'При поиске конкретного фильма история просмотров не скрывает карточку — её можно пересмотреть.',
+      ],
+    },
+    clarification: isCrewAmbiguous
+      ? {
+          question: 'В каталоге есть два фильма «Экипаж». Какой именно вы ищете?',
+          options: [
+            {
+              id: 'crew-1979',
+              label: 'Экипаж (1979, СССР)',
+              refined_query: 'Экипаж 1979',
+            },
+            {
+              id: 'crew-2016',
+              label: 'Экипаж (2016, Россия)',
+              refined_query: 'Экипаж 2016',
+            },
+          ],
+          allow_free_text: true,
+        }
+      : clarificationQuery
+        ? {
+            question: clarificationQuery,
+            options: matched.map((m) => ({
+              id: itemKey(m),
+              label: `${m.title} (${CONTENT_TYPE_LABELS[m.content_type]}, ${formatYears(m.years)})`,
+              refined_query: `${m.title} ${formatYears(m.years)}`,
+            })),
+            allow_free_text: true,
+          }
+        : null,
+    items,
+    unverified_items: [],
+    empty_reason: null,
+    trace: {
+      intent: 'recommend',
+      route: 'filters',
+      route_reason:
+        'Запрос распознан как прямой поиск по названию в каталоге Иви; смысловые модели не вызывались.',
+      filters_applied: [{ field: 'title', label: 'Название', value: matched[0].title }],
+      candidates_total: 5000,
+      candidates_after_filter: items.length,
+      semantic_calls: 0,
+      watch_history_status: 'skipped',
+      excluded_watched: 0,
+      timings_ms: {
+        parse_ms: 8,
+        retrieval_ms: 11,
+        semantic_ms: 0,
+        total_ms: 19,
+      },
+    },
+    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, input.linkUrl),
+  };
+}
+
+function scenarioIdentifyByClip(input: SearchInput): SearchResponse {
+  const linkInfo = input.linkUrl ? detectVideoLink(input.linkUrl, true) : null;
+  const isTigerClip =
+    input.modality === 'link' ||
+    /тигр|корабл|палуб|клетк|сухогруз|буфетчик|полосат/i.test(input.query);
+
+  if (isTigerClip) {
+    const striped = CATALOG_POOL.stripedTrip1961;
+    const item: ResultItem = {
+      ...striped,
+      rank: 1,
+      reason:
+        'Советская комедия, где из клеток на борту сухогруза вырываются тигры — совпадает со сценой и репликами из фрагмента.',
+      reasons: [
+        {
+          condition_id: 'id-scene',
+          condition_label: 'Сцена на судне с тиграми',
+          text: linkInfo
+            ? `По кадрам и звуку из ролика (${linkInfo.platform}) определена сцена побега хищников на палубе.`
+            : 'Описание сцены совпадает с ключевым эпизодом на палубе советского теплохода.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: striped.ivi_url,
+              quote: 'Незадачливый буфетчик выдаёт себя за дрессировщика, а тигры вырываются из клеток на палубу.',
+            },
+            {
+              source: 'enrichment',
+              title: 'Википедия: Полосатый рейс',
+              url: 'https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D0%BB%D0%BE%D1%81%D0%B0%D1%82%D1%8B%D0%B9_%D1%80%D0%B5%D0%B9%D1%81',
+              quote: 'Сухогруз «Евгений Онегин» перевозит партию тигров и львов для зоопарка; хищники оказываются на свободе.',
+            },
+          ],
+        },
+      ],
+    };
+
+    return {
+      request_id: makeRequestId(`identify-tiger:${input.query}:${input.linkUrl ?? ''}`),
+      query: input.query || (input.linkUrl ? `Фрагмент по ссылке (${linkInfo?.platform ?? 'видео'})` : 'Поиск фильма по фрагменту'),
+      interpretation: {
+        hard_filters: [],
+        semantic_conditions: [
+          {
+            id: 'id-scene',
+            kind: 'semantic',
+            field: 'scene',
+            label: 'Сцена из фрагмента',
+            value: 'Тигры на палубе корабля, комедийная суматоха на судне',
+            source_phrase: input.query || linkInfo?.platform || 'ролик',
+          },
+        ],
+        excluded: [],
+        preferences: [],
+        assumptions: [
+          'При поиске конкретного фильма по фрагменту просмотренные фильмы не скрываются из результата.',
+        ],
+      },
+      clarification: null,
+      items: [item],
+      unverified_items: [],
+      empty_reason: null,
+      trace: {
+        intent: 'identify',
+        route: 'semantic',
+        route_reason:
+          'Определение фильма по видеофрагменту: совмещены ключевые кадры, распознанная речь и сюжетный индекс.',
+        filters_applied: [],
+        semantic_conditions: ['Тигры на палубе судна', 'Комедийная сцена на корабле'],
+        candidates_total: 5000,
+        candidates_after_filter: 5000,
+        semantic_calls: 2,
+        watch_history_status: 'skipped',
+        excluded_watched: 0,
+        timings_ms: {
+          parse_ms: 42,
+          retrieval_ms: 195,
+          semantic_ms: 680,
+          total_ms: 917,
+        },
+      },
+      input_analysis: buildInputAnalysis(input.modality, input.query, input.file, input.linkUrl),
+    };
+  }
+
+  return scenarioFighterJets(input, 'identify');
+}
+
+function scenarioEmptyBefore1900(input: SearchInput): SearchResponse {
+  return {
+    request_id: makeRequestId(`empty1900:${input.query}`),
+    query: input.query,
     interpretation: {
       hard_filters: [
         {
@@ -216,92 +466,80 @@ function scenarioEmptyBefore1900(input: SearchInput): SearchResponse {
     items: [],
     unverified_items: [],
     empty_reason:
-      'Ни одна французская комедия в каталоге не вышла до 1900 года: фильтры страна=Франция, жанр=Комедии, год≤1899 дали 0 кандидатов.',
+      'В каталоге Иви не найдено французских комедий, вышедших до 1900 года.',
     trace: {
+      intent: 'recommend',
       route: 'filters',
       route_reason:
-        'Все условия запроса (страна производства, жанр, верхняя граница года) проверяются строго по полям SQLite-каталога.',
+        'Все условия (страна, жанр и год выпуска) проверяются напрямую по фильтрам каталога.',
       filters_applied: [
         { field: 'origin_country', label: 'Страна', value: 'Франция' },
         { field: 'genres', label: 'Жанр', value: 'Комедии' },
-        { field: 'year_to', label: 'Год ≤', value: '1899' },
+        { field: 'year_to', label: 'Год выпуска', value: 'до 1899' },
       ],
       candidates_total: 5000,
       candidates_after_filter: 0,
       semantic_calls: 0,
-      total_ms: 19,
-      semantic_ms: 0,
-      enrichment_used: input.enrichment,
+      watch_history_status: input.hasProfile && (input.watchedKeys?.length ?? 0) > 0 ? 'applied' : 'empty',
+      excluded_watched: 0,
+      timings_ms: {
+        parse_ms: 9,
+        retrieval_ms: 10,
+        semantic_ms: 0,
+        total_ms: 19,
+      },
     },
-    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, structured),
+    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, input.linkUrl),
   };
 }
 
 function scenarioUnverifiedActor(input: SearchInput): SearchResponse {
-  const structured = {
-    filters: {
-      title: null,
-      content_type: null,
-      genres: ['Драмы'],
-      categories: [],
-      origin_country: [],
-      year_from: null,
-      year_to: null,
-      age_max: null,
-      rating_min: null,
-    },
-    required_semantic: ['Участие актёра из запроса'],
-    excluded_semantic: [],
-    preferences: [],
-  };
-
   const unverified: UnverifiedItem[] = [
     {
       ...CATALOG_POOL.soulless2012,
       reasons: [
         {
           condition_id: 'f-genre',
-          condition_label: 'Жанр: Драмы',
-          text: 'Подтверждено по полю genres каталога Иви.',
+          condition_label: 'Жанр и страна',
+          text: 'Российская драма 2012 года подходит по жанровому условию.',
           status: 'confirmed',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · movie#6103',
-              url: null,
-              quote: 'genres: ["Драмы"], origin_country: ["Россия"], year: 2012',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.soulless2012.ivi_url,
+              quote: 'Топ-менеджер крупного банка пересматривает свою жизнь в ночной Москве.',
             },
           ],
         },
       ],
-      missing: ['Не подтверждено участие актёра: состава нет в каталоге и подключённых источниках'],
+      missing: ['Участие указанного актёра не подтверждено подключёнными источниками'],
     },
     {
       ...CATALOG_POOL.legend17,
       reasons: [
         {
           condition_id: 'f-genre',
-          condition_label: 'Жанр: Драмы',
-          text: 'Подтверждено по полю genres каталога Иви (постер в дампе отсутствует).',
+          condition_label: 'Жанр и страна',
+          text: 'Российская спортивная драма 2013 года совпадает по жанру.',
           status: 'confirmed',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · movie#6118',
-              url: null,
-              quote: 'genres: ["Драмы", "Спорт"], poster: null',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.legend17.ivi_url,
+              quote: 'Восхождение хоккеиста Валерия Харламова к Суперсерии 1972 года.',
             },
           ],
         },
       ],
-      missing: ['Не подтверждено участие актёра: состава нет в каталоге и подключённых источниках'],
+      missing: ['Участие указанного актёра не подтверждено подключёнными источниками'],
     },
   ];
 
   return {
-    request_id: makeRequestId(input.query + input.enrichment),
+    request_id: makeRequestId(`actor:${input.query}`),
     query: input.query,
-    enrichment: input.enrichment,
     interpretation: {
       hard_filters: [
         {
@@ -319,14 +557,14 @@ function scenarioUnverifiedActor(input: SearchInput): SearchResponse {
           kind: 'semantic',
           field: 'cast',
           label: 'Актёр',
-          value: 'Участие указанного актёра (обязательное условие)',
+          value: 'Участие указанного актёра',
           source_phrase: input.query,
         },
       ],
       excluded: [],
       preferences: [],
       assumptions: [
-        'В дампе Иви нет отдельной таблицы актёрского состава; без подтверждения в источниках кандидаты не попадают в основную выдачу.',
+        'Без подтверждения актёрского состава в карточке фильма кандидаты показаны как требующие проверки.',
       ],
     },
     clarification: null,
@@ -334,227 +572,143 @@ function scenarioUnverifiedActor(input: SearchInput): SearchResponse {
     unverified_items: unverified,
     empty_reason: null,
     trace: {
+      intent: 'recommend',
       route: 'hybrid',
       route_reason:
-        'Жанр проверяется по каталогу, но участие актёра требует внешнего подтверждения и не может быть доказано по синопсису.',
+        'Жанр отфильтрован по каталогу, а участие актёра дополнительно проверяется по описаниям и внешним данным.',
       filters_applied: [{ field: 'genres', label: 'Жанр', value: 'Драмы' }],
+      semantic_conditions: ['Участие указанного актёра'],
       candidates_total: 5000,
       candidates_after_filter: 418,
       semantic_calls: 2,
-      total_ms: 480,
-      semantic_ms: 412,
-      enrichment_used: input.enrichment,
+      watch_history_status: input.hasProfile && (input.watchedKeys?.length ?? 0) > 0 ? 'applied' : 'empty',
+      excluded_watched: 0,
+      timings_ms: {
+        parse_ms: 28,
+        retrieval_ms: 42,
+        semantic_ms: 410,
+        total_ms: 480,
+      },
     },
-    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, structured),
+    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, input.linkUrl),
   };
 }
 
 function scenario90sActionFrance(input: SearchInput): SearchResponse {
-  const structured = {
-    filters: {
-      title: null,
-      content_type: null,
-      genres: ['Комедии'],
-      categories: [],
-      origin_country: [],
-      year_from: 1990,
-      year_to: 1999,
-      age_max: null,
-      rating_min: null,
-    },
-    required_semantic: ['Место действия: Франция'],
-    excluded_semantic: [],
-    preferences: [],
-  };
-
-  const baseReasonsVisitors: ResultItem['reasons'] = [
+  const candidates: ResultItem[] = [
     {
-      condition_id: 'f-genre',
-      condition_label: 'Жанр: Комедии',
-      text: 'Точное совпадение по полю genres в каталоге.',
-      status: 'confirmed',
-      evidence: [
+      ...CATALOG_POOL.visitors1993,
+      rank: 1,
+      reason: 'Французская комедия 1993 года, действие которой происходит во Франции разных эпох.',
+      reasons: [
         {
-          source: 'catalog',
-          title: 'Каталог Иви · movie#4102',
-          url: null,
-          quote: 'genres: ["Комедии", "Фэнтези"], year: 1993',
-        },
-      ],
-    },
-    {
-      condition_id: 'f-years',
-      condition_label: 'Годы: 1990–1999',
-      text: 'Год выпуска 1993 входит в заданное десятилетие.',
-      status: 'confirmed',
-      evidence: [
-        {
-          source: 'catalog',
-          title: 'Каталог Иви · movie#4102',
-          url: null,
-          quote: 'year: 1993',
-        },
-      ],
-    },
-    {
-      condition_id: 's-place',
-      condition_label: 'Место действия: Франция',
-      text: input.enrichment
-        ? 'События фильма разворачиваются во Франции (средневековая и современная Франция).'
-        : 'Упоминаются французские имена и локации в описании.',
-      status: 'confirmed',
-      evidence: input.enrichment
-        ? [
-            {
-              source: 'enrichment',
-              title: 'Википедия: Пришельцы (фильм, 1993)',
-              url: 'https://ru.wikipedia.org/wiki/%D0%9F%D1%80%D0%B8%D1%88%D0%B5%D0%BB%D1%8C%D1%86%D1%8B_(%D1%84%D0%B8%D0%BB%D1%8C%D0%BC,_1993)',
-              quote:
-                'Французская фантастическая комедия Жана-Мари Пуаре; действие происходит во Франции в XII и конце XX века.',
-            },
-          ]
-        : [
+          condition_id: 'f-genre',
+          condition_label: 'Комедия 1990-х',
+          text: 'Вышел в 1993 году в жанре комедии и фэнтези.',
+          status: 'confirmed',
+          evidence: [
             {
               source: 'catalog',
-              title: 'Синопсис каталога Иви',
-              url: null,
-              quote: 'Средневековый рыцарь и его оруженосец попадают в конец XX века.',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.visitors1993.ivi_url,
+              quote: 'Средневековый рыцарь и его оруженосец попадают в конец XX века после ошибки волшебника.',
             },
           ],
+        },
+        {
+          condition_id: 's-place',
+          condition_label: 'Действие во Франции',
+          text: 'События разворачиваются во Франции XII и конца XX века.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'enrichment',
+              title: 'Википедия: Пришельцы (1993)',
+              url: 'https://ru.wikipedia.org/wiki/%D0%9F%D1%80%D0%B8%D1%88%D0%B5%D0%BB%D1%8C%D1%86%D1%8B_(%D1%84%D0%B8%D0%BB%D1%8C%D0%BC,_1993)',
+              quote: 'Французская фантастическая комедия Жана-Мари Пуаре; действие происходит во Франции.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      ...CATALOG_POOL.dinnerGame1998,
+      rank: 2,
+      reason: 'Камерная французская комедия 1998 года, все события которой проходят в Париже.',
+      reasons: [
+        {
+          condition_id: 'f-genre',
+          condition_label: 'Комедия 1990-х',
+          text: 'Комедийный фильм 1998 года о серии нелепых недоразумений.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.dinnerGame1998.ivi_url,
+              quote: 'Издатель Пьер Брошан приглашает чудаковатого бухгалтера на еженедельный ужин, но всё идёт наперекосяк.',
+            },
+          ],
+        },
+        {
+          condition_id: 's-place',
+          condition_label: 'Действие в Париже',
+          text: 'Основная часть сюжета развивается в парижской квартире главного героя.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'enrichment',
+              title: 'Википедия: Ужин с придурком',
+              url: 'https://ru.wikipedia.org/wiki/%D0%A3%D0%B6%D0%B8%D0%BD_%D1%81_%D0%BF%D1%80%D0%B8%D0%B4%D1%83%D1%80%D0%BA%D0%BE%D0%BC',
+              quote: 'Парижский издатель Пьер Брошан устраивает ужин в своей квартире в Париже.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      ...CATALOG_POOL.taxi1998,
+      rank: 3,
+      reason: 'Динамичная комедия 1998 года про уличного гонщика и полицейского в Марселе.',
+      reasons: [
+        {
+          condition_id: 'f-years',
+          condition_label: 'Комедия 1990-х',
+          text: 'Комедийный боевик 1998 года с лёгким юмором и погонями.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.taxi1998.ivi_url,
+              quote: 'Бывший разносчик пиццы превращает своё белое авто в болид и помогает невезучему инспектору.',
+            },
+          ],
+        },
+        {
+          condition_id: 's-place',
+          condition_label: 'Действие во Франции',
+          text: 'Сюжет разворачивается на улицах Марселя на юге Франции.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'enrichment',
+              title: 'Википедия: Такси (1998)',
+              url: 'https://ru.wikipedia.org/wiki/%D0%A2%D0%B0%D0%BA%D1%81%D0%B8_(%D1%84%D0%B8%D0%BB%D1%8C%D0%BC,_1998)',
+              quote: 'Действие фильма разворачивается в Марселе, где таксист Даниэль помогает полиции.',
+            },
+          ],
+        },
+      ],
     },
   ];
 
-  const dinnerItem: ResultItem = {
-    ...CATALOG_POOL.dinnerGame1998,
-    rank: 2,
-    reasons: [
-      {
-        condition_id: 'f-genre',
-        condition_label: 'Жанр: Комедии',
-        text: 'Подтверждено в каталоге Иви.',
-        status: 'confirmed',
-        evidence: [
-          {
-            source: 'catalog',
-            title: 'Каталог Иви · movie#4215',
-            url: null,
-            quote: 'genres: ["Комедии"], year: 1998',
-          },
-        ],
-      },
-      {
-        condition_id: 's-place',
-        condition_label: 'Место действия: Франция',
-        text: 'Действие камерной комедии целиком проходит в Париже.',
-        status: 'confirmed',
-        evidence: [
-          {
-            source: 'enrichment',
-            title: 'Википедия: Ужин с придурком',
-            url: 'https://ru.wikipedia.org/wiki/%D0%A3%D0%B6%D0%B8%D0%BD_%D1%81_%D0%BF%D1%80%D0%B8%D0%B4%D1%83%D1%80%D0%BA%D0%BE%D0%BC',
-            quote: 'Парижский издатель Пьер Брошан устраивает ужин в своей квартире в Париже.',
-          },
-        ],
-      },
-    ],
-  };
-
-  const taxiItem: ResultItem = {
-    ...CATALOG_POOL.taxi1998,
-    rank: 3,
-    reasons: [
-      {
-        condition_id: 'f-years',
-        condition_label: 'Годы: 1990–1999',
-        text: 'Вышел в 1998 году, жанр Комедии.',
-        status: 'confirmed',
-        evidence: [
-          {
-            source: 'catalog',
-            title: 'Каталог Иви · movie#4301',
-            url: null,
-            quote: 'genres: ["Комедии", "Боевики"], year: 1998',
-          },
-        ],
-      },
-      {
-        condition_id: 's-place',
-        condition_label: 'Место действия: Франция',
-        text: 'Главный герой работает таксистом в Марселе на юге Франции.',
-        status: 'confirmed',
-        evidence: [
-          {
-            source: 'enrichment',
-            title: 'Википедия: Такси (фильм, 1998)',
-            url: 'https://ru.wikipedia.org/wiki/%D0%A2%D0%B0%D0%BA%D1%81%D0%B8_(%D1%84%D0%B8%D0%BB%D1%8C%D0%BC,_1998)',
-            quote: 'Действие фильма разворачивается в Марселе, где таксист Даниэль помогает полиции.',
-          },
-        ],
-      },
-    ],
-  };
-
-  const unverifiedWithoutEnrichment: UnverifiedItem[] = input.enrichment
-    ? []
-    : [
-        {
-          ...CATALOG_POOL.dinnerGame1998,
-          reasons: [
-            {
-              condition_id: 'f-genre',
-              condition_label: 'Жанр: Комедии',
-              text: 'Комедия 1998 года из каталога Иви.',
-              status: 'confirmed',
-              evidence: [
-                {
-                  source: 'catalog',
-                  title: 'Каталог Иви · movie#4215',
-                  url: null,
-                  quote: 'genres: ["Комедии"], year: 1998',
-                },
-              ],
-            },
-          ],
-          missing: [
-            'Место действия не подтверждено: в синопсисе каталога Иви география событий не указана',
-          ],
-        },
-        {
-          ...CATALOG_POOL.taxi1998,
-          reasons: [
-            {
-              condition_id: 'f-years',
-              condition_label: 'Годы: 1990–1999',
-              text: 'Комедия 1998 года из каталога Иви.',
-              status: 'confirmed',
-              evidence: [
-                {
-                  source: 'catalog',
-                  title: 'Каталог Иви · movie#4301',
-                  url: null,
-                  quote: 'genres: ["Комедии", "Боевики"], year: 1998',
-                },
-              ],
-            },
-          ],
-          missing: [
-            'Место действия не подтверждено: в синопсисе каталога Иви город не упомянут',
-          ],
-        },
-      ];
-
-  const items: ResultItem[] = input.enrichment
-    ? [
-        { ...CATALOG_POOL.visitors1993, rank: 1, reasons: baseReasonsVisitors },
-        dinnerItem,
-        taxiItem,
-      ]
-    : [{ ...CATALOG_POOL.visitors1993, rank: 1, reasons: baseReasonsVisitors }];
+  const historyResult = applyWatchHistoryFilter(candidates, input, 'hybrid', true);
+  const afterFilter = Math.max(0, 127 - historyResult.excluded_watched);
 
   return {
-    request_id: makeRequestId(input.query + input.enrichment),
+    request_id: makeRequestId(`90sfr:${input.query}:${(input.watchedKeys ?? []).join(',')}`),
     query: input.query,
-    enrichment: input.enrichment,
     interpretation: {
       hard_filters: [
         {
@@ -587,100 +741,57 @@ function scenario90sActionFrance(input: SearchInput): SearchResponse {
       excluded: [],
       preferences: [],
       assumptions: [
-        'Страна производства (origin_country) не ставится как жёсткий фильтр, так как она не доказывает место действия сюжета.',
+        'Страна производства не ставилась обязательным фильтром, чтобы не потерять фильмы, снятые во Франции в копродукции.',
       ],
     },
     clarification: null,
-    items,
-    unverified_items: unverifiedWithoutEnrichment,
-    empty_reason: null,
+    items: historyResult.items,
+    unverified_items: [],
+    empty_reason: historyResult.empty_reason,
     trace: {
+      intent: 'recommend',
       route: 'hybrid',
       route_reason:
-        'Жанр и десятилетие отфильтрованы по полям каталога, а место действия проверяется смысловым поиском и внешними источниками.',
+        'Жанр и десятилетие отобраны по каталогу, а место действия подтверждено по описаниям сюжета.',
       filters_applied: [
         { field: 'genres', label: 'Жанр', value: 'Комедии' },
         { field: 'years', label: 'Годы', value: '1990–1999' },
       ],
+      semantic_conditions: ['Место действия: Франция'],
       candidates_total: 5000,
-      candidates_after_filter: 127,
+      candidates_after_filter: afterFilter,
       semantic_calls: 1,
-      total_ms: input.enrichment ? 640 : 510,
-      semantic_ms: input.enrichment ? 590 : 470,
-      enrichment_used: input.enrichment,
+      watch_history_status: historyResult.watch_history_status,
+      excluded_watched: historyResult.excluded_watched,
+      timings_ms: {
+        parse_ms: 26,
+        retrieval_ms: 38,
+        semantic_ms: 510,
+        total_ms: 574,
+      },
     },
-    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, structured),
-  };
-}
-
-function scenarioAmbiguousFrance(input: SearchInput): SearchResponse {
-  const base = scenarioFrenchComedies(input);
-  return {
-    ...base,
-    interpretation: {
-      ...base.interpretation,
-      assumptions: [
-        'Предварительно выбрано толкование «страна производства: Франция»; уточните ниже, если имели в виду место действия сюжета.',
-      ],
-    },
-    clarification: {
-      question: '«Во Франции» — это страна производства или место действия?',
-      options: [
-        {
-          id: 'opt-origin',
-          label: 'Снят во Франции',
-          refined_query: 'Французские комедии',
-        },
-        {
-          id: 'opt-setting',
-          label: 'Действие во Франции',
-          refined_query: 'Комедия 1990-х, действие во Франции',
-        },
-        {
-          id: 'opt-both',
-          label: 'Неважно — оба варианта',
-          refined_query: null,
-        },
-      ],
-      allow_free_text: true,
-    },
+    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, input.linkUrl),
   };
 }
 
 function scenarioFrenchComedies(input: SearchInput): SearchResponse {
-  const structured = {
-    filters: {
-      title: null,
-      content_type: null,
-      genres: ['Комедии'],
-      categories: [],
-      origin_country: ['Франция'],
-      year_from: null,
-      year_to: null,
-      age_max: null,
-      rating_min: null,
-    },
-    required_semantic: [],
-    excluded_semantic: [],
-    preferences: [],
-  };
-
-  const items: ResultItem[] = [
+  const candidates: ResultItem[] = [
     {
       ...CATALOG_POOL.intouchables2011,
       rank: 1,
+      reason: 'Комедийная драма из Франции о неожиданной дружбе аристократа и парня из пригорода.',
       reasons: [
         {
-          condition_id: 'f-country',
-          condition_label: 'Страна: Франция',
-          text: 'Подтверждено в поле origin_country каталога Иви.',
+          condition_id: 'f-country-genre',
+          condition_label: 'Комедия · Франция',
+          text: 'Французская трагикомедия 2011 года с высоким зрительским рейтингом.',
           status: 'confirmed',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · movie#5109',
-              url: null,
-              quote: 'origin_country: ["Франция"], genres: ["Комедии", "Драмы"]',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.intouchables2011.ivi_url,
+              quote: 'Аристократ в инвалидном кресле нанимает в помощники парня из пригорода, и между ними возникает дружба.',
             },
           ],
         },
@@ -689,18 +800,19 @@ function scenarioFrenchComedies(input: SearchInput): SearchResponse {
     {
       ...CATALOG_POOL.amelie2001,
       rank: 2,
+      reason: 'Тёплая романтическая комедия о мечтательной парижской официантке, меняющей судьбы людей.',
       reasons: [
         {
-          condition_id: 'f-genre',
-          condition_label: 'Жанр: Комедии',
-          text: 'Совпадение по стране производства и жанру (в дампе постер отсутствует).',
+          condition_id: 'f-country-genre',
+          condition_label: 'Комедия · Франция',
+          text: 'Французская комедия-мелодрама 2001 года, снятая в Париже.',
           status: 'confirmed',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · movie#5011',
-              url: null,
-              quote: 'origin_country: ["Франция", "Германия"], genres: ["Комедии", "Мелодрамы"]',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.amelie2001.ivi_url,
+              quote: 'Застенчивая парижская официантка тайно меняет жизни людей вокруг себя.',
             },
           ],
         },
@@ -709,18 +821,19 @@ function scenarioFrenchComedies(input: SearchInput): SearchResponse {
     {
       ...CATALOG_POOL.taxi1998,
       rank: 3,
+      reason: 'Лёгкая криминальная комедия про таксиста-виртуоза и невезучего марсельского инспектора.',
       reasons: [
         {
-          condition_id: 'f-country',
-          condition_label: 'Страна: Франция',
-          text: 'Французская комедия 1998 года из каталога Иви.',
+          condition_id: 'f-country-genre',
+          condition_label: 'Комедия · Франция',
+          text: 'Французский комедийный боевик 1998 года.',
           status: 'confirmed',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · movie#4301',
-              url: null,
-              quote: 'origin_country: ["Франция"], genres: ["Комедии", "Боевики"]',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.taxi1998.ivi_url,
+              quote: 'Бывший разносчик пиццы превращает своё белое авто в болид и помогает невезучему инспектору.',
             },
           ],
         },
@@ -729,18 +842,19 @@ function scenarioFrenchComedies(input: SearchInput): SearchResponse {
     {
       ...CATALOG_POOL.dinnerGame1998,
       rank: 4,
+      reason: 'Остроумная французская комедия положений о том, как розыгрыш оборачивается против затейника.',
       reasons: [
         {
-          condition_id: 'f-genre',
-          condition_label: 'Жанр: Комедии',
-          text: 'Классическая французская комедия из дампа.',
+          condition_id: 'f-country-genre',
+          condition_label: 'Комедия · Франция',
+          text: 'Классическая французская комедия 1998 года.',
           status: 'confirmed',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · movie#4215',
-              url: null,
-              quote: 'origin_country: ["Франция"], genres: ["Комедии"]',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.dinnerGame1998.ivi_url,
+              quote: 'Издатель Пьер Брошан приглашает чудаковатого бухгалтера на еженедельный ужин, но всё идёт наперекосяк.',
             },
           ],
         },
@@ -749,18 +863,19 @@ function scenarioFrenchComedies(input: SearchInput): SearchResponse {
     {
       ...CATALOG_POOL.visitors1993,
       rank: 5,
+      reason: 'Абсурдная комедия о рыцаре XII века, случайно перенёсшемся в современную Францию.',
       reasons: [
         {
-          condition_id: 'f-country',
-          condition_label: 'Страна: Франция',
-          text: 'Совпадение по полям origin_country и genres.',
+          condition_id: 'f-country-genre',
+          condition_label: 'Комедия · Франция',
+          text: 'Французская фантастическая комедия 1993 года.',
           status: 'confirmed',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · movie#4102',
-              url: null,
-              quote: 'origin_country: ["Франция"], genres: ["Комедии", "Фэнтези"]',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.visitors1993.ivi_url,
+              quote: 'Средневековый рыцарь и его оруженосец попадают в конец XX века после ошибки волшебника.',
             },
           ],
         },
@@ -768,10 +883,12 @@ function scenarioFrenchComedies(input: SearchInput): SearchResponse {
     },
   ];
 
+  const historyResult = applyWatchHistoryFilter(candidates, input, 'filters', true);
+  const afterFilter = Math.max(0, 34 - historyResult.excluded_watched);
+
   return {
-    request_id: makeRequestId(input.query + input.enrichment),
+    request_id: makeRequestId(`frcom:${input.query}:${(input.watchedKeys ?? []).join(',')}`),
     query: input.query,
-    enrichment: input.enrichment,
     interpretation: {
       hard_filters: [
         {
@@ -797,199 +914,202 @@ function scenarioFrenchComedies(input: SearchInput): SearchResponse {
       assumptions: [],
     },
     clarification: null,
-    items,
+    items: historyResult.items,
     unverified_items: [],
-    empty_reason: null,
+    empty_reason: historyResult.empty_reason,
     trace: {
+      intent: 'recommend',
       route: 'filters',
       route_reason:
-        'Запрос полностью покрывается полями каталога (origin_country и genres) — дорогой смысловой поиск не требуется.',
+        'Запрос полностью закрывается точными фильтрами по стране и жанру — смысловой поиск не вызывался.',
       filters_applied: [
         { field: 'origin_country', label: 'Страна', value: 'Франция' },
         { field: 'genres', label: 'Жанр', value: 'Комедии' },
       ],
       candidates_total: 5000,
-      candidates_after_filter: 34,
+      candidates_after_filter: afterFilter,
       semantic_calls: 0,
-      total_ms: 28,
-      semantic_ms: 0,
-      enrichment_used: input.enrichment,
+      watch_history_status: historyResult.watch_history_status,
+      excluded_watched: historyResult.excluded_watched,
+      timings_ms: {
+        parse_ms: 11,
+        retrieval_ms: 16,
+        semantic_ms: 0,
+        total_ms: 27,
+      },
     },
-    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, structured),
+    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, input.linkUrl),
   };
 }
 
-function scenarioFighterJets(input: SearchInput): SearchResponse {
-  const structured = {
-    filters: {
-      title: null,
-      content_type: null,
-      genres: [],
-      categories: [],
-      origin_country: [],
-      year_from: null,
-      year_to: null,
-      age_max: null,
-      rating_min: null,
+function scenarioAmbiguousFrance(input: SearchInput): SearchResponse {
+  const base = scenarioFrenchComedies(input);
+  return {
+    ...base,
+    interpretation: {
+      ...base.interpretation,
+      assumptions: [
+        'Пока выбрана страна производства «Франция». Уточните ниже, если важно именно место действия сюжета.',
+      ],
     },
-    required_semantic: ['Бои на истребителях и воздушные схватки'],
-    excluded_semantic: [],
-    preferences: [],
+    clarification: {
+      question: '«Во Франции» — это страна производства или место действия?',
+      options: [
+        {
+          id: 'opt-origin',
+          label: 'Снят во Франции',
+          refined_query: 'Французские комедии',
+        },
+        {
+          id: 'opt-setting',
+          label: 'Действие во Франции',
+          refined_query: 'Комедия 1990-х, действие во Франции',
+        },
+        {
+          id: 'opt-both',
+          label: 'Подходят оба варианта',
+          refined_query: 'Французские комедии (оба варианта)',
+        },
+      ],
+      allow_free_text: true,
+    },
   };
+}
 
-  const skyKnightsBase: ResultItem = {
-    ...CATALOG_POOL.skyKnights2005,
-    rank: input.enrichment ? 2 : 1,
-    reasons: [
-      {
-        condition_id: 's-dogfight',
-        condition_label: 'Сюжет: воздушные бои',
-        text: input.enrichment
-          ? 'Перехват угнанного истребителя Mirage 2000 с боевыми манёврами в воздухе.'
-          : 'Синопсис указывает на угон новейшего реактивного самолёта пилотами ВВС.',
-        status: 'confirmed',
-        evidence: input.enrichment
-          ? [
-              {
-                source: 'catalog',
-                title: 'Каталог Иви · movie#7104',
-                url: null,
-                quote: 'Двое пилотов французских ВВС расследуют угон новейшего реактивного самолёта.',
-              },
-              {
-                source: 'enrichment',
-                title: 'Википедия: Рыцари неба (2005)',
-                url: 'https://ru.wikipedia.org/wiki/%D0%A0%D1%8B%D1%86%D0%B0%D1%80%D0%B8_%D0%BD%D0%B5%D0%B1%D0%B0_(%D1%84%D0%B8%D0%BB%D1%8C%D0%BC,_2005)',
-                quote: 'Сцены воздушного перехвата снимались с настоящими истребителями Dassault Mirage 2000.',
-              },
-            ]
-          : [
-              {
-                source: 'catalog',
-                title: 'Каталог Иви · movie#7104',
-                url: null,
-                quote: 'Двое пилотов французских ВВС расследуют угон новейшего реактивного самолёта.',
-              },
-            ],
-      },
-    ],
-  };
+function scenarioFighterJets(
+  input: SearchInput,
+  intent: 'recommend' | 'identify' = 'recommend',
+): SearchResponse {
+  const candidates: ResultItem[] = [
+    {
+      ...CATALOG_POOL.onlyOldMen1973,
+      rank: 1,
+      reason: 'Классика о буднях лётчиков-истребителей «поющей» эскадрильи и их воздушных боях.',
+      reasons: [
+        {
+          condition_id: 's-dogfight',
+          condition_label: 'Воздушные бои и истребители',
+          text: 'Ключевые эпизоды фильма посвящены боевым вылетам на истребителях Ла-5.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.onlyOldMen1973.ivi_url,
+              quote: 'Будни «поющей» эскадрильи капитана Титаренко в 1943 году между вылетами и песнями.',
+            },
+            {
+              source: 'enrichment',
+              title: 'Википедия: В бой идут одни «старики»',
+              url: 'https://ru.wikipedia.org/wiki/%D0%92_%D0%B1%D0%BE%D0%B9_%D0%B8%D0%B4%D1%83%D1%82_%D0%BE%D0%B4%D0%BD%D0%B8_%C2%AB%D1%81%D1%82%D0%B0%D1%80%D0%B8%D0%BA%D0%B8%C2%BB',
+              quote: 'Фильм рассказывает о буднях лётчиков-истребителей в годы Великой Отечественной войны и их воздушных боях.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      ...CATALOG_POOL.skyKnights2005,
+      rank: 2,
+      reason: 'Динамичный боевик о французских военных пилотах и перехвате угнанного истребителя.',
+      reasons: [
+        {
+          condition_id: 's-dogfight',
+          condition_label: 'Боевые истребители',
+          text: 'Воздушные перехваты снимались с участием настоящих истребителей Mirage 2000.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.skyKnights2005.ivi_url,
+              quote: 'Двое пилотов французских ВВС расследуют угон новейшего реактивного самолёта на авиасалоне.',
+            },
+            {
+              source: 'enrichment',
+              title: 'Википедия: Рыцари неба (2005)',
+              url: 'https://ru.wikipedia.org/wiki/%D0%A0%D1%8B%D1%86%D0%B0%D1%80%D0%B8_%D0%BD%D0%B5%D0%B1%D0%B0_(%D1%84%D0%B8%D0%BB%D1%8C%D0%BC,_2005)',
+              quote: 'Сцены воздушного перехвата снимались с настоящими истребителями Dassault Mirage 2000.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      ...CATALOG_POOL.mirrorWars2005,
+      rank: 3,
+      reason: 'Остросюжетный боевик об охоте за новейшим штурмовиком и воздушном перехвате.',
+      reasons: [
+        {
+          condition_id: 's-dogfight',
+          condition_label: 'Воздушный перехват',
+          text: 'Сюжет строится вокруг испытаний и боевого перехвата военного самолёта.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.mirrorWars2005.ivi_url,
+              quote: 'Охота на новейший штурмовик и воздушный перехват над горным полигоном.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      ...CATALOG_POOL.crew2016,
+      rank: 4,
+      reason: 'Драма о военном лётчике, оказавшемся на экстремальном рейсе гражданской авиации.',
+      reasons: [
+        {
+          condition_id: 's-dogfight',
+          condition_label: 'Авиация и пилоты',
+          text: 'В центре истории — бывший военный лётчик и сложные полётные эпизоды.',
+          status: 'interpreted',
+          evidence: [
+            {
+              source: 'catalog',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.crew2016.ivi_url,
+              quote: 'Молодой военный лётчик переходит в гражданскую авиацию и оказывается в экстремальном рейсе.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      ...CATALOG_POOL.nebo2021,
+      rank: 5,
+      reason: 'Военная драма о боевых вылетах российского лётчика и прикрытии с воздуха.',
+      reasons: [
+        {
+          condition_id: 's-dogfight',
+          condition_label: 'Боевая авиация',
+          text: 'История лётчика, выполняющего боевые задачи и вылеты под прикрытием.',
+          status: 'confirmed',
+          evidence: [
+            {
+              source: 'enrichment',
+              title: 'Википедия: Небо (2021)',
+              url: 'https://ru.wikipedia.org/wiki/%D0%9D%D0%B5%D0%B1%D0%BE_(%D1%84%D0%B8%D0%BB%D1%8C%D0%BC,_2021)',
+              quote: 'Сюжет основан на истории военного лётчика, участвовавшего в боевых вылетах в Сирии.',
+            },
+          ],
+        },
+      ],
+    },
+  ];
 
-  const mirrorWars: ResultItem = {
-    ...CATALOG_POOL.mirrorWars2005,
-    rank: input.enrichment ? 3 : 2,
-    reasons: [
-      {
-        condition_id: 's-dogfight',
-        condition_label: 'Сюжет: воздушные бои',
-        text: 'Учебный и реальный воздушный перехват боевого самолёта над полигоном.',
-        status: 'confirmed',
-        evidence: [
-          {
-            source: 'catalog',
-            title: 'Каталог Иви · movie#7112',
-            url: null,
-            quote: 'Охота на новейший штурмовик и воздушный перехват над горным полигоном.',
-          },
-        ],
-      },
-    ],
-  };
-
-  const crewItem: ResultItem = {
-    ...CATALOG_POOL.crew2016,
-    rank: input.enrichment ? 4 : 3,
-    reasons: [
-      {
-        condition_id: 's-dogfight',
-        condition_label: 'Авиация и пилоты',
-        text: 'Главный герой — военный лётчик, показаны сложные полётные эпизоды.',
-        status: 'interpreted',
-        evidence: [
-          {
-            source: 'catalog',
-            title: 'Каталог Иви · movie#7209',
-            url: null,
-            quote: 'Молодой военный лётчик переходит в гражданскую авиацию.',
-          },
-        ],
-      },
-    ],
-  };
-
-  const oldMenOff: ResultItem = {
-    ...CATALOG_POOL.onlyOldMen1973,
-    rank: 4,
-    reasons: [
-      {
-        condition_id: 's-dogfight',
-        condition_label: 'Эскадрилья истребителей',
-        text: 'Упоминаются вылеты истребительной эскадрильи в синопсисе.',
-        status: 'interpreted',
-        evidence: [
-          {
-            source: 'catalog',
-            title: 'Каталог Иви · movie#7001',
-            url: null,
-            quote: 'Будни «поющей» эскадрильи капитана Титаренко в 1943 году между вылетами.',
-          },
-        ],
-      },
-    ],
-  };
-
-  const oldMenOn: ResultItem = {
-    ...CATALOG_POOL.onlyOldMen1973,
-    rank: 1,
-    reasons: [
-      {
-        condition_id: 's-dogfight',
-        condition_label: 'Сюжет: бои на истребителях',
-        text: 'Ключевые эпизоды посвящены воздушным боям второй поющей эскадрильи на истребителях Ла-5.',
-        status: 'confirmed',
-        evidence: [
-          {
-            source: 'enrichment',
-            title: 'Википедия: В бой идут одни «старики»',
-            url: 'https://ru.wikipedia.org/wiki/%D0%92_%D0%B1%D0%BE%D0%B9_%D0%B8%D0%B4%D1%83%D1%82_%D0%BE%D0%B4%D0%BD%D0%B8_%C2%AB%D1%81%D1%82%D0%B0%D1%80%D0%B8%D0%BA%D0%B8%C2%BB',
-            quote:
-              'Фильм рассказывает о буднях лётчиков-истребителей в годы Великой Отечественной войны и их воздушных боях.',
-          },
-        ],
-      },
-    ],
-  };
-
-  const neboNew: ResultItem = {
-    ...CATALOG_POOL.nebo2021,
-    rank: 5,
-    reasons: [
-      {
-        condition_id: 's-dogfight',
-        condition_label: 'Сюжет: боевая авиация',
-        text: 'Благодаря обогащению подтверждено, что сюжет строится вокруг боевого вылета фронтового бомбардировщика и прикрытия.',
-        status: 'confirmed',
-        evidence: [
-          {
-            source: 'enrichment',
-            title: 'Википедия: Небо (фильм, 2021)',
-            url: 'https://ru.wikipedia.org/wiki/%D0%9D%D0%B5%D0%B1%D0%BE_(%D1%84%D0%B8%D0%BB%D1%8C%D0%BC,_2021)',
-            quote:
-              'Сюжет основан на истории военного лётчика, участвовавшего в боевых вылетах в Сирии.',
-          },
-        ],
-      },
-    ],
-  };
-
-  const items: ResultItem[] = input.enrichment
-    ? [oldMenOn, skyKnightsBase, mirrorWars, crewItem, neboNew]
-    : [skyKnightsBase, mirrorWars, crewItem, oldMenOff];
+  const historyResult = applyWatchHistoryFilter(
+    candidates,
+    input,
+    'semantic',
+    intent === 'recommend',
+  );
 
   return {
-    request_id: makeRequestId(input.query + input.enrichment + input.modality),
+    request_id: makeRequestId(`jets:${input.query}:${input.modality}:${(input.watchedKeys ?? []).join(',')}`),
     query: input.query || 'Запрос по прикреплённому медиафайлу',
-    enrichment: input.enrichment,
     interpretation: {
       hard_filters: [],
       semantic_conditions: [
@@ -998,71 +1118,61 @@ function scenarioFighterJets(input: SearchInput): SearchResponse {
           kind: 'semantic',
           field: 'plot',
           label: 'Сюжет',
-          value: 'Бои на истребителях, воздушные схватки',
-          source_phrase: input.query || 'кадр/видео с истребителями',
+          value: 'Бои на истребителях и воздушные схватки',
+          source_phrase: input.query || 'кадр или видео с истребителями',
         },
       ],
       excluded: [],
       preferences: [],
-      assumptions: input.enrichment
-        ? ['Обогащение включено: сюжетные детали и марка самолётов сверены по внешним описаниям.']
-        : ['Обогащение выключено: поиск опирается только на краткие синопсисы каталога Иви.'],
+      assumptions: [],
     },
     clarification: null,
-    items,
+    items: historyResult.items,
     unverified_items: [],
-    empty_reason: null,
+    empty_reason: historyResult.empty_reason,
     trace: {
+      intent,
       route: 'semantic',
       route_reason:
-        'Нет жёстких фильтров по стране, году или жанру — поиск ведётся по смыслу сюжета и обогащённым описаниям.',
+        'Жёстких ограничений по стране или году нет — подбор идёт по смыслу сюжета, кадрам и описаниям.',
       filters_applied: [],
+      semantic_conditions: ['Бои на истребителях и воздушные схватки'],
       candidates_total: 5000,
-      candidates_after_filter: 5000,
-      semantic_calls: input.enrichment ? 3 : 2,
-      total_ms: input.enrichment ? 780 : 540,
-      semantic_ms: input.enrichment ? 720 : 500,
-      enrichment_used: input.enrichment,
+      candidates_after_filter: Math.max(0, 5000 - historyResult.excluded_watched),
+      semantic_calls: 2,
+      watch_history_status: historyResult.watch_history_status,
+      excluded_watched: historyResult.excluded_watched,
+      timings_ms: {
+        parse_ms: 35,
+        retrieval_ms: 140,
+        semantic_ms: 560,
+        total_ms: 735,
+      },
     },
-    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, structured),
+    input_analysis: buildInputAnalysis(input.modality, input.query, input.file, input.linkUrl),
   };
 }
 
 function scenarioGeneralMood(input: SearchInput): SearchResponse {
-  const effectiveLabel = input.query.trim() || 'Лёгкое настроение и юмор из аудиофрагмента';
-  const structured = {
-    filters: {
-      title: null,
-      content_type: null,
-      genres: ['Комедии'],
-      categories: [],
-      origin_country: [],
-      year_from: null,
-      year_to: null,
-      age_max: null,
-      rating_min: null,
-    },
-    required_semantic: [effectiveLabel],
-    excluded_semantic: [],
-    preferences: ['Лёгкая атмосфера для компании'],
-  };
+  const effectiveLabel = input.query.trim() || 'Лёгкая комедия для вечернего просмотра';
 
-  const items: ResultItem[] = [
+  const candidates: ResultItem[] = [
     {
       ...CATALOG_POOL.siliconSeries,
       rank: 1,
+      reason: 'Лёгкий комедийный сериал о команде разработчиков, пытающихся продать свой стартап.',
       reasons: [
         {
           condition_id: 's-mood',
-          condition_label: `Тема: ${effectiveLabel}`,
-          text: 'Комедия про разработчиков и стартап с лёгким ритмом для просмотра вечером.',
+          condition_label: 'Сюжет и атмосфера',
+          text: 'Лёгкий юмор про программистов и бытовые курьёзы — хорошо подходит для просмотра в компании.',
           status: 'confirmed',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · compilation#8401',
-              url: null,
-              quote: 'Четверо разработчиков снимают квартиру и пытаются продать свой алгоритм.',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.siliconSeries.ivi_url,
+              quote: 'Четверо разработчиков снимают квартиру на окраине и пытаются продать свой алгоритм инвесторам.',
             },
           ],
         },
@@ -1071,18 +1181,19 @@ function scenarioGeneralMood(input: SearchInput): SearchResponse {
     {
       ...CATALOG_POOL.internsIT,
       rank: 2,
+      reason: 'Дружелюбная комедия о стажировке двух приятелей в крупной технологической компании.',
       reasons: [
         {
           condition_id: 's-mood',
-          condition_label: 'Настроение и тема',
-          text: 'Дружелюбная комедия о стажировке в технокомпании, хорошо подходит для компании.',
+          condition_label: 'Настроение для компании',
+          text: 'Динамичная комедия про айти-среду с тёплой дружеской атмосферой.',
           status: 'interpreted',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · movie#8409',
-              url: null,
-              quote: 'Двое друзей устраиваются стажёрами в крупную технологическую компанию.',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.internsIT.ivi_url,
+              quote: 'Двое друзей без технического бэкграунда устраиваются стажёрами в крупную технологическую компанию.',
             },
           ],
         },
@@ -1091,18 +1202,19 @@ function scenarioGeneralMood(input: SearchInput): SearchResponse {
     {
       ...CATALOG_POOL.stripedTrip1961,
       rank: 3,
+      reason: 'Проверенная классическая комедия с яркими героями и лёгким юмором на любой вечер.',
       reasons: [
         {
           condition_id: 'f-genre',
-          condition_label: 'Комедия без перегруза',
-          text: 'Проверенная классика с простым и тёплым юмором (movie#19761).',
+          condition_label: 'Комедия на вечер',
+          text: 'Классика с простым, понятным и тёплым юмором для совместного просмотра.',
           status: 'interpreted',
           evidence: [
             {
               source: 'enrichment',
               title: 'Википедия: Полосатый рейс',
               url: 'https://ru.wikipedia.org/wiki/%D0%9F%D0%BE%D0%BB%D0%BE%D1%81%D0%B0%D1%82%D1%8B%D0%B9_%D1%80%D0%B5%D0%B9%D1%81',
-              quote: 'Советская комедия 1961 года, один из лидеров проката СССР.',
+              quote: 'Советская комедия 1961 года, один из лидеров проката.',
             },
           ],
         },
@@ -1111,18 +1223,19 @@ function scenarioGeneralMood(input: SearchInput): SearchResponse {
     {
       ...CATALOG_POOL.classmatesSeries,
       rank: 4,
+      reason: 'Лёгкий сериал о друзьях студенческих лет, попадающих в забавные бытовые ситуации.',
       reasons: [
         {
           condition_id: 's-mood',
           condition_label: 'Атмосфера компании друзей',
-          text: 'Сериал с пропусками в годах выпуска (compilation#19761, делит id 19761 с фильмом выше).',
+          text: 'Комедийно-мелодраматический сериал о встрече старых друзей.',
           status: 'interpreted',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · compilation#19761',
-              url: null,
-              quote: 'years: [2007, 2011, 2012, 2013]',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.classmatesSeries.ivi_url,
+              quote: 'Друзья студенческих лет встречаются спустя годы и впутываются в комичные бытовые авантюры.',
             },
           ],
         },
@@ -1131,18 +1244,19 @@ function scenarioGeneralMood(input: SearchInput): SearchResponse {
     {
       ...CATALOG_POOL.noYearNoPoster,
       rank: 5,
+      reason: 'Короткие комедийные скетчи о буднях команды разработки перед пятничным релизом.',
       reasons: [
         {
           condition_id: 's-mood',
-          condition_label: 'Айти-тематика',
-          text: 'Короткие скетчи про команду разработки (пример карточки без постера, года и рейтинга).',
+          condition_label: 'Тема разработки',
+          text: 'Лёгкий юмор об айти-буднях в формате коротких эпизодов.',
           status: 'interpreted',
           evidence: [
             {
               source: 'catalog',
-              title: 'Каталог Иви · compilation#9012',
-              url: null,
-              quote: 'Скетчи про будни айти-команды перед релизом.',
+              title: 'Описание Иви',
+              url: CATALOG_POOL.noYearNoPoster.ivi_url,
+              quote: 'Короткие скетчи про будни айти-команды перед релизом в пятницу вечером.',
             },
           ],
         },
@@ -1150,10 +1264,12 @@ function scenarioGeneralMood(input: SearchInput): SearchResponse {
     },
   ];
 
+  const historyResult = applyWatchHistoryFilter(candidates, input, 'hybrid', true);
+  const afterFilter = Math.max(0, 1120 - historyResult.excluded_watched);
+
   return {
-    request_id: makeRequestId(effectiveLabel + input.enrichment),
+    request_id: makeRequestId(`mood:${effectiveLabel}:${(input.watchedKeys ?? []).join(',')}`),
     query: effectiveLabel,
-    enrichment: input.enrichment,
     interpretation: {
       hard_filters: [
         {
@@ -1182,37 +1298,74 @@ function scenarioGeneralMood(input: SearchInput): SearchResponse {
           kind: 'preference',
           field: 'vibe',
           label: 'Подача',
-          value: 'Лёгкая атмосфера для просмотра',
+          value: 'Лёгкая атмосфера для компании',
           source_phrase: null,
         },
       ],
       assumptions: [],
     },
     clarification: null,
-    items,
+    items: historyResult.items,
     unverified_items: [],
-    empty_reason: null,
+    empty_reason: historyResult.empty_reason,
     trace: {
+      intent: 'recommend',
       route: 'hybrid',
       route_reason:
-        'Сочетание жанрового фильтра и смыслового поиска по атмосфере и деталям сюжета.',
+        'Отобраны комедии по каталогу и отранжированы по настроению, теме и атмосфере.',
       filters_applied: [{ field: 'genres', label: 'Жанр', value: 'Комедии' }],
+      semantic_conditions: [effectiveLabel],
       candidates_total: 5000,
-      candidates_after_filter: 1120,
-      semantic_calls: input.enrichment ? 2 : 1,
-      total_ms: input.enrichment ? 610 : 455,
-      semantic_ms: input.enrichment ? 560 : 415,
-      enrichment_used: input.enrichment,
+      candidates_after_filter: afterFilter,
+      semantic_calls: 1,
+      watch_history_status: historyResult.watch_history_status,
+      excluded_watched: historyResult.excluded_watched,
+      timings_ms: {
+        parse_ms: 25,
+        retrieval_ms: 40,
+        semantic_ms: 420,
+        total_ms: 485,
+      },
     },
-    input_analysis: buildInputAnalysis(input.modality, effectiveLabel, input.file, structured),
+    input_analysis: buildInputAnalysis(input.modality, effectiveLabel, input.file, input.linkUrl),
   };
+}
+
+function findDirectTitleMatches(rawQuery: string): CatalogItem[] {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return [];
+
+  // Similarity requests ("похожее на 1+1", "как Амели") are thematic recommendations, not direct rewatches
+  if (/похож|вроде|в духе|напоминает|как фильм/.test(q)) {
+    return [];
+  }
+
+  // Direct year disambiguation for "Экипаж 1979" / "Экипаж 2016"
+  if (/экипаж/.test(q)) {
+    if (/1979/.test(q)) return [CATALOG_POOL.crew1979];
+    if (/2016/.test(q)) return [CATALOG_POOL.crew2016];
+    return [CATALOG_POOL.crew1979, CATALOG_POOL.crew2016];
+  }
+
+  const cleaned = q
+    .replace(/^(найди|найти|покажи|включи|хочу пересмотреть|пересмотреть|фильм|сериал)\s+/gi, '')
+    .replace(/[«»"']/g, '')
+    .trim();
+
+  if (cleaned.length < 3) return [];
+
+  return CATALOG_LIST.filter((item) => {
+    const title = item.title.toLowerCase();
+    return title === cleaned || (cleaned.length >= 4 && title.includes(cleaned));
+  });
 }
 
 export async function mockSearch(
   input: SearchInput,
   signal?: AbortSignal,
 ): Promise<SearchResponse> {
-  const latency = input.modality === 'text' ? env.mockLatencyMs : env.mockLatencyMs + 350;
+  const latency =
+    input.modality === 'text' ? env.mockLatencyMs : env.mockLatencyMs + 350;
   await delayWithAbort(latency, signal);
 
   const q = input.query.trim().toLowerCase();
@@ -1220,15 +1373,23 @@ export async function mockSearch(
   if (/ошибка сервера|\b500\b/.test(q)) {
     throw new ApiError('server', 'Сервер вернул ошибку HTTP 500', {
       status: 500,
-      detail: 'Simulated upstream inference error (mock trigger)',
+      detail: 'Simulated upstream inference error',
     });
   }
 
+  if (input.modality === 'link') {
+    return scenarioIdentifyByClip(input);
+  }
+
   if (!q && (input.modality === 'image' || input.modality === 'video')) {
-    return scenarioFighterJets(input);
+    return scenarioFighterJets(input, 'identify');
   }
   if (!q && input.modality === 'audio') {
     return scenarioGeneralMood(input);
+  }
+
+  if (/что за фильм|какой это фильм|по фрагмент|по сцен|где тигр|тигры на корабл/.test(q)) {
+    return scenarioIdentifyByClip(input);
   }
 
   if (/до 1900/.test(q)) {
@@ -1240,14 +1401,19 @@ export async function mockSearch(
   if (/(1990|90-х)/.test(q) && /франц/.test(q)) {
     return scenario90sActionFrance(input);
   }
-  if (/во франции/.test(q) && !/(действие|производ)/.test(q)) {
+  if (/во франции/.test(q) && !/(действие|производ|оба варианта)/.test(q)) {
     return scenarioAmbiguousFrance(input);
   }
   if (/франц/.test(q) && /комед/.test(q)) {
     return scenarioFrenchComedies(input);
   }
   if (/истребител|лётчик|летчик|пилот|воздушн/.test(q)) {
-    return scenarioFighterJets(input);
+    return scenarioFighterJets(input, 'recommend');
+  }
+
+  const directMatches = findDirectTitleMatches(q);
+  if (directMatches.length > 0) {
+    return scenarioDirectTitle(input, directMatches, null);
   }
 
   return scenarioGeneralMood(input);

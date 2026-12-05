@@ -1,6 +1,8 @@
 export type CatalogTable = 'movie' | 'compilation';
+export type Intent = 'recommend' | 'identify';
 export type Route = 'filters' | 'semantic' | 'hybrid';
-export type Modality = 'text' | 'image' | 'audio' | 'video';
+export type Modality = 'text' | 'image' | 'audio' | 'video' | 'link';
+export type WatchHistoryStatus = 'applied' | 'empty' | 'skipped' | 'unavailable';
 
 export interface Condition {
   id: string;
@@ -53,6 +55,8 @@ export interface CatalogItem {
   content_type: 'film' | 'series';
   years: number[];
   poster: string | null;
+  banner_url?: string | null;
+  shots?: string[];
   ivi_rating: number | null;
   age_restriction: number | null;
   genres: string[];
@@ -61,8 +65,35 @@ export interface CatalogItem {
   ivi_url: string | null;
 }
 
+export interface CatalogTitleSuggestion {
+  key: {
+    table: CatalogTable;
+    id: number;
+  };
+  title: string;
+  content_type: 'film' | 'series';
+  years: number[];
+  poster: string | null;
+  banner_url?: string | null;
+  origin_country?: string[];
+  item: CatalogItem;
+}
+
+export interface WatchHistoryEntry extends CatalogItem {
+  added_at: string;
+}
+
+export interface DemoProfile {
+  id: string;
+  name: string;
+  initial: string;
+  accent: string;
+  handle: string;
+}
+
 export interface ResultItem extends CatalogItem {
   rank: number;
+  reason: string;
   reasons: Reason[];
 }
 
@@ -77,20 +108,29 @@ export interface TraceFilter {
   value: string;
 }
 
+export interface SearchTraceTimings {
+  parse_ms?: number;
+  retrieval_ms?: number;
+  semantic_ms?: number;
+  total_ms: number;
+}
+
 export interface SearchTrace {
+  intent: Intent;
   route: Route;
   route_reason: string;
   filters_applied: TraceFilter[];
+  semantic_conditions?: string[];
   candidates_total: number;
   candidates_after_filter: number;
   semantic_calls: number;
-  total_ms: number;
-  semantic_ms: number;
-  enrichment_used: boolean;
+  watch_history_status: WatchHistoryStatus;
+  excluded_watched: number;
+  timings_ms: SearchTraceTimings;
 }
 
 export interface PipelineStep {
-  kind: 'whisper' | 'vision' | 'llm' | 'json';
+  kind: 'link' | 'whisper' | 'vision' | 'llm';
   label: string;
   status: 'done' | 'skipped' | 'failed';
   output: string;
@@ -100,13 +140,11 @@ export interface PipelineStep {
 export interface InputAnalysis {
   modality: Modality;
   steps: PipelineStep[];
-  structured_query: Record<string, unknown>;
 }
 
 export interface SearchResponse {
   request_id: string;
   query: string;
-  enrichment: boolean;
   interpretation: Interpretation;
   clarification: Clarification | null;
   items: ResultItem[];
@@ -120,5 +158,8 @@ export interface SearchInput {
   modality: Modality;
   query: string;
   file: File | null;
-  enrichment: boolean;
+  linkUrl?: string | null;
+  watchedKeys?: string[];
+  hasProfile?: boolean;
+  dialogContext?: string | null;
 }

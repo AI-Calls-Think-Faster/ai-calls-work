@@ -16,7 +16,7 @@ export const MODALITIES: Record<Modality, ModalityConfig> = {
     shortLabel: 'Текст',
     endpoint: '/search/text',
     accept: '',
-    expectedSteps: [{ kind: 'json', label: 'Разбор в JSON-вектор' }],
+    expectedSteps: [],
   },
   image: {
     id: 'image',
@@ -25,9 +25,8 @@ export const MODALITIES: Record<Modality, ModalityConfig> = {
     endpoint: '/search/image',
     accept: 'image/jpeg,image/png,image/webp,image/gif',
     expectedSteps: [
-      { kind: 'vision', label: 'Vision-описание кадра' },
-      { kind: 'llm', label: 'Модель сцены и контекста' },
-      { kind: 'json', label: 'Упаковка в JSON-запрос' },
+      { kind: 'vision', label: 'Анализ кадра' },
+      { kind: 'llm', label: 'Понимание сцены и контекста' },
     ],
   },
   audio: {
@@ -37,9 +36,8 @@ export const MODALITIES: Record<Modality, ModalityConfig> = {
     endpoint: '/search/audio',
     accept: 'audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/webm,audio/mp4,audio/m4a,.mp3,.wav,.ogg,.m4a',
     expectedSteps: [
-      { kind: 'whisper', label: 'Whisper-транскрибация' },
-      { kind: 'llm', label: 'Модель описания фрагмента' },
-      { kind: 'json', label: 'Упаковка в JSON-запрос' },
+      { kind: 'whisper', label: 'Распознавание речи' },
+      { kind: 'llm', label: 'Выделение условий запроса' },
     ],
   },
   video: {
@@ -49,17 +47,78 @@ export const MODALITIES: Record<Modality, ModalityConfig> = {
     endpoint: '/search/video',
     accept: 'video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov',
     expectedSteps: [
-      { kind: 'whisper', label: 'Whisper-транскрибация речи' },
-      { kind: 'vision', label: 'Vision-анализ ключевых кадров' },
-      { kind: 'llm', label: 'Мультимодальная модель сцены' },
-      { kind: 'json', label: 'Упаковка в JSON-запрос' },
+      { kind: 'whisper', label: 'Распознавание речи и диалогов' },
+      { kind: 'vision', label: 'Анализ ключевых кадров' },
+      { kind: 'llm', label: 'Определение фильма по фрагменту' },
+    ],
+  },
+  link: {
+    id: 'link',
+    label: 'Ссылка',
+    shortLabel: 'Ссылка',
+    endpoint: '/search/link',
+    accept: '',
+    expectedSteps: [
+      { kind: 'link', label: 'Загрузка ролика по ссылке' },
+      { kind: 'whisper', label: 'Распознавание речи из дорожки' },
+      { kind: 'vision', label: 'Поиск совпадений по ключевым кадрам' },
     ],
   },
 };
 
 export const MEDIA_MODALITIES: Modality[] = ['image', 'audio', 'video'];
 
-export function detectModalityFromFile(file: File): Exclude<Modality, 'text'> | null {
+export type VideoPlatform = 'TikTok' | 'YouTube Shorts' | 'VK Видео' | 'Видеоссылка';
+
+export interface DetectedVideoLink {
+  url: string;
+  platform: VideoPlatform;
+}
+
+const KNOWN_VIDEO_DOMAINS: Array<{ pattern: RegExp; platform: VideoPlatform }> = [
+  { pattern: /(^|\.)tiktok\.com$/i, platform: 'TikTok' },
+  { pattern: /(^|\.)vm\.tiktok\.com$/i, platform: 'TikTok' },
+  { pattern: /(^|\.)vt\.tiktok\.com$/i, platform: 'TikTok' },
+  { pattern: /(^|\.)youtube\.com$/i, platform: 'YouTube Shorts' },
+  { pattern: /(^|\.)youtu\.be$/i, platform: 'YouTube Shorts' },
+  { pattern: /(^|\.)vk\.com$/i, platform: 'VK Видео' },
+  { pattern: /(^|\.)vkvideo\.ru$/i, platform: 'VK Видео' },
+];
+
+export function detectVideoLink(rawText: string, allowAnyHttp = false): DetectedVideoLink | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+
+  const urlMatch = trimmed.match(/https?:\/\/[^\s]+/i);
+  if (!urlMatch) return null;
+
+  try {
+    const parsed = new URL(urlMatch[0]);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    for (const rule of KNOWN_VIDEO_DOMAINS) {
+      if (rule.pattern.test(host)) {
+        if (host.includes('youtube.com') && !parsed.pathname.includes('/shorts') && !allowAnyHttp) {
+          return { url: parsed.toString(), platform: 'YouTube Shorts' };
+        }
+        return { url: parsed.toString(), platform: rule.platform };
+      }
+    }
+
+    if (allowAnyHttp) {
+      return { url: parsed.toString(), platform: 'Видеоссылка' };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export function detectModalityFromFile(file: File): Exclude<Modality, 'text' | 'link'> | null {
   const type = file.type.toLowerCase();
   const name = file.name.toLowerCase();
 

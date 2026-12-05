@@ -1,9 +1,7 @@
 import type { ResultItem } from '../api/types';
 import { CONTENT_TYPE_LABELS } from '../config/labels';
-import type { ItemDiff } from '../utils/diff';
 import { formatAge, formatRating } from '../utils/format';
 import { formatYears } from '../utils/years';
-import { DeltaBadge } from './DeltaBadge';
 import { ExternalLinkIcon } from './Icons';
 import { Poster } from './Poster';
 import { WhyFits } from './WhyFits';
@@ -11,10 +9,9 @@ import './TopCard.css';
 
 interface TopCardProps {
   item: ResultItem;
-  diff?: ItemDiff;
 }
 
-export function TopCard({ item, diff }: TopCardProps) {
+export function TopCard({ item }: TopCardProps) {
   const yearsText = formatYears(item.years);
   const ratingText = formatRating(item.ivi_rating);
   const ageText = formatAge(item.age_restriction);
@@ -37,7 +34,6 @@ export function TopCard({ item, diff }: TopCardProps) {
             <span className="top-card-rank" aria-label={`Позиция ${item.rank}`}>
               #{item.rank}
             </span>
-            <DeltaBadge diff={diff} />
           </div>
 
           <h3 className="top-card-title">{item.title}</h3>
@@ -66,7 +62,7 @@ export function TopCard({ item, diff }: TopCardProps) {
         </div>
       </div>
 
-      <WhyFits reasons={item.reasons} />
+      <WhyFits summaryReason={item.reason} reasons={item.reasons} />
     </article>
   );
 }

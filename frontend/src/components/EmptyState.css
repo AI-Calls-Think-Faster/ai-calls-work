@@ -39,12 +39,12 @@
 
 .state-reason {
   font-size: 15px;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   line-height: 1.5;
-  background: var(--bg-surface-secondary);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
   width: 100%;
 }
 
