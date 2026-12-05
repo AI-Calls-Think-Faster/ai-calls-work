@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from ivi_ml.contracts import SearchFilters, SearchQuery
-from ivi_ml.llm import LLMClient, LLMUnavailable
+from ivi_ml.llm import LLMClient, LLMResult, LLMUnavailable
 from ivi_ml.query_parser import ParseResult, QueryParser
 
 from src.services.demo_profiles import seed_demo_profiles
@@ -23,11 +23,16 @@ async def parse_fixture(self, ctx):
     if ctx.user_query == "Описание":
         query.route = "semantic"
         query.required_semantic = ["Описание"]
-    return ParseResult(query=query, model="fixture", cached=False)
+    return ParseResult(query=query, model="fixture", cached=ctx.user_query == "уточнить")
 
 
 async def unavailable_provider(self, *args, **kwargs):
     raise LLMUnavailable({})
+
+
+async def checker_provider(self, *args, **kwargs):
+    results = [{"key": key, "checks": []} for key in ("movie:42", "compilation:42")]
+    return LLMResult(data={"results": results}, model="fixture-checker", cached=False)
 
 
 def test_catalog_search_and_history(settings, database, monkeypatch):
@@ -61,6 +66,12 @@ def test_catalog_search_and_history(settings, database, monkeypatch):
         body = result.json()
         assert result.status_code == 200 and result.headers["X-Request-ID"] == body["request_id"]
         assert body["trace"]["watch_history_status"] == "applied" and body["input_analysis"] is None
+        trace = body["trace"]
+        assert trace["models"]["parser"] == "fixture"
+        assert not {"embedding", "checker", "whisper", "vision"}.intersection(trace["models"])
+        assert trace["retrieval_method"] == "rating" and trace["parser_cached"] is False
+        assert trace["timings_ms"]["filter_ms"] >= 0
+        assert not {"link_ms", "whisper_ms", "vision_ms"}.intersection(trace["timings_ms"])
         assert body["query"] == "подборка" and "debug" not in body
         assert [(hit["content_type"], hit["origin_country"]) for hit in body["items"]] == [
             ("series", ["Италия", "Франция"])
@@ -77,11 +88,19 @@ def test_catalog_search_and_history(settings, database, monkeypatch):
         for payload in ({}, {"query": "   "}, {"query": "я", "limit": 21}):
             assert client.post(text, json=payload).status_code == 422
         clarification = client.post(text, json={"query": "уточнить"}).json()
+        assert clarification["trace"]["parser_cached"] is True
         assert clarification["items"] == [] and clarification["clarification"]["question"] == "Фильм или сериал?"
         partial = client.post(text, json={"query": "Описание"}).json()
+        assert partial["trace"]["retrieval_method"] == "bm25"
+        assert "embedding" not in partial["trace"]["models"]
+        assert partial["trace"]["timings_ms"]["rank_ms"] >= 0
         assert partial["items"] == [] and partial["empty_reason"]
         assert {it["content_type"] for it in partial["unverified_items"]} == {"film", "series"}
         assert all(it["missing"] for it in partial["unverified_items"])
+        monkeypatch.setattr(LLMClient, "complete_json", checker_provider)
+        checked = client.post(text, json={"query": "Описание"})
+        assert checked.status_code == 200
+        assert checked.json()["trace"]["models"]["checker"] == "fixture-checker"
         failed = client.post(text, json={"query": "сбой"})
         assert failed.status_code == 503 and failed.headers["X-Request-ID"]
 
