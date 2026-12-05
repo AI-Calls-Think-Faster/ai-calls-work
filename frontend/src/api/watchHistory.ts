@@ -1,5 +1,5 @@
 import { env } from '../config/env';
-import { profileHeaders } from './profileSession';
+import { authorizedRequest } from './profileSession';
 import { itemKey } from '../utils/keys';
 import { apiRequest } from './client';
 import { CATALOG_LIST, CATALOG_POOL } from './mock/fixtures';
@@ -118,13 +118,17 @@ export async function getWatchHistory(
   signal?: AbortSignal,
 ): Promise<WatchHistoryEntry[]> {
   if (!env.useMocks) {
-    const headers = await profileHeaders(profileId);
     const items: WatchHistoryEntry[] = [];
     let cursor: string | null = null;
     do {
       const suffix: string = cursor ? '?' + new URLSearchParams({ cursor }) : '';
       const page: { items: WatchHistoryEntry[]; next_cursor: string | null } =
-        await apiRequest('/me/watch-history' + suffix, { headers, signal });
+        await authorizedRequest(
+          profileId,
+          '/me/watch-history' + suffix,
+          { signal },
+          { optionalAuth: false },
+        );
       items.push(...page.items);
       cursor = page.next_cursor;
     } while (cursor);
@@ -145,9 +149,12 @@ export async function addToWatchHistory(
   item: CatalogItem,
 ): Promise<WatchHistoryEntry[]> {
   if (!env.useMocks) {
-    await apiRequest<null>(`/me/watch-history/${item.table}/${item.id}`, {
-      method: 'PUT', headers: await profileHeaders(profileId),
-    });
+    await authorizedRequest<null>(
+      profileId,
+      `/me/watch-history/${item.table}/${item.id}`,
+      { method: 'PUT' },
+      { optionalAuth: false },
+    );
     return getWatchHistory(profileId);
   }
 
@@ -175,9 +182,12 @@ export async function removeFromWatchHistory(
   id: number,
 ): Promise<WatchHistoryEntry[]> {
   if (!env.useMocks) {
-    await apiRequest<null>(`/me/watch-history/${table}/${id}`, {
-      method: 'DELETE', headers: await profileHeaders(profileId),
-    });
+    await authorizedRequest<null>(
+      profileId,
+      `/me/watch-history/${table}/${id}`,
+      { method: 'DELETE' },
+      { optionalAuth: false },
+    );
     return getWatchHistory(profileId);
   }
 

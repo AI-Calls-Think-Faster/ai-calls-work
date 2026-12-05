@@ -209,41 +209,45 @@ export function Header({
                     </div>
                   </div>
 
-                  <div className="ivi-dropdown-divider" />
+                  {profiles.length > 1 && (
+                    <>
+                      <div className="ivi-dropdown-divider" />
 
-                  <div className="ivi-profile-switch-label">Демо-профили</div>
-                  <div className="ivi-profile-switch-list">
-                    {profiles.map((p) => {
-                      const isCurrent = p.id === activeProfile.id;
-                      const count = isCurrent ? watchedCount : (profileCounts[p.id] ?? 0);
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          role="menuitem"
-                          className={`ivi-profile-switch-btn ${
-                            isCurrent ? 'ivi-profile-switch-btn--active' : ''
-                          }`}
-                          onClick={() => {
-                            onSwitchProfile(p.id);
-                            setProfileOpen(false);
-                          }}
-                        >
-                          <span
-                            className="ivi-profile-mini-dot"
-                            style={{ background: p.accent }}
-                          >
-                            {p.initial}
-                          </span>
-                          <span className="ivi-profile-switch-text">
-                            <span>{p.name}</span>
-                            <span className="ivi-profile-switch-count">{count} в истории</span>
-                          </span>
-                          {isCurrent && <CheckIcon className="ivi-profile-check" />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                      <div className="ivi-profile-switch-label">Профили</div>
+                      <div className="ivi-profile-switch-list">
+                        {profiles.map((p) => {
+                          const isCurrent = p.id === activeProfile.id;
+                          const count = isCurrent ? watchedCount : (profileCounts[p.id] ?? 0);
+                          return (
+                            <button
+                              key={p.id}
+                              type="button"
+                              role="menuitem"
+                              className={`ivi-profile-switch-btn ${
+                                isCurrent ? 'ivi-profile-switch-btn--active' : ''
+                              }`}
+                              onClick={() => {
+                                onSwitchProfile(p.id);
+                                setProfileOpen(false);
+                              }}
+                            >
+                              <span
+                                className="ivi-profile-mini-dot"
+                                style={{ background: p.accent }}
+                              >
+                                {p.initial}
+                              </span>
+                              <span className="ivi-profile-switch-text">
+                                <span>{p.name}</span>
+                                <span className="ivi-profile-switch-count">{count} в истории</span>
+                              </span>
+                              {isCurrent && <CheckIcon className="ivi-profile-check" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
 
                   <div className="ivi-dropdown-divider" />
 

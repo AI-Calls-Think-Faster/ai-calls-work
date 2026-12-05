@@ -29,13 +29,39 @@ export class ApiError extends Error {
   }
 }
 
+function translateValidationMessage(
+  field: string | undefined,
+  type: string | undefined,
+  rawMsg: string,
+): string {
+  if (field === 'email') {
+    return 'Укажите корректный email (например, viewer@example.com).';
+  }
+  if (field === 'password' || field === 'new_password') {
+    if (type === 'string_too_short') {
+      return 'Пароль должен содержать не менее 15 символов.';
+    }
+    if (type === 'string_too_long') {
+      return 'Пароль должен содержать не более 128 символов.';
+    }
+  }
+  if (field === 'code') {
+    return 'Код подтверждения должен состоять из 6 цифр.';
+  }
+  if (field === 'url') {
+    return 'Укажите корректную ссылку http:// или https://.';
+  }
+  return rawMsg;
+}
+
 function extractValidationInfo(detail: unknown): { message: string; field?: string } {
   if (Array.isArray(detail) && detail.length > 0) {
     const first = detail[0] as ValidationDetailItem;
     const loc = Array.isArray(first.loc) ? first.loc : [];
     const lastLoc = loc.length > 0 ? String(loc[loc.length - 1]) : undefined;
-    const msg = typeof first.msg === 'string' ? first.msg : 'Ошибка валидации запроса';
-    return { message: msg, field: lastLoc };
+    const rawMsg = typeof first.msg === 'string' ? first.msg : 'Ошибка валидации запроса';
+    const message = translateValidationMessage(lastLoc, first.type, rawMsg);
+    return { message, field: lastLoc };
   }
   if (typeof detail === 'string') {
     return { message: detail };
@@ -94,9 +120,36 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
       });
     }
 
+    if (response.status === 413 || response.status === 415) {
+      const fallbackMsg =
+        response.status === 413
+          ? 'Превышен допустимый размер файла.'
+          : 'Неподдерживаемый тип файла.';
+      throw new ApiError(
+        'validation',
+        typeof detail === 'string' ? detail : fallbackMsg,
+        {
+          status: response.status,
+          detail,
+          field: 'file',
+        },
+      );
+    }
+
+    const baseMessage =
+      typeof detail === 'string' ? detail : `Сервер вернул ошибку HTTP ${response.status}`;
+    const retryAfterRaw =
+      response.status === 429 ? response.headers.get('Retry-After')?.trim() : undefined;
+    const retryAfterSeconds =
+      retryAfterRaw && /^\d+$/.test(retryAfterRaw) ? Number(retryAfterRaw) : null;
+    const message =
+      retryAfterSeconds !== null
+        ? `${baseMessage} (повторите через ${retryAfterSeconds} с)`
+        : baseMessage;
+
     throw new ApiError(
       response.status === 501 ? 'not_ready' : 'server',
-      typeof detail === 'string' ? detail : `Сервер вернул ошибку HTTP ${response.status}`,
+      message,
       { status: response.status, detail },
     );
   }

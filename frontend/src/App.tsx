@@ -136,6 +136,7 @@ export default function App() {
   const watchedSignature = `${profile.activeProfile?.id ?? 'guest'}:${profile.watchedKeys.join(',')}`;
 
   useEffect(() => {
+    if (profile.historyLoading) return;
     if (prevWatchedSignatureRef.current === watchedSignature) return;
     const isInitial = prevWatchedSignatureRef.current === '';
     prevWatchedSignatureRef.current = watchedSignature;
@@ -149,17 +150,23 @@ export default function App() {
         profileId: profile.activeProfile?.id,
       });
     }
-  }, [profile.activeProfile, profile.watchedKeys, search, watchedSignature]);
+  }, [profile.activeProfile, profile.historyLoading, profile.watchedKeys, search, watchedSignature]);
 
   if (profile.authMode === 'auth_screen') {
     return (
       <AuthScreen
         profiles={profile.profiles}
         profileCounts={profile.profileCounts}
+        authNotice={profile.authNotice}
         theme={theme}
         onToggleTheme={toggleTheme}
+        onClearNotice={profile.clearAuthNotice}
         onSelectProfile={profile.loginAs}
         onLoginWithCredentials={profile.loginWithCredentials}
+        onRegisterWithCredentials={profile.registerWithCredentials}
+        onRequestResetCode={profile.requestResetCode}
+        onVerifyResetCode={profile.verifyResetCode}
+        onCompletePasswordReset={profile.completePasswordReset}
         onContinueGuest={profile.continueAsGuest}
       />
     );
