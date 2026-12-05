@@ -43,6 +43,12 @@ class SceneDescription(BaseSchemaModel):
     quotes: list[str] = Field(default_factory=list)
 
 
+class SearchReference(BaseSchemaModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    year: int | None = None
+    content_type: Literal["movie", "compilation"] | None = None
+
+
 class SearchQuery(BaseSchemaModel):
     # recommend — «что посмотреть», identify — «что это за фильм» по фрагменту.
     intent: Literal["recommend", "identify"] = "recommend"
@@ -54,6 +60,7 @@ class SearchQuery(BaseSchemaModel):
     required_semantic: list[str] = Field(default_factory=list)
     excluded_semantic: list[str] = Field(default_factory=list)
     preferences: list[str] = Field(default_factory=list)
+    references: list[SearchReference] = Field(default_factory=list)
     scene: SceneDescription | None = None
     # Один уточняющий вопрос, если без ответа искать нельзя.
     clarification: str | None = None
