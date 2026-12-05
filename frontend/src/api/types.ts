@@ -161,5 +161,6 @@ export interface SearchInput {
   linkUrl?: string | null;
   watchedKeys?: string[];
   hasProfile?: boolean;
+  profileId?: string | null;
   dialogContext?: string | null;
 }

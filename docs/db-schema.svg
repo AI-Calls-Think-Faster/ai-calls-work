@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="850" viewBox="0 0 1380 850" font-family="Arial, sans-serif"><title>PostgreSQL · каталог, история и обогащение</title><rect width="1380" height="850" fill="white"/>
+<text x="24" y="44" font-size="28" fill="#172d44">PostgreSQL · поиск Иви</text>
+<text x="24" y="78" font-size="17" fill="#33485e">Карточка = (catalog_table, catalog_id) → catalog_item(content_type, id). У фильмов и сериалов могут совпадать числовые id.</text>
+<text x="24" y="126" font-size="21" fill="#265b80">Авторизация</text>
+<rect x="24" y="149" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="38" y="174" font-size="18" font-weight="bold" fill="#172d44">users</text>
+<text x="38" y="198" font-size="15" fill="#33485e">PK id · uuid</text>
+<text x="38" y="218" font-size="15" fill="#33485e">email · unique</text>
+<text x="38" y="238" font-size="15" fill="#33485e">password_hash, token_version</text>
+<rect x="24" y="285" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="38" y="310" font-size="18" font-weight="bold" fill="#172d44">refresh_sessions</text>
+<text x="38" y="334" font-size="15" fill="#33485e">FK user_id → users</text>
+<text x="38" y="354" font-size="15" fill="#33485e">family_id, generation, token_hash</text>
+<rect x="24" y="421" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="38" y="446" font-size="18" font-weight="bold" fill="#172d44">password_reset_challenges</text>
+<text x="38" y="470" font-size="15" fill="#33485e">FK user_id → users</text>
+<text x="38" y="490" font-size="15" fill="#33485e">code_mac, expires_at, attempts_used</text>
+<rect x="24" y="557" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="38" y="582" font-size="18" font-weight="bold" fill="#172d44">password_reset_grants</text>
+<text x="38" y="606" font-size="15" fill="#33485e">FK challenge_id → password_reset_challenges</text>
+<text x="38" y="626" font-size="15" fill="#33485e">token_hash, expires_at, consumed_at</text>
+<text x="474" y="126" font-size="21" fill="#265b80">Каталог и профили</text>
+<rect x="474" y="149" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="488" y="174" font-size="18" font-weight="bold" fill="#172d44">catalog_item</text>
+<text x="488" y="198" font-size="15" fill="#33485e">PK (content_type, id integer)</text>
+<text x="488" y="218" font-size="15" fill="#33485e">origin_country text[], years integer[]</text>
+<text x="488" y="238" font-size="15" fill="#33485e">title, synopsis, genres, poster, ivi_rating</text>
+<rect x="474" y="285" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="488" y="310" font-size="18" font-weight="bold" fill="#172d44">watch_history</text>
+<text x="488" y="334" font-size="15" fill="#33485e">FK profile_id → users</text>
+<text x="488" y="354" font-size="15" fill="#33485e">FK (catalog_table, catalog_id) → catalog_item</text>
+<text x="488" y="374" font-size="15" fill="#33485e">PK (profile_id, catalog_table, catalog_id)</text>
+<rect x="474" y="421" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="488" y="446" font-size="18" font-weight="bold" fill="#172d44">catalog_import</text>
+<text x="488" y="470" font-size="15" fill="#33485e">PK id · serial</text>
+<text x="488" y="490" font-size="15" fill="#33485e">source_sha256, imported_at</text>
+<text x="488" y="510" font-size="15" fill="#33485e">movies, compilations</text>
+<rect x="474" y="557" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="488" y="582" font-size="18" font-weight="bold" fill="#172d44">content_raw</text>
+<text x="488" y="606" font-size="15" fill="#33485e">FK карточка → catalog_item</text>
+<text x="488" y="626" font-size="15" fill="#33485e">PK (карточка, source)</text>
+<text x="488" y="646" font-size="15" fill="#33485e">payload jsonb, source_url, updated_at</text>
+<text x="924" y="126" font-size="21" fill="#265b80">Обогащение</text>
+<rect x="924" y="149" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="938" y="174" font-size="18" font-weight="bold" fill="#172d44">content_persons</text>
+<text x="938" y="198" font-size="15" fill="#33485e">FK карточка → catalog_item</text>
+<text x="938" y="218" font-size="15" fill="#33485e">PK (карточка, name, role)</text>
+<rect x="924" y="285" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="938" y="310" font-size="18" font-weight="bold" fill="#172d44">content_external_ids</text>
+<text x="938" y="334" font-size="15" fill="#33485e">FK карточка → catalog_item</text>
+<text x="938" y="354" font-size="15" fill="#33485e">PK (карточка, source, external_id)</text>
+<text x="938" y="374" font-size="15" fill="#33485e">url, confidence</text>
+<rect x="924" y="421" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="938" y="446" font-size="18" font-weight="bold" fill="#172d44">content_evidence</text>
+<text x="938" y="470" font-size="15" fill="#33485e">PK id · uuid · FK карточка → catalog_item</text>
+<text x="938" y="490" font-size="15" fill="#33485e">feature, fact, quote, url</text>
+<text x="938" y="510" font-size="15" fill="#33485e">checked_at, extracted_by</text>
+<rect x="924" y="557" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="938" y="582" font-size="18" font-weight="bold" fill="#172d44">content_fragments</text>
+<text x="938" y="606" font-size="15" fill="#33485e">FK карточка → catalog_item</text>
+<text x="938" y="626" font-size="15" fill="#33485e">PK (карточка, kind, part_key)</text>
+<text x="938" y="646" font-size="15" fill="#33485e">body, source_url</text>
+<rect x="924" y="693" width="432" height="125" rx="7" stroke="#adc3d3" fill="#f3f8fb"/><text x="938" y="718" font-size="18" font-weight="bold" fill="#172d44">content_embeddings</text>
+<text x="938" y="742" font-size="15" fill="#33485e">FK фрагмент → content_fragments</text>
+<text x="938" y="762" font-size="15" fill="#33485e">FK (карточка, evidence_id) → content_evidence</text>
+<text x="938" y="782" font-size="15" fill="#33485e">PK (карточка, model_key, kind, part_key)</text>
+<text x="938" y="802" font-size="15" fill="#33485e">text_hash, embedding vector(1024) · HNSW</text>
+<rect x="24" y="693" width="432" height="125" rx="7" stroke="#adc3d3" stroke-dasharray="6 4" fill="white"/>
+<text x="38" y="718" font-size="18" fill="#33485e">search_jobs · проект на согласовании</text>
+<text x="38" y="738" font-size="15" fill="#33485e">id uuid, user_id, input_type, user_query, source_url</text>
+<text x="38" y="758" font-size="15" fill="#33485e">status, attempt_count, lease_expires_at</text>
+<text x="38" y="778" font-size="15" fill="#33485e">result_snapshot, result_schema_version, error_code</text>
+<text x="38" y="798" font-size="15" fill="#33485e">created_at, started_at, finished_at, expires_at</text>
+</svg>

@@ -5,17 +5,37 @@ services:
       # корень репо: бэкенду нужен ML-пакет из ml/
       context: ..
       dockerfile: backend/Dockerfile
+      args:
+        SEARCH_DENSE: ${SEARCH_DENSE:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - search_data:/app/var
     environment:
       POSTGRES__HOST: db
       POSTGRES__USER: ${POSTGRES__USER:-ivi}
       POSTGRES__DB: ${POSTGRES__DB:-ivi}
       POSTGRES__PASSWORD: ${POSTGRES__PASSWORD:-}
+      SEARCH_DENSE: ${SEARCH_DENSE:-true}
+      DEMO_PROFILES_ENABLED: ${DEMO_PROFILES_ENABLED:-true}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-m3}
+      MAX_QUERY_LENGTH: ${MAX_QUERY_LENGTH:-4000}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-209715200}
+      VOCAB_PATH: /app/var/vocab.json
+      HF_HOME: /app/var/huggingface
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:8080","http://127.0.0.1:8080"]}'
+      AUTH__COOKIE_SECURE: ${AUTH__COOKIE_SECURE:-true}
+      AUTH__JWT_SECRET: ${AUTH__JWT_SECRET:-}
+      AUTH__RESET_CODE_SECRET: ${AUTH__RESET_CODE_SECRET:-}
+      LLM_PARSER_MODELS: ${LLM_PARSER_MODELS:-itmai:deepseek-v4.1-flash,itmai:qwen3.8-27b,openai/gpt-oss-120b}
+      ITMAI_BASE_URL: ${ITMAI_BASE_URL:-https://ai.itmai.ru/v1}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       ITMAI_API_KEY: ${ITMAI_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/ready', timeout=3)"]
       interval: 5s
       timeout: 4s
       retries: 10
@@ -25,7 +45,9 @@ services:
     build:
       context: ../frontend
       args:
-        VITE_USE_MOCKS: ${VITE_USE_MOCKS:-true}
+        VITE_USE_MOCKS: ${VITE_USE_MOCKS:-false}
+        VITE_MAX_QUERY_LENGTH: ${MAX_QUERY_LENGTH:-4000}
+        VITE_MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-209715200}
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
     restart: unless-stopped
@@ -54,4 +76,5 @@ services:
       retries: 10
 
 volumes:
+  search_data:
   pgdata:

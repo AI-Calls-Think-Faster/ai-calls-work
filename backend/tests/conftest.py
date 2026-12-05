@@ -19,6 +19,8 @@ from src.db import connect
 from src.web.app import create_app
 from src.web.lifespans import lifespan_app
 from src.web.routers.auth import auth_router
+from src.web.routers.demo import demo_router
+from src.web.routers.history import history_router
 from src.web.routers.health import health_router
 from src.web.routers.search import search_router
 from src.web.routers.users import users_router
@@ -147,7 +149,7 @@ def client(
     settings: Settings, mailer: FakeMailer, database: Connection,
 ) -> Iterator[TestClient]:
     app = create_app(
-        settings, (search_router, health_router, auth_router, users_router), lifespan=lifespan_app,
+        settings, (search_router, health_router, auth_router, users_router, history_router, demo_router), lifespan=lifespan_app,
     )
     app.state.reset_mailer = mailer
     with TestClient(app, base_url="https://testserver") as test_client:

@@ -42,11 +42,11 @@ def test_dump_rows_are_cleaned_in_one_place(dump):
     assert (movie.content_type, movie.id, movie.years, movie.genres) == ("movie", 19761, [1961], ["Комедия", "Приключения"])
     assert (series.content_type, series.id, series.years) == ("compilation", 19761, [2016, 2017])
     assert series.genres == ["Комедии"] and series.synopsis == ""
-    assert series.origin_country is None and series.poster is None and series.ivi_rating is None
+    assert series.origin_country == [] and series.poster is None and series.ivi_rating is None
 
 
 def row(id_, genres, country="Россия", table="movie"):
-    return CatalogRow(table, id_, f"t{id_}", "", [2000 + id_], genres, ["Фильмы"], 12, country, 7.0, None)
+    return CatalogRow(table, id_, f"t{id_}", "", [2000 + id_], genres, ["Фильмы"], 12, [country], 7.0, None)
 
 
 def test_vocab_merges_synonyms_and_ignores_row_order():

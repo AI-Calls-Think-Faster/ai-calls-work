@@ -50,7 +50,7 @@ def read_dump(path: Path) -> Iterator[CatalogRow]:
                     genres=[str(g) for g in _list(genres)],
                     categories=[str(c) for c in _list(categories)],
                     age_restriction=int(age) if age is not None else None,
-                    origin_country=None if (country or "") in NOT_A_COUNTRY else country,
+                    origin_country=[str(c).strip() for c in _list(country) if str(c).strip() not in NOT_A_COUNTRY],
                     ivi_rating=float(rating) if rating is not None else None,
                     poster=poster or None,
                 )

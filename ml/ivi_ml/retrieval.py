@@ -190,7 +190,8 @@ def _ranking(scores: np.ndarray, depth: int) -> list[int]:
 
 
 class Retriever:
-    def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None):
+    def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None,
+                 *, vectors: np.ndarray | None = None):
         self.items = items
         self.index_of = {it.key: i for i, it in enumerate(items)}
         self.items_by_title: dict[str, list[CatalogItem]] = defaultdict(list)
@@ -198,8 +199,8 @@ class Retriever:
             self.items_by_title[normalize_catalog_text(item.title)].append(item)
         self.bm25 = Bm25Index([it.doc_text() for it in items])
         self.embedder = embedder
-        self.vectors: np.ndarray | None = None
-        if embedder is not None:
+        self.vectors = vectors
+        if embedder is not None and vectors is None:
             if index_dir is None:
                 raise ValueError("для плотных векторов нужен index_dir — папка кэша векторов каталога")
             self.vectors = load_or_build_vectors(items, embedder, index_dir)

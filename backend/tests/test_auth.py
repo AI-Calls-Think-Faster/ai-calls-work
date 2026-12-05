@@ -292,7 +292,9 @@ def test_cookies_cors_docs_and_safe_validation(client: TestClient):
     assert client.get("/api/v1/health").json() == {"healthy": True}
     assert client.get("/docs").status_code == 200
     paths = client.get("/openapi.json").json()["paths"]
-    assert len(paths) == 12
+    assert {path.removeprefix(AUTH) for path in paths if path.startswith(AUTH + "/")} == {
+        "/register", "/login", "/refresh", "/logout", "/forgot", "/reset-code/verify", "/reset-password",
+    }
     assert {parameter["name"] for parameter in paths[AUTH + "/login"]["post"]["parameters"]} == {
         "X-CSRF-Guard",
     }

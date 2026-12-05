@@ -22,7 +22,7 @@ class CatalogRow:
     genres: list[str]
     categories: list[str]
     age_restriction: int | None
-    origin_country: str | None
+    origin_country: list[str]
     ivi_rating: float | None
     poster: str | None
 
@@ -46,17 +46,29 @@ def replace_catalog(conn: psycopg.Connection, rows: Iterable[CatalogRow], *, sou
     rows = list(rows)
     counts = {t: sum(r.content_type == t for r in rows) for t in ("movie", "compilation")}
     with conn.transaction(), conn.cursor() as cur:
-        cur.execute("TRUNCATE catalog_item")
+        cur.execute("LOCK TABLE catalog_item IN SHARE ROW EXCLUSIVE MODE")
+        cur.execute("CREATE TEMP TABLE incoming_catalog (LIKE catalog_item INCLUDING INDEXES) ON COMMIT DROP")
         cur.executemany(
-            f"INSERT INTO catalog_item ({_COLS}) VALUES ({', '.join(['%s'] * len(COLUMNS))})",
+            f"INSERT INTO incoming_catalog ({_COLS}) VALUES ({', '.join(['%s'] * len(COLUMNS))})",
             [astuple(r) for r in rows],
         )
+        updates = ", ".join(f"{col} = EXCLUDED.{col}" for col in COLUMNS[2:])
+        cur.execute(
+            f"INSERT INTO catalog_item ({_COLS}) SELECT {_COLS} FROM incoming_catalog "
+            f"ON CONFLICT (content_type, id) DO UPDATE SET {updates}"
+        )
+        cur.execute("""
+            DELETE FROM catalog_item c WHERE NOT EXISTS (
+                SELECT 1 FROM incoming_catalog i WHERE (i.content_type, i.id) = (c.content_type, c.id)
+            )
+        """)
+        cur.execute("DROP TABLE incoming_catalog")
         cur.execute(
             "INSERT INTO catalog_import (source_name, source_sha256, movies, compilations) "
-            "VALUES (%s, %s, %s, %s)",
+            "VALUES (%s, %s, %s, %s) RETURNING source_name, source_sha256, movies, compilations, imported_at",
             (source_name, source_sha256, counts["movie"], counts["compilation"]),
         )
-    return latest_import(conn)
+        return CatalogImport(*cur.fetchone())
 
 
 def fetch_catalog(conn: psycopg.Connection) -> list[CatalogRow]:

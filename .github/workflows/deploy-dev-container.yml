@@ -128,10 +128,15 @@ jobs:
           POSTGRES__USER: ${{ vars.POSTGRES__USER || 'ivi' }}
           POSTGRES__DB: ${{ vars.POSTGRES__DB || 'ivi' }}
           POSTGRES__PASSWORD: ${{ secrets.POSTGRES__PASSWORD }}
+          CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+          DEMO_PROFILES_ENABLED: ${{ vars.DEMO_PROFILES_ENABLED || 'true' }}
+          AUTH__JWT_SECRET: ${{ secrets.AUTH__JWT_SECRET }}
+          AUTH__RESET_CODE_SECRET: ${{ secrets.AUTH__RESET_CODE_SECRET }}
+          SEARCH_DENSE: ${{ vars.SEARCH_DENSE || 'true' }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           ITMAI_API_KEY: ${{ secrets.ITMAI_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL || 'https://api.groq.com/openai/v1' }}
-          VITE_USE_MOCKS: ${{ vars.VITE_USE_MOCKS || 'true' }}
+          VITE_USE_MOCKS: ${{ vars.VITE_USE_MOCKS || 'false' }}
           FRONTEND_PORT: ${{ vars.FRONTEND_PORT || '8080' }}
           FRONTEND_DOMAIN: ${{ vars.FRONTEND_DOMAIN }}
           FRONTEND_CERT_NAME: ${{ vars.FRONTEND_CERT_NAME }}

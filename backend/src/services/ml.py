@@ -2,8 +2,10 @@
 
 ML не читает `Settings` сам: ключи, адреса и пути передаются отсюда явно.
 """
+import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from ivi_ml.catalog import load_catalog
 from ivi_ml.evidence import EvidenceChecker
@@ -14,6 +16,7 @@ from ivi_ml.search import SearchService
 from ivi_ml.vocab import load_vocab
 from src.core.config import Settings, get_settings
 from src.db import connect
+from src.db.vectors import catalog_vectors
 from src.web.repositories.catalog import fetch_catalog
 
 # Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
@@ -44,10 +47,20 @@ def build_llm(s: Settings, *, models: tuple[str, ...] | None = None, cache_dir: 
     )
 
 
+class CatalogEmpty(RuntimeError):
+    pass
+
+
+def parser_vocab(settings: Settings) -> dict[str, Any]:
+    if settings.vocab_path.is_file():
+        return json.loads(settings.vocab_path.read_text(encoding="utf-8"))
+    return load_vocab()
+
+
 @lru_cache
 def get_query_parser() -> QueryParser:
     s = get_settings()
-    return QueryParser(build_llm(s, cache_dir=s.llm_cache_dir))
+    return QueryParser(build_llm(s, cache_dir=s.llm_cache_dir), parser_vocab(s))
 
 
 def build_search_service(
@@ -57,17 +70,23 @@ def build_search_service(
     """Сервис поиска по каталогу из PostgreSQL. Вызывать один раз при старте (lifespan).
 
     `dense=True` — гибрид BM25 + векторы bge-m3 (нужен extra `ml`; первый запуск считает
-    векторы каталога ~минуты на CPU и кладёт их в `INDEX_DIR`). Без него — только BM25.
+    векторы изменённых карточек и сохраняет их в PostgreSQL). Без него — только BM25.
     `check=True` — смысловые условия проверяются LLM по карточкам кандидатов (`ivi_ml/evidence.py`);
     `check_models` — цепочка для проверки (по умолчанию `CHECK_MODELS`, DeepSeek МАИ первым);
     `None` — та же цепочка, что у парсера.
     """
     s = s or get_settings()
-    vocab = load_vocab()
-    with connect() as conn:
+    vocab = parser_vocab(s)
+    with connect(s.postgres) as conn:
+        if dense:
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (s.embedding_model,))
+            conn.execute("LOCK TABLE catalog_item IN SHARE MODE")
         items = load_catalog(fetch_catalog(conn), vocab)
-    embedder = Embedder(s.embedding_model) if dense else None
-    retriever = Retriever(items, embedder=embedder, index_dir=s.index_dir)
+        if not items:
+            raise CatalogEmpty("Каталог ещё не загружен")
+        embedder = Embedder(s.embedding_model) if dense else None
+        vectors = catalog_vectors(conn, items, embedder) if embedder is not None else None
+    retriever = Retriever(items, embedder=embedder, vectors=vectors)
     llm = build_llm(s, cache_dir=s.llm_cache_dir)
     check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm
     checker = EvidenceChecker(check_llm) if check else None
