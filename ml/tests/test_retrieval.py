@@ -106,6 +106,7 @@ def test_rrf_merges_both_lists_and_counts_one_semantic_call(tmp_path):
         query("semantic", required_semantic=["дружба медвежонка"]), method="rrf")
     assert r.hits[0].item.id == 4 and set(r.hits[0].ranks) == {"bm25", "dense"}
     assert r.trace["semantic_calls"] == 1 and r.trace["method"] == "bm25+dense"
+    assert r.trace["embedding_model"] == "fake/bow"
     assert list(tmp_path.glob("fake__bow-*.npy"))  # векторы каталога закэшированы
 
 

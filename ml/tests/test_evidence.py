@@ -97,6 +97,7 @@ def test_search_splits_confirmed_unverified_and_drops_contradicted():
     assert out.interpretation.assumptions == [CHECKED_ASSUMPTION]
     assert out.debug["evidence"]["rejected"] == 1 and out.debug["evidence"]["calls"] == 2
     assert out.trace.semantic_calls == 2
+    assert out.trace.models.checker == "fake"
 
 
 def test_nothing_confirmed_gives_honest_empty_answer():
@@ -122,6 +123,7 @@ def test_llm_down_moves_candidates_to_unverified_not_to_top():
     assert CHECK_FAILED_ASSUMPTION in out.interpretation.assumptions
     assert out.empty_reason.startswith("Проверка условий по описанию сейчас недоступна")
     assert out.debug["evidence"]["failed_batches"] == 2 and out.debug["evidence"]["unchecked"] == 3
+    assert out.trace.models.checker is None  # ни одна пачка не ответила
 
 
 def test_filters_only_query_is_not_checked():

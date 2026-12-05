@@ -317,8 +317,10 @@ class Retriever:
             sims[~pool] = -np.inf
             rankings["dense"] = _ranking(sims, RRF_DEPTH)
             trace["semantic_calls"] = 1
+            trace["embedding_model"] = self.embedder.model_name
             timings["dense_ms"] = round((time.perf_counter() - t0) * 1000)
 
+        t0 = time.perf_counter()
         fused: dict[int, float] = defaultdict(float)
         ranks: dict[int, dict[str, int]] = defaultdict(dict)
         for name, order in rankings.items():
@@ -326,6 +328,7 @@ class Retriever:
                 fused[i] += 1.0 / (RRF_K + r)
                 ranks[i][name] = r
         best = sorted(fused, key=lambda i: (-fused[i], -(self.items[i].rating or 0)))[:k]
+        timings["rank_ms"] = round((time.perf_counter() - t0) * 1000)
         trace["method"] = "+".join(rankings) or "none"
         trace["semantic_text"] = text
         timings["total_ms"] = round((time.perf_counter() - started) * 1000)
