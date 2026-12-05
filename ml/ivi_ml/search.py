@@ -18,14 +18,16 @@ from __future__ import annotations
 import asyncio
 import re
 import time
+from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from ivi_ml.catalog import CatalogItem
+from ivi_ml.catalog import CatalogItem, matches
 from ivi_ml.evidence import Check, CheckCondition, CheckReport, EvidenceChecker, decide
 from ivi_ml.contracts import (
     Clarification,
+    ClarificationOption,
     Condition,
     Evidence,
     InputContext,
@@ -33,6 +35,7 @@ from ivi_ml.contracts import (
     RankedTitle,
     Reason,
     SearchOutcome,
+    SearchFilters,
     SearchQuery,
     SearchTimings,
     SearchTrace,
@@ -40,7 +43,7 @@ from ivi_ml.contracts import (
     UnverifiedTitle,
 )
 from ivi_ml.query_parser import ParseResult
-from ivi_ml.retrieval import CatalogKey, Method, Retrieval, Retriever, tokenize
+from ivi_ml.retrieval import CatalogKey, Method, Retrieval, Retriever, search_mode, tokenize
 
 DEFAULT_K = 5
 # Сколько кандидатов отбора проверять: одна пачка — один вызов LLM. У ключа МАИ один
@@ -86,23 +89,37 @@ def _years_value(y_from: int | None, y_to: int | None) -> str | None:
     return None
 
 
-def filter_conditions(q: SearchQuery) -> list[Condition]:
-    """Жёсткие условия: каждое проверяется полем каталога. Порядок — как в карточке."""
-    f = q.filters
+def _filter_rows(f: SearchFilters) -> list[tuple[str, str, str]]:
+    """Заполненные поля фильтра: (поле, подпись, значение). Порядок — как в карточке."""
     rows: list[tuple[str, str, str | None]] = [
         ("title", "Название", f.title),
         ("content_type", "Тип", TABLE_LABELS.get(f.content_type) if f.content_type else None),
         ("genres", "Жанр", ", ".join(f.genres) or None),
+        ("excluded_genres", "Без жанра", ", ".join(f.excluded_genres) or None),
         ("categories", "Категория", ", ".join(f.categories) or None),
         ("origin_country", "Страна", ", ".join(f.origin_country) or None),
         ("years", "Годы", _years_value(f.year_from, f.year_to)),
         ("age_max", "Возраст", f"до {f.age_max}+" if f.age_max is not None else None),
         ("rating_min", "Рейтинг Иви", f"от {f.rating_min:g}" if f.rating_min is not None else None),
     ]
-    return [
+    return [(field, label, value) for field, label, value in rows if value]
+
+
+def group_text(f: SearchFilters) -> str:
+    """Группа фильтров одной строкой: «страна Франция, жанр Комедии»."""
+    return ", ".join(f"{label.lower()} {value}" for _, label, value in _filter_rows(f))
+
+
+def filter_conditions(q: SearchQuery) -> list[Condition]:
+    """Жёсткие условия: каждое проверяется полем каталога. Группы «или» — одним условием."""
+    conds = [
         Condition(id=f"f-{field}", kind="filter", field=field, label=label, value=value)
-        for field, label, value in rows if value
+        for field, label, value in _filter_rows(q.filters)
     ]
+    if q.filter_alternatives:
+        conds.append(Condition(id="f-alternatives", kind="filter", field="alternatives", label="Один из вариантов",
+                               value=" или ".join(group_text(g) for g in q.filter_alternatives)))
+    return conds
 
 
 def _scene_value(q: SearchQuery) -> str | None:
@@ -195,6 +212,7 @@ def _field_value(item: CatalogItem, field: str) -> str | None:
         "title": item.title,
         "content_type": TABLE_LABELS[item.table],
         "genres": ", ".join(item.genres),
+        "excluded_genres": ", ".join(item.genres),
         "categories": ", ".join(item.categories),
         "origin_country": item.country,
         "years": years_label(item.years),
@@ -214,11 +232,17 @@ def meta_summary(item: CatalogItem) -> str:
     return " · ".join(p for p in parts if p)
 
 
-def build_reasons(item: CatalogItem, interp: Interpretation) -> tuple[str, list[Reason]]:
-    """Короткая причина для карточки и причины по каждому условию."""
+def build_reasons(
+    item: CatalogItem, interp: Interpretation, groups: list[SearchFilters] = (),
+) -> tuple[str, list[Reason]]:
+    """Короткая причина для карточки и причины по каждому условию. `groups` — группы «или» запроса."""
     reasons: list[Reason] = []
     for c in interp.hard_filters:
-        actual = _field_value(item, c.field)
+        if c.field == "alternatives":
+            group = next((g for g in groups if matches(item, g)), None)
+            actual = group_text(group) if group is not None else None
+        else:
+            actual = _field_value(item, c.field)
         reasons.append(Reason(
             condition_id=c.id, condition_label=c.label, status="confirmed",
             text=f"{c.label} в каталоге: {actual}." if actual else f"{c.label}: {c.value}.",
@@ -256,11 +280,11 @@ def missing_text(c: Condition) -> str:
 
 
 def build_checked_reasons(
-    item: CatalogItem, interp: Interpretation, checks: dict[str, Check],
+    item: CatalogItem, interp: Interpretation, checks: dict[str, Check], groups: list[SearchFilters] = (),
 ) -> tuple[str, list[Reason], list[str]]:
     """Причины тайтла после проверки: короткая причина, причины по условиям, чего не хватило."""
     filters_only = Interpretation(hard_filters=interp.hard_filters, preferences=interp.preferences)
-    meta, reasons = build_reasons(item, filters_only)
+    meta, reasons = build_reasons(item, filters_only, groups)
     pref_reasons = reasons[len(interp.hard_filters):]
     reasons = reasons[:len(interp.hard_filters)]
 
@@ -281,6 +305,23 @@ def build_checked_reasons(
                 text=f"Описание близко к «{c.value}» по смыслу, но прямо этого не говорит.",
             ))
     return summary or meta, [*reasons, *pref_reasons], missing
+
+
+def title_clarification(found: list[CatalogItem]) -> Clarification | None:
+    """Под название подошло несколько тайтлов — вопрос с вариантами «тип, год»."""
+    seen = Counter((it.title, it.table, it.year) for it in found)
+    options = []
+    for it in found:
+        if seen[it.title, it.table, it.year] != 1:  # неразличимые тёзки — уточнение не поможет
+            continue
+        kind = TABLE_LABELS[it.table].lower()
+        year = f", {it.year}" if it.year is not None else ""
+        options.append(ClarificationOption(
+            id=it.key, label=f"{it.title} ({kind}{year})",
+            refined_query=f"Найди именно {kind} «{it.title}»" + (f" {it.year} года" if it.year is not None else "")))
+    if len(options) < 2:
+        return None
+    return Clarification(question="Под это название подходит несколько тайтлов. Какой из них?", options=options)
 
 
 # --- пустая выдача ----------------------------------------------------------------------
@@ -377,7 +418,7 @@ def build_outcome(
         for hit in retrieval.hits:
             it = hit.item
             if report is None or not report.checked(it.key):
-                summary, reasons = build_reasons(it, interp)
+                summary, reasons = build_reasons(it, interp, q.filter_alternatives)
                 if report is None:  # проверки нет вовсе (checker не подключён или нечего проверять)
                     items.append(RankedTitle(table=it.table, id=it.id, rank=len(items) + 1,
                                              reason=summary, reasons=reasons))
@@ -394,7 +435,7 @@ def build_outcome(
             if decision == "rejected":
                 rejected += 1
                 continue
-            summary, reasons, missing = build_checked_reasons(it, interp, checks)
+            summary, reasons, missing = build_checked_reasons(it, interp, checks, q.filter_alternatives)
             if decision == "confirmed":
                 items.append(RankedTitle(table=it.table, id=it.id, rank=len(items) + 1,
                                          reason=summary, reasons=reasons))
@@ -402,6 +443,8 @@ def build_outcome(
                 unverified.append(UnverifiedTitle(table=it.table, id=it.id, reasons=reasons, missing=missing))
     if k is not None:
         items, unverified = items[:k], unverified[:k]
+    if clarification is None and search_mode(q) == "title":
+        clarification = title_clarification([h.item for h in retrieval.hits])
 
     if report is not None:
         assumptions = [CHECKED_ASSUMPTION] if interp.semantic_conditions else []

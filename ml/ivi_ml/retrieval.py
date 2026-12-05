@@ -205,7 +205,19 @@ class Retriever:
             self.vectors = load_or_build_vectors(items, embedder, index_dir)
 
     def _pool(self, q: SearchQuery) -> np.ndarray:
-        return np.array([matches(it, q.filters) for it in self.items], dtype=bool)
+        pool = np.array([
+            matches(it, q.filters) and (
+                not q.filter_alternatives or any(matches(it, group) for group in q.filter_alternatives))
+            for it in self.items
+        ], dtype=bool)
+        # Прямой поиск по названию: при точном совпадении подстроки («Небо в алмазах» для «Небо») не нужны.
+        if search_mode(q) == "title":
+            exact = [self.index_of[it.key] for it in self.items_by_title.get(normalize_catalog_text(q.filters.title), ())]
+            exact = [i for i in exact if pool[i]]
+            if exact:
+                pool[:] = False
+                pool[exact] = True
+        return pool
 
     def _resolve_references(self, q: SearchQuery) -> tuple[set[str], list[str]]:
         keys: set[str] = set()
@@ -266,7 +278,8 @@ class Retriever:
         """
         started = time.perf_counter()
         timings: dict[str, int] = {}
-        pool = self._pool(q) if has_filters(q.filters) else np.ones(len(self.items), dtype=bool)
+        pool = (self._pool(q) if has_filters(q.filters) or q.filter_alternatives
+                else np.ones(len(self.items), dtype=bool))
         trace: dict[str, Any] = {
             "intent": q.intent, "route": q.route,
             "candidates_after_filter": int(pool.sum()), "semantic_calls": 0,
