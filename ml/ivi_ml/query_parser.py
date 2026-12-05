@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 TYPE_CATEGORIES = {"Фильмы", "Сериалы"}
 _QUOTED_TEXT = re.compile(r'«[^»]*»|„[^“]*“|“[^”]*”|"[^"]*"')
+# Модель иногда кладёт в исключение сам запрет: «без насилия» вместо «насилие».
+_NEGATION = re.compile(r"^(?:без|безо|никаких|нет|не\s+(?:про|о|об|со?)|не)\s+", re.IGNORECASE)
 _ONLY_TYPE = re.compile(r"\b(?P<negated>не\s+)?(?:только|именно|исключительно)\s+(?P<kind>сериалы?|фильмы?)\b")
 
 
@@ -112,7 +114,7 @@ def build_system_prompt(vocab: dict[str, Any]) -> str:
 8. persons — имена актёров и режиссёров как в запросе.
 9. filters.title — только когда ищут конкретный тайтл по названию («найди „Интерстеллар“», «включи „Ведьмака“»). Для «что-то похожее на „Небо“» поставь intent = "recommend", оставь filters.title = null и запиши «Небо» в references[].title без кавычек и слов запроса. Год и тип образца записывай в references[].year и references[].content_type, если они относятся к образцу и явно указаны, иначе null. Не дублируй образец в preferences. Если образца нет, references = [].
 10. required_semantic — проверяемые условия о сюжете, теме, месте и времени действия, героях: «про айтишников», «бои на истребителях». Коротко, по-русски, без воды.
-11. excluded_semantic — что пользователь не хочет видеть: «без ужасов», «не про войну».
+11. excluded_semantic — что пользователь не хочет видеть, без слова запрета: «без ужасов» → «ужасы», «не про войну» → «война».
 12. preferences — мягкие пожелания без жёсткой проверки: настроение, атмосфера, повод («лёгкая», «на вечер с друзьями»).
 13. scene — только для identify: что видно или слышно во фрагменте; реплики — в quotes дословно. Для recommend — null.
 14. clarification — один короткий вопрос, только если без ответа искать нельзя (запрос пуст по смыслу). Иначе null.
@@ -190,6 +192,7 @@ def normalize(data: dict[str, Any], vocab: dict[str, Any], *, raw_query: str | N
         data.setdefault("preferences", []).extend(unknown_genres)
     if unknown_exclusions:
         data.setdefault("excluded_semantic", []).extend(unknown_exclusions)
+    data["excluded_semantic"] = [_NEGATION.sub("", v).strip() or v for v in data.get("excluded_semantic") or []]
     for alternative in data.get("filter_alternatives") or []:
         genres, exclusions, dropped = _normalize_filters(alternative, vocab, notes)
         if genres or exclusions or dropped or not any(
