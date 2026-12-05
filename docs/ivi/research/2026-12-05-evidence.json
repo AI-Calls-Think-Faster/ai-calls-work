@@ -1,0 +1,7145 @@
+{
+  "date": "2026-12-05",
+  "git_commit": "f452af6bc81d7b92c746b348a9ab2b1f9bc1f330",
+  "db_sha256": "4eab636f89985f0d59bc7fc22531b8797b7080381af7374462eaaa6df5bde0ff",
+  "clip_onnx_sha256": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299",
+  "queries": [
+    {
+      "id": "F01",
+      "route": "filters",
+      "text": "Российские комедии 2015–2019 годов",
+      "filters": {
+        "content_type": "movie",
+        "origin_country": [
+          "Россия"
+        ],
+        "genres": [
+          "Комедии"
+        ],
+        "year_from": 2015,
+        "year_to": 2019
+      }
+    },
+    {
+      "id": "F02",
+      "route": "filters",
+      "text": "Японские полнометражные аниме 1980-х",
+      "filters": {
+        "content_type": "movie",
+        "origin_country": [
+          "Япония"
+        ],
+        "genres": [
+          "Аниме"
+        ],
+        "year_from": 1980,
+        "year_to": 1989
+      }
+    },
+    {
+      "id": "F03",
+      "route": "filters",
+      "text": "Французские драмы, вышедшие в 2000-х",
+      "filters": {
+        "content_type": "movie",
+        "origin_country": [
+          "Франция"
+        ],
+        "genres": [
+          "Драмы"
+        ],
+        "year_from": 2000,
+        "year_to": 2009
+      }
+    },
+    {
+      "id": "F04",
+      "route": "filters",
+      "text": "Турецкие сериалы 16+ или младше",
+      "filters": {
+        "content_type": "compilation",
+        "categories": [
+          "Сериалы"
+        ],
+        "origin_country": [
+          "Турция"
+        ],
+        "age_max": 16
+      }
+    },
+    {
+      "id": "F05",
+      "route": "filters",
+      "text": "Британская документалистика с 2010 года",
+      "filters": {
+        "genres": [
+          "Документальные"
+        ],
+        "origin_country": [
+          "Великобритания"
+        ],
+        "year_from": 2010
+      }
+    },
+    {
+      "id": "F06",
+      "route": "filters",
+      "text": "Семейные фильмы для шестилетнего ребёнка",
+      "filters": {
+        "content_type": "movie",
+        "genres": [
+          "Семейные"
+        ],
+        "age_max": 6
+      }
+    },
+    {
+      "id": "F07",
+      "route": "filters",
+      "text": "Советские комедии шестидесятых",
+      "filters": {
+        "content_type": "movie",
+        "genres": [
+          "Комедии"
+        ],
+        "origin_country": [
+          "СССР"
+        ],
+        "year_from": 1960,
+        "year_to": 1969
+      }
+    },
+    {
+      "id": "F08",
+      "route": "filters",
+      "text": "Американские боевики 1990-х с рейтингом Иви от 7,5",
+      "filters": {
+        "content_type": "movie",
+        "genres": [
+          "Боевики"
+        ],
+        "origin_country": [
+          "США"
+        ],
+        "year_from": 1990,
+        "year_to": 1999,
+        "rating_min": 7.5
+      }
+    },
+    {
+      "id": "F09",
+      "route": "filters",
+      "text": "Французские комедии, выпущенные до 1900 года",
+      "filters": {
+        "content_type": "movie",
+        "genres": [
+          "Комедии"
+        ],
+        "origin_country": [
+          "Франция"
+        ],
+        "year_to": 1899
+      },
+      "expected": "empty"
+    },
+    {
+      "id": "F10",
+      "route": "filters",
+      "text": "Южнокорейские драмы 2050 года",
+      "filters": {
+        "content_type": "movie",
+        "genres": [
+          "Драмы"
+        ],
+        "origin_country": [
+          "Корея Южная"
+        ],
+        "year_from": 2050,
+        "year_to": 2050
+      },
+      "expected": "empty"
+    },
+    {
+      "id": "F11",
+      "route": "filters",
+      "text": "Фильмы после 2015 года, одновременно фантастика и фэнтези, не старше 16+",
+      "filters": {
+        "content_type": "movie",
+        "genres": [
+          "Фантастика",
+          "Фэнтези"
+        ],
+        "year_from": 2016,
+        "age_max": 16
+      }
+    },
+    {
+      "id": "F12",
+      "route": "filters",
+      "text": "Итальянские фильмы 1970-х",
+      "filters": {
+        "content_type": "movie",
+        "origin_country": [
+          "Италия"
+        ],
+        "year_from": 1970,
+        "year_to": 1979
+      }
+    },
+    {
+      "id": "S01",
+      "route": "semantic",
+      "text": "Кино, где герой во время погони спасается на грузовом трамвае",
+      "need": "герой уходит от преследователей, запрыгнув на грузовой трамвай"
+    },
+    {
+      "id": "S02",
+      "route": "semantic",
+      "text": "Хочу комедию о том, как на сухогрузе из клеток вырываются хищники",
+      "need": "на судне перевозят тигров или львов и они сбегают из клеток"
+    },
+    {
+      "id": "S03",
+      "route": "hybrid",
+      "text": "Французское кино о дружбе бывшего заключённого и парализованного человека, за которым он ухаживает",
+      "filters": {
+        "content_type": "movie",
+        "origin_country": [
+          "Франция"
+        ]
+      },
+      "need": "бывший заключённый становится помощником парализованного человека, между ними завязывается дружба"
+    },
+    {
+      "id": "S04",
+      "route": "hybrid",
+      "text": "Японский мультфильм, где ведьма превращает девушку в старуху",
+      "filters": {
+        "content_type": "movie",
+        "origin_country": [
+          "Япония"
+        ]
+      },
+      "need": "ведьма проклинает молодую героиню, превращая её в старуху"
+    },
+    {
+      "id": "S05",
+      "route": "semantic",
+      "text": "Фильм про человека из жидкого металла, который преследует подростка",
+      "need": "антагонист из жидкого металла охотится за подростком"
+    },
+    {
+      "id": "S06",
+      "route": "hybrid",
+      "text": "Российский сериал о молодом поваре, который хочет стать шефом и приходит в элитный ресторан",
+      "filters": {
+        "content_type": "compilation",
+        "origin_country": [
+          "Россия"
+        ]
+      },
+      "need": "молодой повар устраивается в элитный ресторан и мечтает стать шеф-поваром"
+    },
+    {
+      "id": "S07",
+      "route": "hybrid",
+      "text": "Американский мини-сериал о ликвидации аварии советского реактора в 1986 году",
+      "filters": {
+        "content_type": "compilation",
+        "origin_country": [
+          "США"
+        ]
+      },
+      "need": "авария на советской атомной электростанции в 1986 году и её ликвидация"
+    },
+    {
+      "id": "S08",
+      "route": "hybrid",
+      "text": "Французский сериал о расследованиях дуэта полицейской и сотрудницы архива с аутизмом",
+      "filters": {
+        "content_type": "compilation",
+        "origin_country": [
+          "Франция"
+        ]
+      },
+      "need": "полицейская расследует дела вместе с сотрудницей архива с аутизмом"
+    },
+    {
+      "id": "S09",
+      "route": "hybrid",
+      "text": "Российский детективный сериал, где бывшая выпускница становится ученицей одиночки, расследующего серийные убийства",
+      "filters": {
+        "content_type": "compilation",
+        "origin_country": [
+          "Россия"
+        ]
+      },
+      "need": "выпускница или стажёрка становится напарницей следователя-одиночки по серийным убийствам"
+    },
+    {
+      "id": "S10",
+      "route": "hybrid",
+      "text": "Российский сериал, где свадебный певец и будущий психотерапевт знакомятся на свадьбе",
+      "filters": {
+        "content_type": "compilation",
+        "origin_country": [
+          "Россия"
+        ]
+      },
+      "need": "на свадьбе знакомятся свадебный певец и будущий психотерапевт"
+    },
+    {
+      "id": "S11",
+      "route": "semantic",
+      "text": "Фильм о гастролях чернокожего пианиста и его водителе по югу США",
+      "need": "чернокожий пианист едет с водителем на гастроли по югу США"
+    },
+    {
+      "id": "S12",
+      "route": "semantic",
+      "text": "История о британце, который организовал эвакуацию еврейских детей перед Второй мировой",
+      "need": "британец организует эвакуацию еврейских детей перед Второй мировой войной"
+    },
+    {
+      "id": "S13",
+      "route": "semantic",
+      "text": "Фильм, где собака годами ждёт хозяина на железнодорожной станции",
+      "need": "собака продолжает годами встречать умершего или пропавшего хозяина на станции"
+    },
+    {
+      "id": "S14",
+      "route": "hybrid",
+      "text": "Французское кино про учителя, который создаёт хор в школе-интернате",
+      "filters": {
+        "content_type": "movie",
+        "origin_country": [
+          "Франция"
+        ]
+      },
+      "need": "учитель или воспитатель создаёт хор в школе-интернате"
+    },
+    {
+      "id": "S15",
+      "route": "semantic",
+      "text": "Мультфильм, в котором родители девочки превращаются в свиней",
+      "need": "родители девочки превращаются в свиней"
+    },
+    {
+      "id": "S16",
+      "route": "hybrid",
+      "text": "Японское аниме про юную ведьму с чёрным котом, которая работает в доставке",
+      "filters": {
+        "content_type": "movie",
+        "origin_country": [
+          "Япония"
+        ]
+      },
+      "need": "юная ведьма с чёрным котом открывает службу доставки или работает курьером"
+    },
+    {
+      "id": "S17",
+      "route": "hybrid",
+      "text": "Ужастик, где герои оказываются заперты на изолированной научной станции",
+      "filters": {
+        "genres": [
+          "Ужасы"
+        ]
+      },
+      "need": "герои остаются на изолированной научной станции и вынуждены пережить угрозу"
+    },
+    {
+      "id": "S18",
+      "route": "semantic",
+      "text": "Судебная история о герое, которого обвиняют в преступлении, совершённом другим",
+      "need": "неправомерно обвинённый, расследование или суд по этому обвинению"
+    },
+    {
+      "id": "S19",
+      "route": "semantic",
+      "text": "Спортивная история о тренере, который собирает команду из тех, в кого никто не верит",
+      "need": "тренер собирает или берёт на себя команду-аутсайдера"
+    },
+    {
+      "id": "S20",
+      "route": "semantic",
+      "text": "Страшное кино про привидение в старом отеле",
+      "need": "присутствует призрак или явная паранормальная угроза, место действия — отель"
+    },
+    {
+      "id": "S21",
+      "route": "semantic",
+      "text": "Приключения, где говорящие животные отправляются вместе в дорогу",
+      "need": "говорящие животные совместно отправляются в путешествие"
+    },
+    {
+      "id": "S22",
+      "route": "hybrid",
+      "text": "Японская история, где путешествия во времени помогают спасти близкого",
+      "filters": {
+        "origin_country": [
+          "Япония"
+        ]
+      },
+      "need": "герой перемещается во времени, чтобы спасти или вернуть близкого человека"
+    },
+    {
+      "id": "S23",
+      "route": "semantic",
+      "text": "Драма про дружбу или любовь пожилых людей в доме престарелых",
+      "need": "дружба или роман между пожилыми персонажами в доме престарелых или пансионате"
+    },
+    {
+      "id": "S24",
+      "route": "hybrid",
+      "text": "Российская комедия об отношениях коллег в офисе",
+      "filters": {
+        "origin_country": [
+          "Россия"
+        ],
+        "genres": [
+          "Комедии"
+        ]
+      },
+      "need": "офис или рабочий коллектив служит основным местом действия, важна линия отношений коллег"
+    },
+    {
+      "id": "S25",
+      "route": "hybrid",
+      "text": "Детективная история про детей, которые расследуют тайну в маленьком городе, до 12+",
+      "filters": {
+        "age_max": 12
+      },
+      "need": "дети или подростки ведут расследование в небольшом городе"
+    },
+    {
+      "id": "S26",
+      "route": "semantic",
+      "text": "Фантастика, где женщина-учёная расшифровывает загадочный сигнал из космоса",
+      "need": "женщина-учёная участвует в расшифровке внеземного сигнала"
+    },
+    {
+      "id": "S27",
+      "route": "semantic",
+      "text": "Романтическая история о двух людях, которые влюбляются через письма",
+      "need": "переписка играет центральную роль в развитии романтических отношений"
+    },
+    {
+      "id": "S28",
+      "route": "semantic",
+      "text": "История о рок-группе, которая пытается воссоединиться после долгого перерыва",
+      "need": "участники ранее распавшейся рок-группы снова собираются вместе спустя время"
+    },
+    {
+      "id": "N01",
+      "route": "filters",
+      "text": "Покажи фильм с точным названием «Треугольный дирижабль Зуланд-572»",
+      "filters": {
+        "content_type": "movie",
+        "title": "Треугольный дирижабль Зуланд-572"
+      },
+      "expected": "empty"
+    },
+    {
+      "id": "N02",
+      "route": "filters",
+      "text": "Сериалы из СССР, впервые вышедшие в 2050-м",
+      "filters": {
+        "content_type": "compilation",
+        "origin_country": [
+          "СССР"
+        ],
+        "year_from": 2050,
+        "year_to": 2050
+      },
+      "expected": "empty"
+    },
+    {
+      "id": "N03",
+      "route": "semantic",
+      "text": "Фильм про шахматиста Зурфонта Гран-Бикса, который судит кубок по шахматам под водой",
+      "need": "имя Зурфонт Гран-Бикс и шахматный турнир под водой",
+      "expected": "no_evidence"
+    },
+    {
+      "id": "N04",
+      "route": "semantic",
+      "text": "Сериал про вымышленный город Наркеллин-282, где космонавт открывает фабрику говорящих зонтов",
+      "need": "город Наркеллин-282 и фабрика говорящих зонтов, которую открывает космонавт",
+      "expected": "no_evidence"
+    }
+  ],
+  "retrieval_metrics": {
+    "query_sha256": "79b262c574fb314d2750356e781cf33cdfa82d998747bb5f1b10cd7c49508288",
+    "queries": 44,
+    "blind_pool": 194,
+    "variants": {
+      "dump_bm25": {
+        "p_at_3": 0.19048,
+        "upper_if_all_unknown_relevant": 0.21429,
+        "hit_at_3": 0.53571,
+        "positive_semantic_queries": 28,
+        "unknown_top3": 2,
+        "p50_retrieval_ms": 1.03,
+        "p95_retrieval_ms": 2.26,
+        "filter_zero_calls": 14,
+        "filter_queries": 14,
+        "hard_violations": {},
+        "structured_negatives": {
+          "F09": 0,
+          "F10": 0,
+          "N01": 0,
+          "N02": 0
+        },
+        "unsupported_semantic_candidates": {
+          "N03": 3,
+          "N04": 3
+        },
+        "p3_per_query": {
+          "S01": 0.0,
+          "S02": 0.0,
+          "S03": 0.3333333333333333,
+          "S04": 0.3333333333333333,
+          "S05": 0.3333333333333333,
+          "S06": 0.3333333333333333,
+          "S07": 0.3333333333333333,
+          "S08": 0.3333333333333333,
+          "S09": 0.0,
+          "S10": 0.0,
+          "S11": 0.0,
+          "S12": 0.3333333333333333,
+          "S13": 0.0,
+          "S14": 0.3333333333333333,
+          "S15": 0.0,
+          "S16": 0.3333333333333333,
+          "S17": 0.0,
+          "S18": 0.3333333333333333,
+          "S19": 0.3333333333333333,
+          "S20": 0.6666666666666666,
+          "S21": 0.3333333333333333,
+          "S22": 0.0,
+          "S23": 0.0,
+          "S24": 0.3333333333333333,
+          "S25": 0.0,
+          "S26": 0.0,
+          "S27": 0.3333333333333333,
+          "S28": 0.0
+        }
+      },
+      "dump_dense": {
+        "p_at_3": 0.2381,
+        "upper_if_all_unknown_relevant": 0.33333,
+        "hit_at_3": 0.57143,
+        "positive_semantic_queries": 28,
+        "unknown_top3": 8,
+        "p50_retrieval_ms": 148.21,
+        "p95_retrieval_ms": 213.39,
+        "filter_zero_calls": 14,
+        "filter_queries": 14,
+        "hard_violations": {},
+        "structured_negatives": {
+          "F09": 0,
+          "F10": 0,
+          "N01": 0,
+          "N02": 0
+        },
+        "unsupported_semantic_candidates": {
+          "N03": 3,
+          "N04": 3
+        },
+        "p3_per_query": {
+          "S01": 0.0,
+          "S02": 0.3333333333333333,
+          "S03": 0.3333333333333333,
+          "S04": 0.3333333333333333,
+          "S05": 0.0,
+          "S06": 0.3333333333333333,
+          "S07": 0.3333333333333333,
+          "S08": 0.3333333333333333,
+          "S09": 0.0,
+          "S10": 0.0,
+          "S11": 0.3333333333333333,
+          "S12": 0.3333333333333333,
+          "S13": 0.3333333333333333,
+          "S14": 0.3333333333333333,
+          "S15": 0.0,
+          "S16": 0.3333333333333333,
+          "S17": 0.0,
+          "S18": 0.3333333333333333,
+          "S19": 0.6666666666666666,
+          "S20": 0.6666666666666666,
+          "S21": 1.0,
+          "S22": 0.0,
+          "S23": 0.0,
+          "S24": 0.0,
+          "S25": 0.0,
+          "S26": 0.0,
+          "S27": 0.3333333333333333,
+          "S28": 0.0
+        }
+      },
+      "dump_rrf": {
+        "p_at_3": 0.27381,
+        "upper_if_all_unknown_relevant": 0.30952,
+        "hit_at_3": 0.60714,
+        "positive_semantic_queries": 28,
+        "unknown_top3": 3,
+        "p50_retrieval_ms": 106.48,
+        "p95_retrieval_ms": 153.68,
+        "filter_zero_calls": 14,
+        "filter_queries": 14,
+        "hard_violations": {},
+        "structured_negatives": {
+          "F09": 0,
+          "F10": 0,
+          "N01": 0,
+          "N02": 0
+        },
+        "unsupported_semantic_candidates": {
+          "N03": 3,
+          "N04": 3
+        },
+        "p3_per_query": {
+          "S01": 0.0,
+          "S02": 0.3333333333333333,
+          "S03": 0.3333333333333333,
+          "S04": 0.3333333333333333,
+          "S05": 0.3333333333333333,
+          "S06": 0.3333333333333333,
+          "S07": 0.3333333333333333,
+          "S08": 0.3333333333333333,
+          "S09": 0.0,
+          "S10": 0.0,
+          "S11": 0.3333333333333333,
+          "S12": 0.3333333333333333,
+          "S13": 0.0,
+          "S14": 0.3333333333333333,
+          "S15": 0.0,
+          "S16": 0.3333333333333333,
+          "S17": 0.0,
+          "S18": 0.6666666666666666,
+          "S19": 1.0,
+          "S20": 0.6666666666666666,
+          "S21": 0.6666666666666666,
+          "S22": 0.0,
+          "S23": 0.0,
+          "S24": 0.3333333333333333,
+          "S25": 0.0,
+          "S26": 0.0,
+          "S27": 0.6666666666666666,
+          "S28": 0.0
+        }
+      },
+      "ivi_bm25": {
+        "p_at_3": 0.22619,
+        "upper_if_all_unknown_relevant": 0.25,
+        "hit_at_3": 0.64286,
+        "positive_semantic_queries": 28,
+        "unknown_top3": 2,
+        "p50_retrieval_ms": 0.89,
+        "p95_retrieval_ms": 1.88,
+        "filter_zero_calls": 14,
+        "filter_queries": 14,
+        "hard_violations": {},
+        "structured_negatives": {
+          "F09": 0,
+          "F10": 0,
+          "N01": 0,
+          "N02": 0
+        },
+        "unsupported_semantic_candidates": {
+          "N03": 3,
+          "N04": 3
+        },
+        "p3_per_query": {
+          "S01": 0.0,
+          "S02": 0.3333333333333333,
+          "S03": 0.3333333333333333,
+          "S04": 0.3333333333333333,
+          "S05": 0.3333333333333333,
+          "S06": 0.3333333333333333,
+          "S07": 0.3333333333333333,
+          "S08": 0.3333333333333333,
+          "S09": 0.0,
+          "S10": 0.3333333333333333,
+          "S11": 0.3333333333333333,
+          "S12": 0.0,
+          "S13": 0.3333333333333333,
+          "S14": 0.3333333333333333,
+          "S15": 0.0,
+          "S16": 0.3333333333333333,
+          "S17": 0.0,
+          "S18": 0.3333333333333333,
+          "S19": 0.3333333333333333,
+          "S20": 0.6666666666666666,
+          "S21": 0.3333333333333333,
+          "S22": 0.0,
+          "S23": 0.0,
+          "S24": 0.3333333333333333,
+          "S25": 0.0,
+          "S26": 0.0,
+          "S27": 0.3333333333333333,
+          "S28": 0.0
+        }
+      },
+      "wiki_bm25": {
+        "p_at_3": 0.17857,
+        "upper_if_all_unknown_relevant": 0.20238,
+        "hit_at_3": 0.5,
+        "positive_semantic_queries": 28,
+        "unknown_top3": 2,
+        "p50_retrieval_ms": 0.93,
+        "p95_retrieval_ms": 2.09,
+        "filter_zero_calls": 14,
+        "filter_queries": 14,
+        "hard_violations": {},
+        "structured_negatives": {
+          "F09": 0,
+          "F10": 0,
+          "N01": 0,
+          "N02": 0
+        },
+        "unsupported_semantic_candidates": {
+          "N03": 3,
+          "N04": 3
+        },
+        "p3_per_query": {
+          "S01": 0.0,
+          "S02": 0.3333333333333333,
+          "S03": 0.0,
+          "S04": 0.3333333333333333,
+          "S05": 0.0,
+          "S06": 0.3333333333333333,
+          "S07": 0.3333333333333333,
+          "S08": 0.3333333333333333,
+          "S09": 0.0,
+          "S10": 0.3333333333333333,
+          "S11": 0.0,
+          "S12": 0.0,
+          "S13": 0.0,
+          "S14": 0.3333333333333333,
+          "S15": 0.0,
+          "S16": 0.3333333333333333,
+          "S17": 0.0,
+          "S18": 0.3333333333333333,
+          "S19": 0.3333333333333333,
+          "S20": 0.6666666666666666,
+          "S21": 0.3333333333333333,
+          "S22": 0.0,
+          "S23": 0.0,
+          "S24": 0.3333333333333333,
+          "S25": 0.0,
+          "S26": 0.0,
+          "S27": 0.3333333333333333,
+          "S28": 0.0
+        }
+      }
+    },
+    "comparisons": {
+      "dump_dense": {
+        "p3_delta": 0.04762,
+        "bootstrap_95": [
+          -0.02381,
+          0.11905
+        ],
+        "wins": [
+          "S02",
+          "S11",
+          "S13",
+          "S19",
+          "S21"
+        ],
+        "losses": [
+          "S05",
+          "S24"
+        ],
+        "new_relevant_keys": {
+          "S02": [
+            "movie:19761"
+          ],
+          "S11": [
+            "movie:439400"
+          ],
+          "S13": [
+            "movie:100108"
+          ],
+          "S19": [
+            "compilation:17830",
+            "movie:590018"
+          ],
+          "S21": [
+            "movie:438277",
+            "movie:634080"
+          ]
+        }
+      },
+      "dump_rrf": {
+        "p3_delta": 0.08333,
+        "bootstrap_95": [
+          0.02381,
+          0.15476
+        ],
+        "wins": [
+          "S02",
+          "S11",
+          "S18",
+          "S19",
+          "S21",
+          "S27"
+        ],
+        "losses": [],
+        "new_relevant_keys": {
+          "S02": [
+            "movie:19761"
+          ],
+          "S11": [
+            "movie:439400"
+          ],
+          "S18": [
+            "movie:297961",
+            "compilation:17473"
+          ],
+          "S19": [
+            "movie:590018",
+            "compilation:17830"
+          ],
+          "S21": [
+            "compilation:9446"
+          ],
+          "S27": [
+            "movie:419366"
+          ]
+        }
+      },
+      "ivi_bm25": {
+        "p3_delta": 0.03571,
+        "bootstrap_95": [
+          -0.0119,
+          0.08333
+        ],
+        "wins": [
+          "S02",
+          "S10",
+          "S11",
+          "S13"
+        ],
+        "losses": [
+          "S12"
+        ],
+        "new_relevant_keys": {
+          "S02": [
+            "movie:19761"
+          ],
+          "S10": [
+            "compilation:19338"
+          ],
+          "S11": [
+            "movie:439400"
+          ],
+          "S13": [
+            "movie:100108"
+          ]
+        }
+      },
+      "wiki_bm25": {
+        "p3_delta": -0.0119,
+        "bootstrap_95": [
+          -0.05952,
+          0.03571
+        ],
+        "wins": [
+          "S02",
+          "S10"
+        ],
+        "losses": [
+          "S03",
+          "S05",
+          "S12"
+        ],
+        "new_relevant_keys": {
+          "S02": [
+            "movie:19761"
+          ],
+          "S10": [
+            "compilation:19338"
+          ]
+        }
+      }
+    }
+  },
+  "retrieval_rankings": {
+    "dump_bm25": {
+      "F01": {
+        "items": [
+          "movie:257854",
+          "movie:127040",
+          "movie:451158"
+        ],
+        "ms": 1.301,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F02": {
+        "items": [
+          "movie:100074",
+          "movie:100075",
+          "movie:100071"
+        ],
+        "ms": 0.996,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F03": {
+        "items": [
+          "movie:100107",
+          "movie:132447",
+          "movie:109820"
+        ],
+        "ms": 0.947,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F04": {
+        "items": [
+          "compilation:15658",
+          "compilation:16648",
+          "compilation:16294"
+        ],
+        "ms": 1.238,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F05": {
+        "items": [
+          "movie:601816",
+          "compilation:20901"
+        ],
+        "ms": 1.556,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F06": {
+        "items": [
+          "movie:100075",
+          "movie:105914",
+          "movie:100071"
+        ],
+        "ms": 0.96,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F07": {
+        "items": [
+          "movie:209102",
+          "movie:166951",
+          "movie:19761"
+        ],
+        "ms": 0.933,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F08": {
+        "items": [
+          "movie:60552",
+          "movie:621993",
+          "movie:114921"
+        ],
+        "ms": 1.184,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F09": {
+        "items": [],
+        "ms": 1.312,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F10": {
+        "items": [],
+        "ms": 0.974,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F11": {
+        "items": [
+          "movie:193400"
+        ],
+        "ms": 0.879,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F12": {
+        "items": [],
+        "ms": 0.522,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S01": {
+        "items": [
+          "compilation:20983",
+          "compilation:19384",
+          "movie:181632"
+        ],
+        "ms": 0.484,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S02": {
+        "items": [
+          "compilation:13016",
+          "compilation:14382",
+          "movie:462887"
+        ],
+        "ms": 0.294,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S03": {
+        "items": [
+          "movie:109726",
+          "movie:44892",
+          "movie:74865"
+        ],
+        "ms": 1.402,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S04": {
+        "items": [
+          "movie:100072",
+          "movie:100076",
+          "movie:109862"
+        ],
+        "ms": 1.018,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S05": {
+        "items": [
+          "movie:60552",
+          "movie:494831",
+          "compilation:9959"
+        ],
+        "ms": 0.359,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S06": {
+        "items": [
+          "compilation:9108",
+          "compilation:10815",
+          "compilation:20469"
+        ],
+        "ms": 1.712,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S07": {
+        "items": [
+          "compilation:13680",
+          "compilation:17328",
+          "compilation:13816"
+        ],
+        "ms": 1.7,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S08": {
+        "items": [
+          "compilation:20550",
+          "compilation:8032",
+          "compilation:16330"
+        ],
+        "ms": 1.839,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S09": {
+        "items": [
+          "compilation:18734",
+          "compilation:16603",
+          "compilation:16191"
+        ],
+        "ms": 1.903,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S10": {
+        "items": [
+          "compilation:18458",
+          "compilation:14441",
+          "compilation:12067"
+        ],
+        "ms": 1.088,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S11": {
+        "items": [
+          "movie:100125",
+          "movie:613249",
+          "movie:531061"
+        ],
+        "ms": 0.597,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S12": {
+        "items": [
+          "movie:528488",
+          "compilation:9356",
+          "compilation:7670"
+        ],
+        "ms": 1.465,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S13": {
+        "items": [
+          "movie:482279",
+          "movie:517199",
+          "movie:59549"
+        ],
+        "ms": 1.091,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S14": {
+        "items": [
+          "movie:100107",
+          "movie:423601",
+          "movie:472989"
+        ],
+        "ms": 0.837,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S15": {
+        "items": [
+          "movie:60798",
+          "movie:506529",
+          "compilation:16437"
+        ],
+        "ms": 0.505,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S16": {
+        "items": [
+          "movie:100071",
+          "movie:492665",
+          "movie:100076"
+        ],
+        "ms": 1.46,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S17": {
+        "items": [
+          "movie:517199",
+          "movie:652411",
+          "movie:193390"
+        ],
+        "ms": 2.198,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S18": {
+        "items": [
+          "compilation:14273",
+          "movie:585090",
+          "compilation:19804"
+        ],
+        "ms": 1.0,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S19": {
+        "items": [
+          "movie:171073",
+          "compilation:18076",
+          "movie:592052"
+        ],
+        "ms": 0.571,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S20": {
+        "items": [
+          "compilation:13698",
+          "compilation:15670",
+          "compilation:18245"
+        ],
+        "ms": 0.642,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S21": {
+        "items": [
+          "movie:532693",
+          "compilation:18473",
+          "compilation:15135"
+        ],
+        "ms": 0.682,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S22": {
+        "items": [
+          "compilation:20104",
+          "compilation:19597",
+          "compilation:19917"
+        ],
+        "ms": 1.532,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S23": {
+        "items": [
+          "movie:574006",
+          "movie:172245",
+          "movie:209687"
+        ],
+        "ms": 0.943,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S24": {
+        "items": [
+          "compilation:20130",
+          "compilation:15484",
+          "movie:77670"
+        ],
+        "ms": 3.293,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S25": {
+        "items": [
+          "compilation:15701",
+          "movie:523260",
+          "compilation:17515"
+        ],
+        "ms": 2.287,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S26": {
+        "items": [
+          "movie:271833",
+          "compilation:11955",
+          "movie:526132"
+        ],
+        "ms": 0.537,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S27": {
+        "items": [
+          "movie:106069",
+          "compilation:17883",
+          "compilation:18382"
+        ],
+        "ms": 0.581,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S28": {
+        "items": [
+          "movie:105779",
+          "compilation:19750",
+          "movie:51629"
+        ],
+        "ms": 1.05,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N01": {
+        "items": [],
+        "ms": 2.364,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N02": {
+        "items": [],
+        "ms": 0.701,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N03": {
+        "items": [
+          "compilation:14904",
+          "movie:393520",
+          "movie:653089"
+        ],
+        "ms": 0.559,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N04": {
+        "items": [
+          "compilation:13718",
+          "movie:498267",
+          "compilation:13715"
+        ],
+        "ms": 1.495,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      }
+    },
+    "dump_dense": {
+      "F01": {
+        "items": [
+          "movie:257854",
+          "movie:127040",
+          "movie:451158"
+        ],
+        "ms": 1.65,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F02": {
+        "items": [
+          "movie:100074",
+          "movie:100075",
+          "movie:100071"
+        ],
+        "ms": 1.474,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F03": {
+        "items": [
+          "movie:100107",
+          "movie:132447",
+          "movie:109820"
+        ],
+        "ms": 1.14,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F04": {
+        "items": [
+          "compilation:15658",
+          "compilation:16648",
+          "compilation:16294"
+        ],
+        "ms": 1.52,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F05": {
+        "items": [
+          "movie:601816",
+          "compilation:20901"
+        ],
+        "ms": 2.486,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F06": {
+        "items": [
+          "movie:100075",
+          "movie:105914",
+          "movie:100071"
+        ],
+        "ms": 1.588,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F07": {
+        "items": [
+          "movie:209102",
+          "movie:166951",
+          "movie:19761"
+        ],
+        "ms": 1.455,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F08": {
+        "items": [
+          "movie:60552",
+          "movie:621993",
+          "movie:114921"
+        ],
+        "ms": 1.473,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F09": {
+        "items": [],
+        "ms": 1.018,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F10": {
+        "items": [],
+        "ms": 1.239,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F11": {
+        "items": [
+          "movie:193400"
+        ],
+        "ms": 1.229,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F12": {
+        "items": [],
+        "ms": 0.648,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S01": {
+        "items": [
+          "movie:556323",
+          "movie:172433",
+          "compilation:10977"
+        ],
+        "ms": 1296.688,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S02": {
+        "items": [
+          "movie:19761",
+          "movie:155917",
+          "movie:414357"
+        ],
+        "ms": 210.284,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S03": {
+        "items": [
+          "movie:109726",
+          "movie:511525",
+          "movie:412499"
+        ],
+        "ms": 193.855,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S04": {
+        "items": [
+          "movie:100072",
+          "movie:100071",
+          "movie:100076"
+        ],
+        "ms": 155.046,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S05": {
+        "items": [
+          "compilation:19924",
+          "compilation:18656",
+          "compilation:19069"
+        ],
+        "ms": 167.152,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S06": {
+        "items": [
+          "compilation:9108",
+          "compilation:10815",
+          "compilation:19882"
+        ],
+        "ms": 182.523,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S07": {
+        "items": [
+          "compilation:13680",
+          "compilation:13798",
+          "compilation:17990"
+        ],
+        "ms": 174.045,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S08": {
+        "items": [
+          "compilation:20550",
+          "compilation:19439",
+          "compilation:19464"
+        ],
+        "ms": 168.731,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S09": {
+        "items": [
+          "compilation:17197",
+          "compilation:22735",
+          "compilation:22184"
+        ],
+        "ms": 215.067,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S10": {
+        "items": [
+          "compilation:12067",
+          "compilation:21763",
+          "compilation:10768"
+        ],
+        "ms": 145.523,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S11": {
+        "items": [
+          "movie:439400",
+          "movie:622607",
+          "movie:100125"
+        ],
+        "ms": 149.512,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S12": {
+        "items": [
+          "movie:528488",
+          "movie:622539",
+          "compilation:13825"
+        ],
+        "ms": 142.737,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S13": {
+        "items": [
+          "movie:100108",
+          "movie:482279",
+          "compilation:16966"
+        ],
+        "ms": 136.455,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S14": {
+        "items": [
+          "movie:100107",
+          "movie:573733",
+          "movie:569014"
+        ],
+        "ms": 135.9,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S15": {
+        "items": [
+          "movie:506006",
+          "movie:573817",
+          "compilation:10824"
+        ],
+        "ms": 121.12,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S16": {
+        "items": [
+          "movie:100071",
+          "movie:100072",
+          "movie:492665"
+        ],
+        "ms": 154.963,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S17": {
+        "items": [
+          "movie:613573",
+          "movie:652411",
+          "compilation:17712"
+        ],
+        "ms": 153.856,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S18": {
+        "items": [
+          "compilation:18646",
+          "movie:540613",
+          "compilation:16440"
+        ],
+        "ms": 139.917,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S19": {
+        "items": [
+          "movie:235587",
+          "compilation:17830",
+          "movie:590018"
+        ],
+        "ms": 141.057,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S20": {
+        "items": [
+          "movie:174722",
+          "compilation:13698",
+          "compilation:18245"
+        ],
+        "ms": 171.808,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S21": {
+        "items": [
+          "movie:532693",
+          "movie:438277",
+          "movie:634080"
+        ],
+        "ms": 161.943,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S22": {
+        "items": [
+          "compilation:17677",
+          "compilation:21566",
+          "compilation:19917"
+        ],
+        "ms": 143.188,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S23": {
+        "items": [
+          "compilation:8448",
+          "movie:574006",
+          "movie:538198"
+        ],
+        "ms": 145.609,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S24": {
+        "items": [
+          "movie:492457",
+          "movie:77670",
+          "compilation:19516"
+        ],
+        "ms": 133.232,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S25": {
+        "items": [
+          "movie:584063",
+          "compilation:18259",
+          "compilation:11577"
+        ],
+        "ms": 141.046,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S26": {
+        "items": [
+          "movie:647272",
+          "movie:666141",
+          "movie:190665"
+        ],
+        "ms": 146.906,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S27": {
+        "items": [
+          "movie:419366",
+          "compilation:22790",
+          "compilation:19592"
+        ],
+        "ms": 113.307,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S28": {
+        "items": [
+          "compilation:18878",
+          "compilation:7544",
+          "movie:126233"
+        ],
+        "ms": 138.384,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N01": {
+        "items": [],
+        "ms": 3.235,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N02": {
+        "items": [],
+        "ms": 0.955,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N03": {
+        "items": [
+          "movie:170240",
+          "movie:105965",
+          "movie:114854"
+        ],
+        "ms": 126.898,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N04": {
+        "items": [
+          "compilation:19356",
+          "movie:598737",
+          "movie:690989"
+        ],
+        "ms": 160.887,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      }
+    },
+    "dump_rrf": {
+      "F01": {
+        "items": [
+          "movie:257854",
+          "movie:127040",
+          "movie:451158"
+        ],
+        "ms": 2.224,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F02": {
+        "items": [
+          "movie:100074",
+          "movie:100075",
+          "movie:100071"
+        ],
+        "ms": 2.054,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F03": {
+        "items": [
+          "movie:100107",
+          "movie:132447",
+          "movie:109820"
+        ],
+        "ms": 1.856,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F04": {
+        "items": [
+          "compilation:15658",
+          "compilation:16648",
+          "compilation:16294"
+        ],
+        "ms": 2.348,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F05": {
+        "items": [
+          "movie:601816",
+          "compilation:20901"
+        ],
+        "ms": 2.898,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F06": {
+        "items": [
+          "movie:100075",
+          "movie:105914",
+          "movie:100071"
+        ],
+        "ms": 1.815,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F07": {
+        "items": [
+          "movie:209102",
+          "movie:166951",
+          "movie:19761"
+        ],
+        "ms": 1.726,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F08": {
+        "items": [
+          "movie:60552",
+          "movie:621993",
+          "movie:114921"
+        ],
+        "ms": 1.669,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F09": {
+        "items": [],
+        "ms": 1.457,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F10": {
+        "items": [],
+        "ms": 1.458,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F11": {
+        "items": [
+          "movie:193400"
+        ],
+        "ms": 1.653,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "F12": {
+        "items": [],
+        "ms": 1.023,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S01": {
+        "items": [
+          "compilation:19384",
+          "compilation:19917",
+          "movie:103343"
+        ],
+        "ms": 141.328,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S02": {
+        "items": [
+          "movie:19761",
+          "movie:155917",
+          "movie:462887"
+        ],
+        "ms": 160.561,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S03": {
+        "items": [
+          "movie:109726",
+          "movie:574006",
+          "movie:533927"
+        ],
+        "ms": 160.28,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S04": {
+        "items": [
+          "movie:100072",
+          "movie:100076",
+          "movie:109862"
+        ],
+        "ms": 111.242,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S05": {
+        "items": [
+          "compilation:20795",
+          "movie:60552",
+          "compilation:17515"
+        ],
+        "ms": 111.581,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S06": {
+        "items": [
+          "compilation:9108",
+          "compilation:10815",
+          "compilation:19882"
+        ],
+        "ms": 120.985,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S07": {
+        "items": [
+          "compilation:13680",
+          "compilation:13816",
+          "compilation:17445"
+        ],
+        "ms": 119.466,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S08": {
+        "items": [
+          "compilation:20550",
+          "compilation:19464",
+          "compilation:8032"
+        ],
+        "ms": 115.406,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S09": {
+        "items": [
+          "compilation:16603",
+          "compilation:22735",
+          "compilation:18734"
+        ],
+        "ms": 134.388,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S10": {
+        "items": [
+          "compilation:12067",
+          "compilation:18458",
+          "compilation:14441"
+        ],
+        "ms": 102.96,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S11": {
+        "items": [
+          "movie:100125",
+          "movie:96305",
+          "movie:439400"
+        ],
+        "ms": 114.431,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S12": {
+        "items": [
+          "movie:528488",
+          "movie:622539",
+          "movie:415690"
+        ],
+        "ms": 135.251,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S13": {
+        "items": [
+          "movie:482279",
+          "movie:608842",
+          "movie:631088"
+        ],
+        "ms": 141.421,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S14": {
+        "items": [
+          "movie:100107",
+          "movie:423601",
+          "movie:472989"
+        ],
+        "ms": 97.397,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S15": {
+        "items": [
+          "movie:60798",
+          "movie:595354",
+          "compilation:17226"
+        ],
+        "ms": 86.89,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S16": {
+        "items": [
+          "movie:100071",
+          "movie:492665",
+          "movie:100072"
+        ],
+        "ms": 105.858,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S17": {
+        "items": [
+          "movie:652411",
+          "movie:517199",
+          "movie:110323"
+        ],
+        "ms": 119.287,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S18": {
+        "items": [
+          "movie:297961",
+          "compilation:17473",
+          "compilation:19412"
+        ],
+        "ms": 105.661,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S19": {
+        "items": [
+          "movie:171073",
+          "movie:590018",
+          "compilation:17830"
+        ],
+        "ms": 103.34,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S20": {
+        "items": [
+          "compilation:13698",
+          "compilation:18245",
+          "compilation:15670"
+        ],
+        "ms": 103.111,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S21": {
+        "items": [
+          "movie:532693",
+          "compilation:9446",
+          "compilation:13717"
+        ],
+        "ms": 81.678,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S22": {
+        "items": [
+          "compilation:19917",
+          "compilation:17677",
+          "compilation:20104"
+        ],
+        "ms": 103.296,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S23": {
+        "items": [
+          "movie:574006",
+          "movie:172245",
+          "movie:595833"
+        ],
+        "ms": 107.112,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S24": {
+        "items": [
+          "movie:77670",
+          "movie:492457",
+          "compilation:15484"
+        ],
+        "ms": 94.902,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S25": {
+        "items": [
+          "compilation:17515",
+          "compilation:22688",
+          "movie:446287"
+        ],
+        "ms": 91.746,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S26": {
+        "items": [
+          "movie:647272",
+          "movie:666141",
+          "movie:526132"
+        ],
+        "ms": 102.956,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S27": {
+        "items": [
+          "movie:419366",
+          "movie:106069",
+          "compilation:16415"
+        ],
+        "ms": 94.64,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "S28": {
+        "items": [
+          "movie:51629",
+          "movie:495658",
+          "movie:537391"
+        ],
+        "ms": 95.904,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N01": {
+        "items": [],
+        "ms": 2.406,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N02": {
+        "items": [],
+        "ms": 0.815,
+        "semantic_calls": 0,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N03": {
+        "items": [
+          "movie:592080",
+          "movie:105965",
+          "movie:551143"
+        ],
+        "ms": 95.859,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      },
+      "N04": {
+        "items": [
+          "compilation:11957",
+          "compilation:22862",
+          "movie:192054"
+        ],
+        "ms": 114.642,
+        "semantic_calls": 1,
+        "dense": "on",
+        "hard_violations": []
+      }
+    },
+    "ivi_bm25": {
+      "F01": {
+        "items": [
+          "movie:257854",
+          "movie:127040",
+          "movie:451158"
+        ],
+        "ms": 1.223,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F02": {
+        "items": [
+          "movie:100074",
+          "movie:100075",
+          "movie:100071"
+        ],
+        "ms": 0.933,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F03": {
+        "items": [
+          "movie:100107",
+          "movie:132447",
+          "movie:109820"
+        ],
+        "ms": 0.861,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F04": {
+        "items": [
+          "compilation:15658",
+          "compilation:16648",
+          "compilation:16294"
+        ],
+        "ms": 1.134,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F05": {
+        "items": [
+          "movie:601816",
+          "compilation:20901"
+        ],
+        "ms": 1.417,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F06": {
+        "items": [
+          "movie:100075",
+          "movie:105914",
+          "movie:100071"
+        ],
+        "ms": 0.886,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F07": {
+        "items": [
+          "movie:209102",
+          "movie:166951",
+          "movie:19761"
+        ],
+        "ms": 0.85,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F08": {
+        "items": [
+          "movie:60552",
+          "movie:621993",
+          "movie:114921"
+        ],
+        "ms": 0.87,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F09": {
+        "items": [],
+        "ms": 0.829,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F10": {
+        "items": [],
+        "ms": 0.836,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F11": {
+        "items": [
+          "movie:193400"
+        ],
+        "ms": 0.801,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F12": {
+        "items": [],
+        "ms": 0.471,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S01": {
+        "items": [
+          "compilation:20983",
+          "compilation:19384",
+          "movie:181632"
+        ],
+        "ms": 0.451,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S02": {
+        "items": [
+          "movie:19761",
+          "compilation:13016",
+          "compilation:14382"
+        ],
+        "ms": 0.269,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S03": {
+        "items": [
+          "movie:109726",
+          "movie:44892",
+          "movie:74865"
+        ],
+        "ms": 1.331,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S04": {
+        "items": [
+          "movie:100072",
+          "movie:100076",
+          "movie:109862"
+        ],
+        "ms": 0.954,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S05": {
+        "items": [
+          "movie:60552",
+          "movie:494831",
+          "compilation:9959"
+        ],
+        "ms": 0.329,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S06": {
+        "items": [
+          "compilation:10815",
+          "compilation:20469",
+          "compilation:9108"
+        ],
+        "ms": 1.517,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S07": {
+        "items": [
+          "compilation:13680",
+          "compilation:17328",
+          "compilation:13816"
+        ],
+        "ms": 1.19,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S08": {
+        "items": [
+          "compilation:20550",
+          "compilation:8032",
+          "compilation:16330"
+        ],
+        "ms": 1.274,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S09": {
+        "items": [
+          "compilation:18734",
+          "compilation:16603",
+          "compilation:16191"
+        ],
+        "ms": 1.468,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S10": {
+        "items": [
+          "compilation:18458",
+          "compilation:19338",
+          "compilation:14441"
+        ],
+        "ms": 0.986,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S11": {
+        "items": [
+          "movie:613249",
+          "movie:100125",
+          "movie:439400"
+        ],
+        "ms": 0.324,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S12": {
+        "items": [
+          "compilation:9356",
+          "compilation:10699",
+          "compilation:11810"
+        ],
+        "ms": 1.018,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S13": {
+        "items": [
+          "movie:100108",
+          "movie:482279",
+          "movie:517199"
+        ],
+        "ms": 0.84,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S14": {
+        "items": [
+          "movie:100107",
+          "movie:423601",
+          "movie:472989"
+        ],
+        "ms": 0.771,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S15": {
+        "items": [
+          "movie:60798",
+          "movie:506529",
+          "compilation:16437"
+        ],
+        "ms": 0.465,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S16": {
+        "items": [
+          "movie:100071",
+          "movie:492665",
+          "movie:100072"
+        ],
+        "ms": 1.086,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S17": {
+        "items": [
+          "movie:517199",
+          "movie:652411",
+          "movie:193390"
+        ],
+        "ms": 1.971,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S18": {
+        "items": [
+          "compilation:14273",
+          "movie:585090",
+          "compilation:19804"
+        ],
+        "ms": 0.623,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S19": {
+        "items": [
+          "movie:171073",
+          "compilation:18076",
+          "movie:592052"
+        ],
+        "ms": 0.495,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S20": {
+        "items": [
+          "compilation:13698",
+          "compilation:15670",
+          "compilation:18245"
+        ],
+        "ms": 0.562,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S21": {
+        "items": [
+          "movie:532693",
+          "compilation:18473",
+          "compilation:15135"
+        ],
+        "ms": 0.638,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S22": {
+        "items": [
+          "compilation:20104",
+          "compilation:19597",
+          "compilation:19917"
+        ],
+        "ms": 1.19,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S23": {
+        "items": [
+          "movie:574006",
+          "movie:172245",
+          "movie:209687"
+        ],
+        "ms": 0.749,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S24": {
+        "items": [
+          "compilation:20130",
+          "compilation:15484",
+          "movie:77670"
+        ],
+        "ms": 2.152,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S25": {
+        "items": [
+          "compilation:15701",
+          "movie:523260",
+          "compilation:17515"
+        ],
+        "ms": 1.703,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S26": {
+        "items": [
+          "movie:271833",
+          "compilation:11955",
+          "movie:526132"
+        ],
+        "ms": 0.457,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S27": {
+        "items": [
+          "movie:106069",
+          "compilation:17883",
+          "compilation:18382"
+        ],
+        "ms": 0.489,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S28": {
+        "items": [
+          "movie:105779",
+          "compilation:19750",
+          "movie:51629"
+        ],
+        "ms": 0.945,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "N01": {
+        "items": [],
+        "ms": 2.012,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "N02": {
+        "items": [],
+        "ms": 0.545,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "N03": {
+        "items": [
+          "compilation:14904",
+          "movie:393520",
+          "movie:653089"
+        ],
+        "ms": 0.333,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "N04": {
+        "items": [
+          "compilation:13718",
+          "movie:498267",
+          "compilation:13715"
+        ],
+        "ms": 0.875,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      }
+    },
+    "wiki_bm25": {
+      "F01": {
+        "items": [
+          "movie:257854",
+          "movie:127040",
+          "movie:451158"
+        ],
+        "ms": 1.172,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F02": {
+        "items": [
+          "movie:100074",
+          "movie:100075",
+          "movie:100071"
+        ],
+        "ms": 0.888,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F03": {
+        "items": [
+          "movie:100107",
+          "movie:132447",
+          "movie:109820"
+        ],
+        "ms": 0.868,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F04": {
+        "items": [
+          "compilation:15658",
+          "compilation:16648",
+          "compilation:16294"
+        ],
+        "ms": 1.042,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F05": {
+        "items": [
+          "movie:601816",
+          "compilation:20901"
+        ],
+        "ms": 1.454,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F06": {
+        "items": [
+          "movie:100075",
+          "movie:105914",
+          "movie:100071"
+        ],
+        "ms": 0.887,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F07": {
+        "items": [
+          "movie:209102",
+          "movie:166951",
+          "movie:19761"
+        ],
+        "ms": 0.858,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F08": {
+        "items": [
+          "movie:60552",
+          "movie:621993",
+          "movie:114921"
+        ],
+        "ms": 0.832,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F09": {
+        "items": [],
+        "ms": 0.849,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F10": {
+        "items": [],
+        "ms": 0.866,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F11": {
+        "items": [
+          "movie:193400"
+        ],
+        "ms": 0.823,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "F12": {
+        "items": [],
+        "ms": 0.497,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S01": {
+        "items": [
+          "compilation:20983",
+          "compilation:19384",
+          "movie:181632"
+        ],
+        "ms": 0.418,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S02": {
+        "items": [
+          "movie:19761",
+          "compilation:13016",
+          "compilation:14382"
+        ],
+        "ms": 0.26,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S03": {
+        "items": [
+          "movie:44892",
+          "movie:74865",
+          "movie:533927"
+        ],
+        "ms": 1.296,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S04": {
+        "items": [
+          "movie:109862",
+          "movie:100072",
+          "movie:100076"
+        ],
+        "ms": 0.921,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S05": {
+        "items": [
+          "movie:494831",
+          "compilation:9959",
+          "movie:19909"
+        ],
+        "ms": 0.316,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S06": {
+        "items": [
+          "compilation:10815",
+          "compilation:20469",
+          "compilation:9108"
+        ],
+        "ms": 1.455,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S07": {
+        "items": [
+          "compilation:13680",
+          "compilation:17328",
+          "compilation:13816"
+        ],
+        "ms": 1.33,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S08": {
+        "items": [
+          "compilation:20550",
+          "compilation:8032",
+          "compilation:16330"
+        ],
+        "ms": 1.362,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S09": {
+        "items": [
+          "compilation:18734",
+          "compilation:16603",
+          "compilation:16191"
+        ],
+        "ms": 1.512,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S10": {
+        "items": [
+          "compilation:18458",
+          "compilation:19338",
+          "compilation:14441"
+        ],
+        "ms": 1.032,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S11": {
+        "items": [
+          "movie:613249",
+          "movie:100125",
+          "movie:531061"
+        ],
+        "ms": 0.336,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S12": {
+        "items": [
+          "compilation:9356",
+          "compilation:10699",
+          "compilation:11810"
+        ],
+        "ms": 1.05,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S13": {
+        "items": [
+          "movie:482279",
+          "movie:59549",
+          "movie:517199"
+        ],
+        "ms": 0.872,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S14": {
+        "items": [
+          "movie:423601",
+          "movie:472989",
+          "movie:100107"
+        ],
+        "ms": 0.942,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S15": {
+        "items": [
+          "movie:60798",
+          "movie:506529",
+          "compilation:16437"
+        ],
+        "ms": 0.635,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S16": {
+        "items": [
+          "movie:492665",
+          "movie:100071",
+          "movie:100074"
+        ],
+        "ms": 1.246,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S17": {
+        "items": [
+          "movie:517199",
+          "movie:652411",
+          "movie:193390"
+        ],
+        "ms": 2.041,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S18": {
+        "items": [
+          "compilation:14273",
+          "movie:585090",
+          "compilation:19804"
+        ],
+        "ms": 0.66,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S19": {
+        "items": [
+          "movie:171073",
+          "compilation:18076",
+          "movie:592052"
+        ],
+        "ms": 0.49,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S20": {
+        "items": [
+          "compilation:13698",
+          "compilation:15670",
+          "compilation:18245"
+        ],
+        "ms": 0.587,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S21": {
+        "items": [
+          "movie:532693",
+          "compilation:18473",
+          "compilation:15135"
+        ],
+        "ms": 0.684,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S22": {
+        "items": [
+          "compilation:20104",
+          "compilation:19597",
+          "compilation:19917"
+        ],
+        "ms": 1.317,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S23": {
+        "items": [
+          "movie:574006",
+          "movie:172245",
+          "movie:209687"
+        ],
+        "ms": 0.747,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S24": {
+        "items": [
+          "compilation:20130",
+          "compilation:15484",
+          "movie:77670"
+        ],
+        "ms": 2.12,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S25": {
+        "items": [
+          "compilation:15701",
+          "movie:523260",
+          "compilation:17515"
+        ],
+        "ms": 2.226,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S26": {
+        "items": [
+          "movie:271833",
+          "compilation:11955",
+          "movie:526132"
+        ],
+        "ms": 0.516,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S27": {
+        "items": [
+          "movie:106069",
+          "compilation:17883",
+          "compilation:18382"
+        ],
+        "ms": 0.539,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "S28": {
+        "items": [
+          "movie:105779",
+          "compilation:19750",
+          "movie:51629"
+        ],
+        "ms": 1.048,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "N01": {
+        "items": [],
+        "ms": 2.063,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "N02": {
+        "items": [],
+        "ms": 0.577,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "N03": {
+        "items": [
+          "compilation:14904",
+          "movie:393520",
+          "movie:653089"
+        ],
+        "ms": 0.349,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      },
+      "N04": {
+        "items": [
+          "compilation:13718",
+          "movie:498267",
+          "compilation:13715"
+        ],
+        "ms": 0.92,
+        "semantic_calls": 0,
+        "dense": "off",
+        "hard_violations": []
+      }
+    }
+  },
+  "blind_labels": {
+    "S01": {
+      "movie:103343": "no",
+      "movie:181632": "no",
+      "compilation:19917": "no",
+      "movie:172433": "no",
+      "compilation:19384": "no",
+      "compilation:20983": "no",
+      "compilation:10977": "no",
+      "movie:556323": "no"
+    },
+    "S02": {
+      "movie:414357": "no",
+      "movie:19761": "yes",
+      "movie:155917": "no",
+      "movie:462887": "no",
+      "compilation:13016": "no",
+      "compilation:14382": "no"
+    },
+    "S03": {
+      "movie:109726": "yes",
+      "movie:44892": "no",
+      "movie:533927": "no",
+      "movie:574006": "no",
+      "movie:511525": "no",
+      "movie:412499": "no",
+      "movie:74865": "no"
+    },
+    "S04": {
+      "movie:100076": "no",
+      "movie:100072": "yes",
+      "movie:100071": "no",
+      "movie:109862": "no"
+    },
+    "S05": {
+      "movie:60552": "yes",
+      "compilation:9959": "no",
+      "movie:19909": "no",
+      "compilation:20795": "no",
+      "compilation:19924": "no",
+      "compilation:17515": "no",
+      "compilation:19069": "no",
+      "compilation:18656": "no",
+      "movie:494831": "no"
+    },
+    "S06": {
+      "compilation:9108": "yes",
+      "compilation:10815": "no",
+      "compilation:19882": "no",
+      "compilation:20469": "no"
+    },
+    "S07": {
+      "compilation:17328": "no",
+      "compilation:13680": "yes",
+      "compilation:17445": "no",
+      "compilation:13798": "no",
+      "compilation:13816": "no",
+      "compilation:17990": "no"
+    },
+    "S08": {
+      "compilation:20550": "yes",
+      "compilation:19464": "no",
+      "compilation:8032": "no",
+      "compilation:19439": "no",
+      "compilation:16330": "no"
+    },
+    "S09": {
+      "compilation:16603": "no",
+      "compilation:16191": "no",
+      "compilation:22735": "unknown",
+      "compilation:18734": "no",
+      "compilation:17197": "unknown",
+      "compilation:22184": "no"
+    },
+    "S10": {
+      "compilation:14441": "no",
+      "compilation:21763": "no",
+      "compilation:19338": "yes",
+      "compilation:12067": "no",
+      "compilation:10768": "no",
+      "compilation:18458": "no"
+    },
+    "S11": {
+      "movie:622607": "no",
+      "movie:439400": "yes",
+      "movie:613249": "no",
+      "movie:531061": "no",
+      "movie:96305": "no",
+      "movie:100125": "no"
+    },
+    "S12": {
+      "compilation:13825": "no",
+      "compilation:11810": "no",
+      "compilation:7670": "no",
+      "movie:415690": "no",
+      "compilation:10699": "no",
+      "compilation:9356": "no",
+      "movie:622539": "no",
+      "movie:528488": "yes"
+    },
+    "S13": {
+      "movie:100108": "yes",
+      "movie:59549": "no",
+      "movie:517199": "no",
+      "movie:608842": "no",
+      "movie:482279": "no",
+      "movie:631088": "no",
+      "compilation:16966": "no"
+    },
+    "S14": {
+      "movie:100107": "yes",
+      "movie:472989": "no",
+      "movie:569014": "no",
+      "movie:423601": "no",
+      "movie:573733": "no"
+    },
+    "S15": {
+      "compilation:17226": "no",
+      "movie:506529": "no",
+      "compilation:16437": "no",
+      "movie:573817": "no",
+      "movie:506006": "no",
+      "movie:60798": "no",
+      "movie:595354": "no",
+      "compilation:10824": "no"
+    },
+    "S16": {
+      "movie:100076": "no",
+      "movie:100074": "no",
+      "movie:100072": "no",
+      "movie:492665": "no",
+      "movie:100071": "yes"
+    },
+    "S17": {
+      "movie:110323": "no",
+      "movie:613573": "no",
+      "compilation:17712": "no",
+      "movie:652411": "no",
+      "movie:517199": "no",
+      "movie:193390": "no"
+    },
+    "S18": {
+      "compilation:19804": "yes",
+      "movie:585090": "no",
+      "movie:540613": "yes",
+      "compilation:16440": "unknown",
+      "compilation:14273": "no",
+      "compilation:18646": "unknown",
+      "movie:297961": "yes",
+      "compilation:19412": "no",
+      "compilation:17473": "yes"
+    },
+    "S19": {
+      "movie:235587": "no",
+      "compilation:18076": "no",
+      "movie:590018": "yes",
+      "compilation:17830": "yes",
+      "movie:592052": "no",
+      "movie:171073": "yes"
+    },
+    "S20": {
+      "movie:174722": "no",
+      "compilation:15670": "no",
+      "compilation:18245": "yes",
+      "compilation:13698": "yes"
+    },
+    "S21": {
+      "compilation:15135": "no",
+      "movie:438277": "yes",
+      "compilation:9446": "yes",
+      "movie:532693": "yes",
+      "movie:634080": "yes",
+      "compilation:18473": "unknown",
+      "compilation:13717": "unknown"
+    },
+    "S22": {
+      "compilation:20104": "no",
+      "compilation:17677": "no",
+      "compilation:19917": "no",
+      "compilation:19597": "no",
+      "compilation:21566": "no"
+    },
+    "S23": {
+      "movie:574006": "no",
+      "compilation:8448": "no",
+      "movie:209687": "no",
+      "movie:172245": "no",
+      "movie:538198": "no",
+      "movie:595833": "no"
+    },
+    "S24": {
+      "compilation:20130": "unknown",
+      "compilation:19516": "no",
+      "movie:77670": "no",
+      "compilation:15484": "yes",
+      "movie:492457": "no"
+    },
+    "S25": {
+      "compilation:22688": "no",
+      "compilation:11577": "unknown",
+      "movie:446287": "no",
+      "movie:584063": "unknown",
+      "compilation:18259": "no",
+      "compilation:17515": "no",
+      "compilation:15701": "no",
+      "movie:523260": "no"
+    },
+    "S26": {
+      "movie:647272": "unknown",
+      "movie:190665": "no",
+      "movie:666141": "no",
+      "compilation:11955": "no",
+      "movie:526132": "no",
+      "movie:271833": "no"
+    },
+    "S27": {
+      "compilation:18382": "no",
+      "compilation:17883": "no",
+      "movie:106069": "yes",
+      "compilation:19592": "unknown",
+      "compilation:22790": "no",
+      "movie:419366": "yes",
+      "compilation:16415": "no"
+    },
+    "S28": {
+      "movie:51629": "no",
+      "movie:105779": "no",
+      "movie:495658": "no",
+      "compilation:19750": "no",
+      "movie:126233": "no",
+      "movie:537391": "no",
+      "compilation:7544": "no",
+      "compilation:18878": "no"
+    },
+    "N03": {
+      "movie:105965": "no",
+      "movie:114854": "no",
+      "movie:653089": "no",
+      "movie:592080": "no",
+      "movie:170240": "no",
+      "compilation:14904": "no",
+      "movie:551143": "no",
+      "movie:393520": "no"
+    },
+    "N04": {
+      "movie:192054": "no",
+      "compilation:19356": "no",
+      "compilation:22862": "no",
+      "movie:498267": "no",
+      "compilation:11957": "no",
+      "compilation:13718": "no",
+      "compilation:13715": "no",
+      "movie:690989": "no",
+      "movie:598737": "no"
+    }
+  },
+  "ivi_sources": [
+    {
+      "key": "compilation:13680",
+      "title": "Чернобыль",
+      "response_title": "Чернобыль",
+      "kp_id": 1227803,
+      "description_chars": 1218,
+      "source": "https://www.ivi.ru/watch/chernobyil",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=13680&app_version=870"
+    },
+    {
+      "key": "compilation:13695",
+      "title": "Игра престолов",
+      "response_title": "Игра престолов",
+      "kp_id": 464963,
+      "description_chars": 1296,
+      "source": "https://www.ivi.ru/watch/game-of-thrones",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=13695&app_version=870"
+    },
+    {
+      "key": "compilation:14885",
+      "title": "Кроссфаер",
+      "response_title": "Кроссфаер",
+      "kp_id": 1392934,
+      "description_chars": 897,
+      "source": "https://www.ivi.ru/watch/krossfaer",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=14885&app_version=870"
+    },
+    {
+      "key": "compilation:16177",
+      "title": "Предложение",
+      "response_title": "Предложение",
+      "kp_id": 1407744,
+      "description_chars": 1170,
+      "source": "https://www.ivi.ru/watch/predlozhenie",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=16177&app_version=870"
+    },
+    {
+      "key": "compilation:16553",
+      "title": "Киберкраш: Влюбиться в твою улыбку",
+      "response_title": "Киберкраш: Влюбиться в твою улыбку",
+      "kp_id": 1323064,
+      "description_chars": 961,
+      "source": "https://www.ivi.ru/watch/kiberkrash-vlyubitsya-v-tvoyu-ulyibku",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=16553&app_version=870"
+    },
+    {
+      "key": "compilation:17491",
+      "title": "История дворца Куньнин",
+      "response_title": "История дворца Куньнин",
+      "kp_id": 5315058,
+      "description_chars": 941,
+      "source": "https://www.ivi.ru/watch/istoriya-dvortsa-kunnin",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=17491&app_version=870"
+    },
+    {
+      "key": "compilation:17830",
+      "title": "Молодёжка. Новая смена",
+      "response_title": "Молодёжка. Новая смена",
+      "kp_id": 5437548,
+      "description_chars": 804,
+      "source": "https://www.ivi.ru/watch/molodyozhka-studentyi",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=17830&app_version=870"
+    },
+    {
+      "key": "compilation:18253",
+      "title": "Звёздное дитя",
+      "response_title": "Звёздное дитя",
+      "kp_id": 5308105,
+      "description_chars": 982,
+      "source": "https://www.ivi.ru/watch/zvezdnoe-ditya",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=18253&app_version=870"
+    },
+    {
+      "key": "compilation:19338",
+      "title": "Всё в твоих руках",
+      "response_title": "Всё в твоих руках",
+      "kp_id": 9172664,
+      "description_chars": 692,
+      "source": "https://www.ivi.ru/watch/vsyo-v-tvoih-rukah",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=19338&app_version=870"
+    },
+    {
+      "key": "compilation:19567",
+      "title": "Синяя Тюрьма: Блю Лок",
+      "response_title": "Синяя Тюрьма: Блю Лок",
+      "kp_id": 4624770,
+      "description_chars": 869,
+      "source": "https://www.ivi.ru/watch/sinyaya-tyurma-blyu-lok",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=19567&app_version=870"
+    },
+    {
+      "key": "compilation:19568",
+      "title": "О моём перерождении в слизь",
+      "response_title": "О моём перерождении в слизь",
+      "kp_id": 1224030,
+      "description_chars": 967,
+      "source": "https://www.ivi.ru/watch/o-moyom-pererozhdenii-v-sliz",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=19568&app_version=870"
+    },
+    {
+      "key": "compilation:20550",
+      "title": "Напарницы: Астрид и Рафаэлла",
+      "response_title": "Напарницы: Астрид и Рафаэлла",
+      "kp_id": 1356670,
+      "description_chars": 769,
+      "source": "https://www.ivi.ru/watch/naparnitsyi-astrid-i-rafaella",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=20550&app_version=870"
+    },
+    {
+      "key": "compilation:7670",
+      "title": "Семнадцать мгновений весны",
+      "response_title": "Семнадцать мгновений весны",
+      "kp_id": 89540,
+      "description_chars": 1163,
+      "source": "https://www.ivi.ru/watch/17_mgnoveniy_vesny",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=7670&app_version=870"
+    },
+    {
+      "key": "compilation:9108",
+      "title": "Кухня",
+      "response_title": "Кухня",
+      "kp_id": 687595,
+      "description_chars": 1024,
+      "source": "https://www.ivi.ru/watch/kuhnya_2012",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=9108&app_version=870"
+    },
+    {
+      "key": "compilation:9197",
+      "title": "Анна Герман. Тайна белого ангела",
+      "response_title": "Анна Герман. Тайна белого ангела",
+      "kp_id": 600835,
+      "description_chars": 1161,
+      "source": "https://www.ivi.ru/watch/anna_german",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=9197&app_version=870"
+    },
+    {
+      "key": "compilation:9807",
+      "title": "Секс в большом городе",
+      "response_title": "Секс в большом городе",
+      "kp_id": 77042,
+      "description_chars": 1084,
+      "source": "https://www.ivi.ru/watch/seks_v_bolshom_gorode",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=9807&app_version=870"
+    },
+    {
+      "key": "compilation:9983",
+      "title": "Метод",
+      "response_title": "Метод",
+      "kp_id": 838050,
+      "description_chars": 956,
+      "source": "https://www.ivi.ru/watch/metod",
+      "endpoint": "https://api.ivi.ru/mobileapi/compilationinfo/v5/?id=9983&app_version=870"
+    },
+    {
+      "key": "movie:100034",
+      "title": "Унесённые ветром",
+      "response_title": "Унесённые ветром",
+      "kp_id": 456,
+      "description_chars": 1286,
+      "source": "https://www.ivi.ru/watch/100034",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=100034&app_version=870"
+    },
+    {
+      "key": "movie:100071",
+      "title": "Ведьмина служба доставки",
+      "response_title": "Ведьмина служба доставки",
+      "kp_id": 2428,
+      "description_chars": 1028,
+      "source": "https://www.ivi.ru/watch/100071",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=100071&app_version=870"
+    },
+    {
+      "key": "movie:100072",
+      "title": "Ходячий замок",
+      "response_title": "Ходячий замок",
+      "kp_id": 49684,
+      "description_chars": 1296,
+      "source": "https://www.ivi.ru/watch/100072",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=100072&app_version=870"
+    },
+    {
+      "key": "movie:100074",
+      "title": "Навсикая из долины ветров",
+      "response_title": "Навсикая из долины ветров",
+      "kp_id": 8240,
+      "description_chars": 1155,
+      "source": "https://www.ivi.ru/watch/100074",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=100074&app_version=870"
+    },
+    {
+      "key": "movie:100076",
+      "title": "Унесенные призраками",
+      "response_title": "Унесенные призраками",
+      "kp_id": 370,
+      "description_chars": 1293,
+      "source": "https://www.ivi.ru/watch/100076",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=100076&app_version=870"
+    },
+    {
+      "key": "movie:100107",
+      "title": "Хористы",
+      "response_title": "Хористы",
+      "kp_id": 51481,
+      "description_chars": 1148,
+      "source": "https://www.ivi.ru/watch/100107",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=100107&app_version=870"
+    },
+    {
+      "key": "movie:100108",
+      "title": "Хатико: Самый верный друг",
+      "response_title": "Хатико: Самый верный друг",
+      "kp_id": 387556,
+      "description_chars": 1071,
+      "source": "https://www.ivi.ru/watch/100108",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=100108&app_version=870"
+    },
+    {
+      "key": "movie:109726",
+      "title": "1+1",
+      "response_title": "1+1",
+      "kp_id": 535341,
+      "description_chars": 867,
+      "source": "https://www.ivi.ru/watch/109726",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=109726&app_version=870"
+    },
+    {
+      "key": "movie:112399",
+      "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+      "response_title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+      "kp_id": 3707,
+      "description_chars": 658,
+      "source": "https://www.ivi.ru/watch/112399",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=112399&app_version=870"
+    },
+    {
+      "key": "movie:151445",
+      "title": "Воспоминания о Марни",
+      "response_title": "Воспоминания о Марни",
+      "kp_id": 817623,
+      "description_chars": 1100,
+      "source": "https://www.ivi.ru/watch/151445",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=151445&app_version=870"
+    },
+    {
+      "key": "movie:19761",
+      "title": "Полосатый рейс",
+      "response_title": "Полосатый рейс",
+      "kp_id": 43104,
+      "description_chars": 864,
+      "source": "https://www.ivi.ru/watch/19761",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=19761&app_version=870"
+    },
+    {
+      "key": "movie:33531",
+      "title": "Брат",
+      "response_title": "Брат",
+      "kp_id": 41519,
+      "description_chars": 1134,
+      "source": "https://www.ivi.ru/watch/33531",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=33531&app_version=870"
+    },
+    {
+      "key": "movie:439400",
+      "title": "Зеленая книга",
+      "response_title": "Зеленая книга",
+      "kp_id": 1108577,
+      "description_chars": 1515,
+      "source": "https://www.ivi.ru/watch/439400",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=439400&app_version=870"
+    },
+    {
+      "key": "movie:496579",
+      "title": "Вызов",
+      "response_title": "Вызов",
+      "kp_id": 4448519,
+      "description_chars": 759,
+      "source": "https://www.ivi.ru/watch/496579",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=496579&app_version=870"
+    },
+    {
+      "key": "movie:505880",
+      "title": "Кунг-фу жеребец",
+      "response_title": "Кунг-фу жеребец",
+      "kp_id": 4632862,
+      "description_chars": 678,
+      "source": "https://www.ivi.ru/watch/505880",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=505880&app_version=870"
+    },
+    {
+      "key": "movie:526433",
+      "title": "Чудо в камере № 7",
+      "response_title": "Чудо в камере № 7",
+      "kp_id": 1272494,
+      "description_chars": 981,
+      "source": "https://www.ivi.ru/watch/526433",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=526433&app_version=870"
+    },
+    {
+      "key": "movie:528488",
+      "title": "Одна жизнь",
+      "response_title": "Одна жизнь",
+      "kp_id": 5105855,
+      "description_chars": 1084,
+      "source": "https://www.ivi.ru/watch/528488",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=528488&app_version=870"
+    },
+    {
+      "key": "movie:529139",
+      "title": "Артур, ты король",
+      "response_title": "Артур, ты король",
+      "kp_id": 1402937,
+      "description_chars": 943,
+      "source": "https://www.ivi.ru/watch/529139",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=529139&app_version=870"
+    },
+    {
+      "key": "movie:570276",
+      "title": "Диодорова. Против течения",
+      "response_title": "Диодорова. Против течения",
+      "kp_id": 7605663,
+      "description_chars": 645,
+      "source": "https://www.ivi.ru/watch/570276",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=570276&app_version=870"
+    },
+    {
+      "key": "movie:603390",
+      "title": "Агент времени: Глава Инду. Фильм",
+      "response_title": "Агент времени: Глава Инду. Фильм",
+      "kp_id": 9819209,
+      "description_chars": 525,
+      "source": "https://www.ivi.ru/watch/603390",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=603390&app_version=870"
+    },
+    {
+      "key": "movie:60552",
+      "title": "Терминатор 2: Судный день",
+      "response_title": "Терминатор 2: Судный день",
+      "kp_id": 444,
+      "description_chars": 1059,
+      "source": "https://www.ivi.ru/watch/60552",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=60552&app_version=870"
+    },
+    {
+      "key": "movie:97806",
+      "title": "Легенда №17",
+      "response_title": "Легенда №17",
+      "kp_id": 601564,
+      "description_chars": 1028,
+      "source": "https://www.ivi.ru/watch/97806",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=97806&app_version=870"
+    },
+    {
+      "key": "movie:99936",
+      "title": "Небесный замок Лапута",
+      "response_title": "Небесный замок Лапута",
+      "kp_id": 1846,
+      "description_chars": 1209,
+      "source": "https://www.ivi.ru/watch/99936",
+      "endpoint": "https://api.ivi.ru/mobileapi/videoinfo/v6/?id=99936&app_version=870"
+    }
+  ],
+  "wiki_sources": {
+    "movie:60552": {
+      "qid": "Q170564",
+      "lang": "en",
+      "title": "Terminator 2: Judgment Day",
+      "revision": 1389235805,
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1389235805",
+      "kp_id_ivi": 444,
+      "kp_ids_wikidata": [
+        "444"
+      ],
+      "accepted": true
+    },
+    "movie:100071": {
+      "qid": "Q196602",
+      "lang": "en",
+      "title": "Kiki's Delivery Service",
+      "revision": 1387650077,
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1387650077",
+      "kp_id_ivi": 2428,
+      "kp_ids_wikidata": [
+        "2428"
+      ],
+      "accepted": true
+    },
+    "movie:100072": {
+      "qid": "Q29011",
+      "lang": "en",
+      "title": "Howl's Moving Castle (film)",
+      "revision": 1387902116,
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1387902116",
+      "kp_id_ivi": 49684,
+      "kp_ids_wikidata": [
+        "49684"
+      ],
+      "accepted": true
+    },
+    "movie:100076": {
+      "qid": "Q155653",
+      "lang": "en",
+      "title": "Spirited Away",
+      "revision": 1389520030,
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1389520030",
+      "kp_id_ivi": 370,
+      "kp_ids_wikidata": [
+        "370"
+      ],
+      "accepted": true
+    },
+    "movie:100107": {
+      "qid": "Q721158",
+      "lang": "en",
+      "title": "The Chorus (2004 film)",
+      "revision": 1374879965,
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1374879965",
+      "kp_id_ivi": 51481,
+      "kp_ids_wikidata": [
+        "51481"
+      ],
+      "accepted": true
+    },
+    "movie:100108": {
+      "qid": "Q59249",
+      "lang": "en",
+      "title": "Hachi: A Dog's Tale",
+      "revision": 1382687370,
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1382687370",
+      "kp_id_ivi": 387556,
+      "kp_ids_wikidata": [
+        "387556"
+      ],
+      "accepted": true
+    },
+    "movie:109726": {
+      "qid": "Q595",
+      "lang": "en",
+      "title": "The Intouchables",
+      "revision": 1383419405,
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1383419405",
+      "kp_id_ivi": 535341,
+      "kp_ids_wikidata": [
+        "535341"
+      ],
+      "accepted": true
+    },
+    "movie:439400": {
+      "qid": "Q48673898",
+      "lang": "en",
+      "title": "Green Book (film)",
+      "revision": 1389180989,
+      "url": "https://en.wikipedia.org/w/index.php?oldid=1389180989",
+      "kp_id_ivi": 1108577,
+      "kp_ids_wikidata": [
+        "1108577"
+      ],
+      "accepted": true
+    },
+    "movie:33531": {
+      "lang": "ru",
+      "qid": "Q1192679",
+      "kp_id_ivi": 41519,
+      "mode": "manual_fact_summary",
+      "url": "https://en.wikipedia.org/wiki/Brother_(1997_film)#Plot"
+    },
+    "movie:19761": {
+      "lang": "ru",
+      "qid": "Q1888943",
+      "kp_id_ivi": 43104,
+      "mode": "manual_fact_summary",
+      "url": "https://ru.wikipedia.org/wiki/Полосатый_рейс#Сюжет"
+    },
+    "compilation:9108": {
+      "lang": "ru",
+      "qid": "Q4249828",
+      "kp_id_ivi": 687595,
+      "mode": "manual_fact_summary",
+      "url": "https://ru.wikipedia.org/wiki/Кухня_(телесериал)#Сюжет"
+    },
+    "compilation:9983": {
+      "lang": "ru",
+      "qid": "Q18608311",
+      "kp_id_ivi": 838050,
+      "mode": "manual_fact_summary",
+      "url": "https://ru.wikipedia.org/wiki/Метод_(телесериал)#Сюжет"
+    },
+    "compilation:13680": {
+      "lang": "ru",
+      "qid": "Q48741246",
+      "kp_id_ivi": 1227803,
+      "mode": "manual_fact_summary",
+      "url": "https://en.wikipedia.org/wiki/Chernobyl_(miniseries)#Premise"
+    }
+  },
+  "vision": {
+    "titles_in_index": 40,
+    "reference_count": 69,
+    "positives": 29,
+    "outside_assets": [
+      {
+        "title": "Sintel",
+        "path": "2d7bed0f319f5882e79a.jpg",
+        "url": "https://durian.blender.org/wp-content/uploads/2010/06/01a_comp_000197.jpg",
+        "source": "https://durian.blender.org/gallery/"
+      },
+      {
+        "title": "Sintel",
+        "path": "bca0ee5b1624cbf00314.jpg",
+        "url": "https://durian.blender.org/wp-content/uploads/2010/06/05.8r_comp_001366.jpg",
+        "source": "https://durian.blender.org/gallery/"
+      },
+      {
+        "title": "Tears of Steel",
+        "path": "338280484cc720666243.jpg",
+        "url": "https://mango.blender.org/wp-content/gallery/4k-renders/01_thom_celia_bridge.jpg",
+        "source": "https://mango.blender.org/production/gallery-updated-with-final-renders/"
+      },
+      {
+        "title": "Tears of Steel",
+        "path": "8d2e1d76b5239cd654ee.jpg",
+        "url": "https://mango.blender.org/wp-content/gallery/4k-renders/02_dome.jpg",
+        "source": "https://mango.blender.org/production/gallery-updated-with-final-renders/"
+      }
+    ],
+    "alias_checks": {
+      "sintel": false,
+      "синтел": false,
+      "big buck bunny": false,
+      "большой бак": false,
+      "tears of steel": false,
+      "слезы стали": false,
+      "sprite fright": false,
+      "страшилки спрайтов": false,
+      "blender open movie - spring": false
+    },
+    "threshold": 0.8688860237598419,
+    "positive": {
+      "clean": {
+        "encode_per_image_ms": 57.509689655301464,
+        "hits": [
+          {
+            "key": "compilation:13695",
+            "top": [
+              [
+                "compilation:13695",
+                0.8310326337814331
+              ],
+              [
+                "movie:112399",
+                0.6133224964141846
+              ],
+              [
+                "movie:570276",
+                0.5966628789901733
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:14885",
+            "top": [
+              [
+                "compilation:14885",
+                0.7327463626861572
+              ],
+              [
+                "compilation:9983",
+                0.707082986831665
+              ],
+              [
+                "movie:100107",
+                0.6997431516647339
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:16177",
+            "top": [
+              [
+                "compilation:16177",
+                0.7413909435272217
+              ],
+              [
+                "compilation:20550",
+                0.6419647932052612
+              ],
+              [
+                "compilation:9983",
+                0.623991847038269
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:17491",
+            "top": [
+              [
+                "movie:100034",
+                0.706298291683197
+              ],
+              [
+                "compilation:17491",
+                0.6724339723587036
+              ],
+              [
+                "movie:112399",
+                0.6499496102333069
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:17830",
+            "top": [
+              [
+                "compilation:9983",
+                0.5166786909103394
+              ],
+              [
+                "compilation:19338",
+                0.4951050579547882
+              ],
+              [
+                "movie:496579",
+                0.49502572417259216
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:18253",
+            "top": [
+              [
+                "compilation:18253",
+                0.8383843898773193
+              ],
+              [
+                "movie:603390",
+                0.7913756370544434
+              ],
+              [
+                "compilation:19568",
+                0.7359262704849243
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:19338",
+            "top": [
+              [
+                "movie:570276",
+                0.6806464791297913
+              ],
+              [
+                "movie:496579",
+                0.6414134502410889
+              ],
+              [
+                "compilation:19338",
+                0.628127932548523
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:19568",
+            "top": [
+              [
+                "compilation:19568",
+                0.8143985271453857
+              ],
+              [
+                "movie:603390",
+                0.6901773810386658
+              ],
+              [
+                "movie:100072",
+                0.6820056438446045
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9108",
+            "top": [
+              [
+                "compilation:9807",
+                0.6686679124832153
+              ],
+              [
+                "movie:109726",
+                0.6249146461486816
+              ],
+              [
+                "compilation:9108",
+                0.6212058663368225
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9807",
+            "top": [
+              [
+                "compilation:9807",
+                0.7524995803833008
+              ],
+              [
+                "compilation:9108",
+                0.6792501211166382
+              ],
+              [
+                "movie:109726",
+                0.6505476832389832
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9983",
+            "top": [
+              [
+                "compilation:9983",
+                0.6690235733985901
+              ],
+              [
+                "movie:570276",
+                0.6621269583702087
+              ],
+              [
+                "movie:496579",
+                0.6538678407669067
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100071",
+            "top": [
+              [
+                "movie:100071",
+                0.7983034253120422
+              ],
+              [
+                "movie:151445",
+                0.7838190793991089
+              ],
+              [
+                "movie:99936",
+                0.775584876537323
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100072",
+            "top": [
+              [
+                "movie:100074",
+                0.7645668983459473
+              ],
+              [
+                "movie:100072",
+                0.760364830493927
+              ],
+              [
+                "movie:151445",
+                0.7274280190467834
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100074",
+            "top": [
+              [
+                "movie:100071",
+                0.8001222014427185
+              ],
+              [
+                "movie:100074",
+                0.75435471534729
+              ],
+              [
+                "movie:99936",
+                0.7396022081375122
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100076",
+            "top": [
+              [
+                "movie:100076",
+                0.8287233710289001
+              ],
+              [
+                "movie:151445",
+                0.8072471618652344
+              ],
+              [
+                "movie:99936",
+                0.7883063554763794
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100107",
+            "top": [
+              [
+                "movie:60552",
+                0.6428688168525696
+              ],
+              [
+                "movie:100107",
+                0.6017673015594482
+              ],
+              [
+                "compilation:9983",
+                0.5981154441833496
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:109726",
+            "top": [
+              [
+                "compilation:16177",
+                0.6932989954948425
+              ],
+              [
+                "movie:109726",
+                0.6663459539413452
+              ],
+              [
+                "movie:100107",
+                0.6579094529151917
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:112399",
+            "top": [
+              [
+                "movie:570276",
+                0.7136508226394653
+              ],
+              [
+                "compilation:13695",
+                0.7117878794670105
+              ],
+              [
+                "movie:112399",
+                0.6988301873207092
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:151445",
+            "top": [
+              [
+                "movie:151445",
+                0.8182400465011597
+              ],
+              [
+                "movie:99936",
+                0.8050140142440796
+              ],
+              [
+                "movie:603390",
+                0.7766405344009399
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:496579",
+            "top": [
+              [
+                "movie:496579",
+                0.8479660749435425
+              ],
+              [
+                "compilation:9983",
+                0.7548037767410278
+              ],
+              [
+                "movie:570276",
+                0.7308554649353027
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:505880",
+            "top": [
+              [
+                "movie:151445",
+                0.6674984693527222
+              ],
+              [
+                "movie:505880",
+                0.6664801836013794
+              ],
+              [
+                "movie:570276",
+                0.6313296556472778
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:526433",
+            "top": [
+              [
+                "movie:100107",
+                0.669323205947876
+              ],
+              [
+                "compilation:16177",
+                0.6693184971809387
+              ],
+              [
+                "compilation:9983",
+                0.6103618741035461
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:528488",
+            "top": [
+              [
+                "movie:100107",
+                0.7109981775283813
+              ],
+              [
+                "compilation:9983",
+                0.7001363039016724
+              ],
+              [
+                "compilation:13680",
+                0.6939565539360046
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:529139",
+            "top": [
+              [
+                "movie:100107",
+                0.6602556705474854
+              ],
+              [
+                "movie:526433",
+                0.654634416103363
+              ],
+              [
+                "compilation:9983",
+                0.653050422668457
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:570276",
+            "top": [
+              [
+                "compilation:14885",
+                0.6166141033172607
+              ],
+              [
+                "movie:19761",
+                0.6124744415283203
+              ],
+              [
+                "movie:570276",
+                0.6001467704772949
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:603390",
+            "top": [
+              [
+                "movie:603390",
+                0.7618052959442139
+              ],
+              [
+                "compilation:19568",
+                0.7327930331230164
+              ],
+              [
+                "movie:100071",
+                0.7040305137634277
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:60552",
+            "top": [
+              [
+                "movie:60552",
+                0.8425512313842773
+              ],
+              [
+                "movie:100107",
+                0.7247620224952698
+              ],
+              [
+                "movie:109726",
+                0.7029212117195129
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:97806",
+            "top": [
+              [
+                "movie:97806",
+                0.7133176922798157
+              ],
+              [
+                "compilation:17830",
+                0.6988879442214966
+              ],
+              [
+                "movie:529139",
+                0.5257534980773926
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:99936",
+            "top": [
+              [
+                "movie:100074",
+                0.7623199224472046
+              ],
+              [
+                "movie:99936",
+                0.7573879957199097
+              ],
+              [
+                "movie:100071",
+                0.7248477935791016
+              ]
+            ],
+            "accepted": false
+          }
+        ]
+      },
+      "vertical": {
+        "encode_per_image_ms": 62.46951034474227,
+        "hits": [
+          {
+            "key": "compilation:13695",
+            "top": [
+              [
+                "compilation:13695",
+                0.8892158269882202
+              ],
+              [
+                "movie:112399",
+                0.6623216271400452
+              ],
+              [
+                "movie:570276",
+                0.6473438739776611
+              ]
+            ],
+            "accepted": true
+          },
+          {
+            "key": "compilation:14885",
+            "top": [
+              [
+                "movie:100107",
+                0.7607733011245728
+              ],
+              [
+                "compilation:9983",
+                0.7457770705223083
+              ],
+              [
+                "movie:100108",
+                0.6850261092185974
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:16177",
+            "top": [
+              [
+                "compilation:16177",
+                0.7656137347221375
+              ],
+              [
+                "compilation:9108",
+                0.6828926205635071
+              ],
+              [
+                "compilation:20550",
+                0.6825435161590576
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:17491",
+            "top": [
+              [
+                "movie:100107",
+                0.7221263647079468
+              ],
+              [
+                "movie:109726",
+                0.7207623720169067
+              ],
+              [
+                "movie:100074",
+                0.6788567304611206
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:17830",
+            "top": [
+              [
+                "compilation:9983",
+                0.6840235590934753
+              ],
+              [
+                "movie:109726",
+                0.6437040567398071
+              ],
+              [
+                "compilation:16177",
+                0.6394640207290649
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:18253",
+            "top": [
+              [
+                "compilation:18253",
+                0.8389900326728821
+              ],
+              [
+                "movie:603390",
+                0.8206282258033752
+              ],
+              [
+                "compilation:19568",
+                0.8083808422088623
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:19338",
+            "top": [
+              [
+                "movie:496579",
+                0.7283238172531128
+              ],
+              [
+                "movie:570276",
+                0.7266197204589844
+              ],
+              [
+                "compilation:9983",
+                0.7143599390983582
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:19568",
+            "top": [
+              [
+                "compilation:19568",
+                0.7942483425140381
+              ],
+              [
+                "movie:603390",
+                0.7549686431884766
+              ],
+              [
+                "movie:100071",
+                0.7337570786476135
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9108",
+            "top": [
+              [
+                "movie:109726",
+                0.6471723914146423
+              ],
+              [
+                "compilation:9807",
+                0.6465860605239868
+              ],
+              [
+                "movie:97806",
+                0.6442036628723145
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9807",
+            "top": [
+              [
+                "compilation:9807",
+                0.7309269309043884
+              ],
+              [
+                "movie:570276",
+                0.6744357347488403
+              ],
+              [
+                "movie:109726",
+                0.6579371094703674
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9983",
+            "top": [
+              [
+                "movie:570276",
+                0.7629474401473999
+              ],
+              [
+                "compilation:9983",
+                0.7324053049087524
+              ],
+              [
+                "compilation:9807",
+                0.7236260175704956
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100071",
+            "top": [
+              [
+                "movie:151445",
+                0.7882802486419678
+              ],
+              [
+                "movie:100071",
+                0.7555142641067505
+              ],
+              [
+                "movie:99936",
+                0.7319642305374146
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100072",
+            "top": [
+              [
+                "compilation:19568",
+                0.7634040713310242
+              ],
+              [
+                "movie:100072",
+                0.7336081266403198
+              ],
+              [
+                "movie:100074",
+                0.6844292879104614
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100074",
+            "top": [
+              [
+                "movie:100071",
+                0.7904689311981201
+              ],
+              [
+                "movie:100074",
+                0.7508870363235474
+              ],
+              [
+                "movie:99936",
+                0.7174845933914185
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100076",
+            "top": [
+              [
+                "movie:100076",
+                0.8257551193237305
+              ],
+              [
+                "movie:151445",
+                0.8257474303245544
+              ],
+              [
+                "movie:99936",
+                0.8116108179092407
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100107",
+            "top": [
+              [
+                "compilation:9983",
+                0.6840946674346924
+              ],
+              [
+                "movie:100107",
+                0.6532406210899353
+              ],
+              [
+                "movie:60552",
+                0.633653998374939
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:109726",
+            "top": [
+              [
+                "movie:109726",
+                0.7256321907043457
+              ],
+              [
+                "compilation:16177",
+                0.6989590525627136
+              ],
+              [
+                "movie:100107",
+                0.6707606911659241
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:112399",
+            "top": [
+              [
+                "movie:570276",
+                0.7020406723022461
+              ],
+              [
+                "movie:100034",
+                0.6806414723396301
+              ],
+              [
+                "compilation:17491",
+                0.6731034517288208
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:151445",
+            "top": [
+              [
+                "movie:151445",
+                0.7757642269134521
+              ],
+              [
+                "movie:99936",
+                0.7534781694412231
+              ],
+              [
+                "movie:100076",
+                0.7308452129364014
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:496579",
+            "top": [
+              [
+                "movie:496579",
+                0.7840871810913086
+              ],
+              [
+                "compilation:9983",
+                0.7599424123764038
+              ],
+              [
+                "movie:570276",
+                0.7363404035568237
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:505880",
+            "top": [
+              [
+                "compilation:13680",
+                0.6135064959526062
+              ],
+              [
+                "movie:100107",
+                0.611893892288208
+              ],
+              [
+                "movie:151445",
+                0.598179042339325
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:526433",
+            "top": [
+              [
+                "compilation:16177",
+                0.7267211675643921
+              ],
+              [
+                "movie:100107",
+                0.7102639079093933
+              ],
+              [
+                "compilation:9983",
+                0.7034143805503845
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:528488",
+            "top": [
+              [
+                "compilation:14885",
+                0.6909249424934387
+              ],
+              [
+                "movie:529139",
+                0.6896641850471497
+              ],
+              [
+                "movie:100107",
+                0.6612421870231628
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:529139",
+            "top": [
+              [
+                "compilation:9983",
+                0.6918208599090576
+              ],
+              [
+                "movie:100107",
+                0.6900848150253296
+              ],
+              [
+                "movie:526433",
+                0.6609025001525879
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:570276",
+            "top": [
+              [
+                "movie:100107",
+                0.6746841669082642
+              ],
+              [
+                "movie:19761",
+                0.6661781072616577
+              ],
+              [
+                "movie:496579",
+                0.6586451530456543
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:603390",
+            "top": [
+              [
+                "compilation:19568",
+                0.8337986469268799
+              ],
+              [
+                "movie:603390",
+                0.7862409353256226
+              ],
+              [
+                "movie:100071",
+                0.7384148836135864
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:60552",
+            "top": [
+              [
+                "movie:100107",
+                0.8296128511428833
+              ],
+              [
+                "movie:60552",
+                0.7692278623580933
+              ],
+              [
+                "compilation:9983",
+                0.7327273488044739
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:97806",
+            "top": [
+              [
+                "movie:97806",
+                0.7151793241500854
+              ],
+              [
+                "compilation:17830",
+                0.7013719081878662
+              ],
+              [
+                "compilation:19567",
+                0.532951831817627
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:99936",
+            "top": [
+              [
+                "movie:100074",
+                0.773647665977478
+              ],
+              [
+                "movie:99936",
+                0.7095715999603271
+              ],
+              [
+                "movie:100071",
+                0.6748061180114746
+              ]
+            ],
+            "accepted": false
+          }
+        ]
+      },
+      "text": {
+        "encode_per_image_ms": 65.39082413806243,
+        "hits": [
+          {
+            "key": "compilation:13695",
+            "top": [
+              [
+                "compilation:13695",
+                0.712449312210083
+              ],
+              [
+                "movie:570276",
+                0.5724074244499207
+              ],
+              [
+                "movie:112399",
+                0.556585967540741
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:14885",
+            "top": [
+              [
+                "movie:100107",
+                0.6528536081314087
+              ],
+              [
+                "compilation:9983",
+                0.6490906476974487
+              ],
+              [
+                "compilation:16177",
+                0.6275008916854858
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:16177",
+            "top": [
+              [
+                "compilation:16177",
+                0.6607511043548584
+              ],
+              [
+                "compilation:9983",
+                0.588775634765625
+              ],
+              [
+                "compilation:9807",
+                0.57126784324646
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:17491",
+            "top": [
+              [
+                "movie:100034",
+                0.6255173683166504
+              ],
+              [
+                "compilation:13680",
+                0.6004271507263184
+              ],
+              [
+                "movie:100107",
+                0.5887390971183777
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:17830",
+            "top": [
+              [
+                "compilation:9983",
+                0.5919662714004517
+              ],
+              [
+                "compilation:19338",
+                0.583707332611084
+              ],
+              [
+                "movie:60552",
+                0.5609664916992188
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:18253",
+            "top": [
+              [
+                "compilation:18253",
+                0.7250186800956726
+              ],
+              [
+                "movie:603390",
+                0.6952149868011475
+              ],
+              [
+                "compilation:19568",
+                0.6600432991981506
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:19338",
+            "top": [
+              [
+                "movie:570276",
+                0.6318540573120117
+              ],
+              [
+                "movie:60552",
+                0.5776321887969971
+              ],
+              [
+                "compilation:9983",
+                0.5760508179664612
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:19568",
+            "top": [
+              [
+                "compilation:19568",
+                0.7118483185768127
+              ],
+              [
+                "movie:603390",
+                0.6344678401947021
+              ],
+              [
+                "movie:100076",
+                0.6152316331863403
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9108",
+            "top": [
+              [
+                "compilation:9807",
+                0.6052823066711426
+              ],
+              [
+                "compilation:9983",
+                0.6027295589447021
+              ],
+              [
+                "movie:109726",
+                0.5847926735877991
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9807",
+            "top": [
+              [
+                "compilation:9807",
+                0.6674191951751709
+              ],
+              [
+                "compilation:9108",
+                0.6227983236312866
+              ],
+              [
+                "movie:109726",
+                0.5974916815757751
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9983",
+            "top": [
+              [
+                "movie:570276",
+                0.6575700640678406
+              ],
+              [
+                "compilation:9983",
+                0.6179489493370056
+              ],
+              [
+                "compilation:9807",
+                0.5967159271240234
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100071",
+            "top": [
+              [
+                "movie:100071",
+                0.7057422995567322
+              ],
+              [
+                "movie:151445",
+                0.6970266103744507
+              ],
+              [
+                "movie:99936",
+                0.6658132076263428
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100072",
+            "top": [
+              [
+                "movie:100074",
+                0.6663538813591003
+              ],
+              [
+                "movie:100072",
+                0.6649272441864014
+              ],
+              [
+                "movie:151445",
+                0.638774573802948
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100074",
+            "top": [
+              [
+                "movie:100071",
+                0.6848220825195312
+              ],
+              [
+                "movie:100074",
+                0.6353187561035156
+              ],
+              [
+                "movie:99936",
+                0.6307556629180908
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100076",
+            "top": [
+              [
+                "movie:100076",
+                0.7144200205802917
+              ],
+              [
+                "movie:151445",
+                0.7078479528427124
+              ],
+              [
+                "movie:99936",
+                0.6754945516586304
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100107",
+            "top": [
+              [
+                "movie:60552",
+                0.6009826064109802
+              ],
+              [
+                "compilation:9983",
+                0.579236626625061
+              ],
+              [
+                "movie:100107",
+                0.5565841197967529
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:109726",
+            "top": [
+              [
+                "compilation:16177",
+                0.6690679788589478
+              ],
+              [
+                "movie:100107",
+                0.6325395107269287
+              ],
+              [
+                "compilation:20550",
+                0.6260460019111633
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:112399",
+            "top": [
+              [
+                "movie:570276",
+                0.6589086651802063
+              ],
+              [
+                "compilation:13695",
+                0.6246652007102966
+              ],
+              [
+                "compilation:13680",
+                0.6198061108589172
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:151445",
+            "top": [
+              [
+                "movie:151445",
+                0.7628740072250366
+              ],
+              [
+                "movie:99936",
+                0.7466419339179993
+              ],
+              [
+                "movie:100076",
+                0.7008762955665588
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:496579",
+            "top": [
+              [
+                "movie:496579",
+                0.7395238280296326
+              ],
+              [
+                "compilation:9983",
+                0.6909641027450562
+              ],
+              [
+                "movie:570276",
+                0.6816712617874146
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:505880",
+            "top": [
+              [
+                "movie:151445",
+                0.6224619150161743
+              ],
+              [
+                "movie:570276",
+                0.6201569437980652
+              ],
+              [
+                "movie:100107",
+                0.6113554239273071
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:526433",
+            "top": [
+              [
+                "compilation:16177",
+                0.5777446031570435
+              ],
+              [
+                "movie:100107",
+                0.5756956338882446
+              ],
+              [
+                "compilation:9983",
+                0.5649778246879578
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:528488",
+            "top": [
+              [
+                "compilation:13680",
+                0.624656081199646
+              ],
+              [
+                "movie:100107",
+                0.6192470788955688
+              ],
+              [
+                "compilation:9983",
+                0.6083827018737793
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:529139",
+            "top": [
+              [
+                "movie:100107",
+                0.620701253414154
+              ],
+              [
+                "compilation:9983",
+                0.6068797707557678
+              ],
+              [
+                "movie:526433",
+                0.5869460105895996
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:570276",
+            "top": [
+              [
+                "movie:570276",
+                0.5788284540176392
+              ],
+              [
+                "movie:496579",
+                0.5597187876701355
+              ],
+              [
+                "movie:100107",
+                0.5569275617599487
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:603390",
+            "top": [
+              [
+                "movie:603390",
+                0.6880652904510498
+              ],
+              [
+                "compilation:19568",
+                0.6729440689086914
+              ],
+              [
+                "movie:151445",
+                0.6687719821929932
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:60552",
+            "top": [
+              [
+                "movie:60552",
+                0.7306243777275085
+              ],
+              [
+                "movie:100107",
+                0.6551037430763245
+              ],
+              [
+                "compilation:13680",
+                0.6430116295814514
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:97806",
+            "top": [
+              [
+                "compilation:17830",
+                0.5832474827766418
+              ],
+              [
+                "movie:97806",
+                0.5623071789741516
+              ],
+              [
+                "movie:529139",
+                0.47055232524871826
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:99936",
+            "top": [
+              [
+                "movie:100074",
+                0.6884371042251587
+              ],
+              [
+                "movie:100071",
+                0.6827346086502075
+              ],
+              [
+                "movie:99936",
+                0.6790984869003296
+              ]
+            ],
+            "accepted": false
+          }
+        ]
+      },
+      "jpeg": {
+        "encode_per_image_ms": 69.17827586208847,
+        "hits": [
+          {
+            "key": "compilation:13695",
+            "top": [
+              [
+                "compilation:13695",
+                0.7763727307319641
+              ],
+              [
+                "movie:570276",
+                0.6025550961494446
+              ],
+              [
+                "compilation:9983",
+                0.6021334528923035
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:14885",
+            "top": [
+              [
+                "compilation:9983",
+                0.7041891813278198
+              ],
+              [
+                "movie:100107",
+                0.7035154700279236
+              ],
+              [
+                "compilation:14885",
+                0.686133623123169
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:16177",
+            "top": [
+              [
+                "compilation:16177",
+                0.7438795566558838
+              ],
+              [
+                "compilation:20550",
+                0.6627229452133179
+              ],
+              [
+                "compilation:9983",
+                0.6560671925544739
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:17491",
+            "top": [
+              [
+                "movie:100034",
+                0.6800230741500854
+              ],
+              [
+                "movie:100107",
+                0.6640910506248474
+              ],
+              [
+                "movie:112399",
+                0.6576701402664185
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:17830",
+            "top": [
+              [
+                "compilation:9983",
+                0.6674498319625854
+              ],
+              [
+                "movie:100107",
+                0.623669445514679
+              ],
+              [
+                "movie:60552",
+                0.6158400774002075
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:18253",
+            "top": [
+              [
+                "compilation:18253",
+                0.8235496878623962
+              ],
+              [
+                "movie:603390",
+                0.7739847898483276
+              ],
+              [
+                "compilation:19568",
+                0.7396528720855713
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:19338",
+            "top": [
+              [
+                "movie:570276",
+                0.684615433216095
+              ],
+              [
+                "compilation:9983",
+                0.674132227897644
+              ],
+              [
+                "movie:100107",
+                0.6517893075942993
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:19568",
+            "top": [
+              [
+                "compilation:19568",
+                0.7908685207366943
+              ],
+              [
+                "movie:100072",
+                0.6583313941955566
+              ],
+              [
+                "movie:100074",
+                0.6554969549179077
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9108",
+            "top": [
+              [
+                "compilation:9807",
+                0.6724552512168884
+              ],
+              [
+                "compilation:9108",
+                0.6323356628417969
+              ],
+              [
+                "compilation:7670",
+                0.6292685866355896
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9807",
+            "top": [
+              [
+                "compilation:9807",
+                0.7258586883544922
+              ],
+              [
+                "compilation:9108",
+                0.6807695031166077
+              ],
+              [
+                "movie:109726",
+                0.6375305652618408
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "compilation:9983",
+            "top": [
+              [
+                "movie:570276",
+                0.6776731014251709
+              ],
+              [
+                "movie:109726",
+                0.6652432680130005
+              ],
+              [
+                "compilation:20550",
+                0.6632142663002014
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100071",
+            "top": [
+              [
+                "movie:151445",
+                0.7463167905807495
+              ],
+              [
+                "movie:100071",
+                0.7336253523826599
+              ],
+              [
+                "movie:99936",
+                0.7126433253288269
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100072",
+            "top": [
+              [
+                "movie:100072",
+                0.792607307434082
+              ],
+              [
+                "movie:100074",
+                0.7451050281524658
+              ],
+              [
+                "compilation:19568",
+                0.7266279458999634
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100074",
+            "top": [
+              [
+                "movie:100071",
+                0.7340370416641235
+              ],
+              [
+                "movie:100074",
+                0.7120965123176575
+              ],
+              [
+                "movie:99936",
+                0.7074514627456665
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100076",
+            "top": [
+              [
+                "movie:151445",
+                0.8115048408508301
+              ],
+              [
+                "movie:100076",
+                0.7942217588424683
+              ],
+              [
+                "movie:99936",
+                0.7908214330673218
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:100107",
+            "top": [
+              [
+                "movie:60552",
+                0.6811937093734741
+              ],
+              [
+                "compilation:9983",
+                0.6339974999427795
+              ],
+              [
+                "compilation:7670",
+                0.6276203393936157
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:109726",
+            "top": [
+              [
+                "compilation:16177",
+                0.6912127733230591
+              ],
+              [
+                "compilation:20550",
+                0.6615350246429443
+              ],
+              [
+                "movie:109726",
+                0.654484212398529
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:112399",
+            "top": [
+              [
+                "compilation:13695",
+                0.7258707284927368
+              ],
+              [
+                "compilation:17491",
+                0.7008692026138306
+              ],
+              [
+                "movie:570276",
+                0.6937659382820129
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:151445",
+            "top": [
+              [
+                "movie:151445",
+                0.7759448885917664
+              ],
+              [
+                "movie:99936",
+                0.7361658215522766
+              ],
+              [
+                "movie:100071",
+                0.732387125492096
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:496579",
+            "top": [
+              [
+                "movie:496579",
+                0.7850635647773743
+              ],
+              [
+                "compilation:9807",
+                0.7001391649246216
+              ],
+              [
+                "compilation:9983",
+                0.6882079839706421
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:505880",
+            "top": [
+              [
+                "movie:151445",
+                0.6736984848976135
+              ],
+              [
+                "movie:100107",
+                0.6466590166091919
+              ],
+              [
+                "movie:100076",
+                0.6443236470222473
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:526433",
+            "top": [
+              [
+                "movie:100107",
+                0.6655671000480652
+              ],
+              [
+                "compilation:16177",
+                0.6230376958847046
+              ],
+              [
+                "compilation:9983",
+                0.5997818112373352
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:528488",
+            "top": [
+              [
+                "movie:100107",
+                0.6544279456138611
+              ],
+              [
+                "movie:19761",
+                0.6168615818023682
+              ],
+              [
+                "movie:529139",
+                0.6154483556747437
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:529139",
+            "top": [
+              [
+                "compilation:9983",
+                0.6252356171607971
+              ],
+              [
+                "compilation:16177",
+                0.619784414768219
+              ],
+              [
+                "movie:100107",
+                0.618690013885498
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:570276",
+            "top": [
+              [
+                "movie:19761",
+                0.5813542604446411
+              ],
+              [
+                "movie:496579",
+                0.5609429478645325
+              ],
+              [
+                "movie:570276",
+                0.5545895099639893
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:603390",
+            "top": [
+              [
+                "compilation:19568",
+                0.7659702301025391
+              ],
+              [
+                "movie:603390",
+                0.7209662199020386
+              ],
+              [
+                "movie:100071",
+                0.6927099823951721
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:60552",
+            "top": [
+              [
+                "movie:60552",
+                0.7865151166915894
+              ],
+              [
+                "movie:100107",
+                0.7506208419799805
+              ],
+              [
+                "compilation:9983",
+                0.7171676158905029
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:97806",
+            "top": [
+              [
+                "compilation:17830",
+                0.7212038040161133
+              ],
+              [
+                "movie:97806",
+                0.6904251575469971
+              ],
+              [
+                "movie:60552",
+                0.5472567677497864
+              ]
+            ],
+            "accepted": false
+          },
+          {
+            "key": "movie:99936",
+            "top": [
+              [
+                "movie:100074",
+                0.7204008102416992
+              ],
+              [
+                "movie:99936",
+                0.7162066698074341
+              ],
+              [
+                "compilation:9983",
+                0.6641647815704346
+              ]
+            ],
+            "accepted": false
+          }
+        ]
+      }
+    },
+    "negative": {
+      "clean": [
+        {
+          "title": "Sintel",
+          "top": [
+            [
+              "compilation:19568",
+              0.686897873878479
+            ],
+            [
+              "movie:100074",
+              0.6860695481300354
+            ],
+            [
+              "compilation:13680",
+              0.6738630533218384
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Sintel",
+          "top": [
+            [
+              "compilation:13680",
+              0.7164834141731262
+            ],
+            [
+              "movie:100107",
+              0.6980881094932556
+            ],
+            [
+              "movie:100074",
+              0.6522144675254822
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Tears of Steel",
+          "top": [
+            [
+              "movie:505880",
+              0.6609557867050171
+            ],
+            [
+              "compilation:16177",
+              0.6356503963470459
+            ],
+            [
+              "movie:60552",
+              0.6133362650871277
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Tears of Steel",
+          "top": [
+            [
+              "movie:100074",
+              0.651129424571991
+            ],
+            [
+              "compilation:19568",
+              0.6503191590309143
+            ],
+            [
+              "movie:100107",
+              0.6313579678535461
+            ]
+          ],
+          "accepted": false
+        }
+      ],
+      "vertical": [
+        {
+          "title": "Sintel",
+          "top": [
+            [
+              "movie:100074",
+              0.699617862701416
+            ],
+            [
+              "compilation:13680",
+              0.6959249377250671
+            ],
+            [
+              "compilation:19568",
+              0.6907718777656555
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Sintel",
+          "top": [
+            [
+              "movie:100107",
+              0.7228208780288696
+            ],
+            [
+              "compilation:13680",
+              0.6987534761428833
+            ],
+            [
+              "compilation:19568",
+              0.6712397336959839
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Tears of Steel",
+          "top": [
+            [
+              "movie:570276",
+              0.6736257076263428
+            ],
+            [
+              "compilation:9983",
+              0.6662002205848694
+            ],
+            [
+              "movie:496579",
+              0.6492400169372559
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Tears of Steel",
+          "top": [
+            [
+              "movie:100107",
+              0.6842651963233948
+            ],
+            [
+              "compilation:13680",
+              0.637722909450531
+            ],
+            [
+              "movie:100074",
+              0.6172478199005127
+            ]
+          ],
+          "accepted": false
+        }
+      ],
+      "text": [
+        {
+          "title": "Sintel",
+          "top": [
+            [
+              "compilation:13680",
+              0.6741136312484741
+            ],
+            [
+              "movie:100107",
+              0.6418766379356384
+            ],
+            [
+              "compilation:19568",
+              0.6389747262001038
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Sintel",
+          "top": [
+            [
+              "compilation:13680",
+              0.664134681224823
+            ],
+            [
+              "movie:100107",
+              0.6336724162101746
+            ],
+            [
+              "movie:100074",
+              0.5823851227760315
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Tears of Steel",
+          "top": [
+            [
+              "compilation:16177",
+              0.6234776973724365
+            ],
+            [
+              "compilation:14885",
+              0.6074587106704712
+            ],
+            [
+              "movie:505880",
+              0.607124924659729
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Tears of Steel",
+          "top": [
+            [
+              "compilation:13680",
+              0.6203645467758179
+            ],
+            [
+              "movie:100107",
+              0.6179258823394775
+            ],
+            [
+              "movie:100074",
+              0.6045854091644287
+            ]
+          ],
+          "accepted": false
+        }
+      ],
+      "jpeg": [
+        {
+          "title": "Sintel",
+          "top": [
+            [
+              "compilation:19568",
+              0.7037191390991211
+            ],
+            [
+              "movie:100107",
+              0.6973806023597717
+            ],
+            [
+              "movie:100074",
+              0.6927444338798523
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Sintel",
+          "top": [
+            [
+              "movie:100107",
+              0.6808817386627197
+            ],
+            [
+              "compilation:13680",
+              0.6347554922103882
+            ],
+            [
+              "compilation:14885",
+              0.6303409934043884
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Tears of Steel",
+          "top": [
+            [
+              "compilation:16177",
+              0.671481192111969
+            ],
+            [
+              "compilation:9983",
+              0.659227728843689
+            ],
+            [
+              "movie:100107",
+              0.658673882484436
+            ]
+          ],
+          "accepted": false
+        },
+        {
+          "title": "Tears of Steel",
+          "top": [
+            [
+              "compilation:19568",
+              0.686313807964325
+            ],
+            [
+              "movie:100074",
+              0.6617597341537476
+            ],
+            [
+              "movie:100107",
+              0.6335389614105225
+            ]
+          ],
+          "accepted": false
+        }
+      ]
+    },
+    "reference_manifest": [
+      {
+        "key": "compilation:13680",
+        "title": "Чернобыль",
+        "path": "60b7d7002c87f720ad70.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/1/c/a3490d54a14805947b0947eee48f78.jpg",
+        "kind": "BackgroundImage-1280x720"
+      },
+      {
+        "key": "compilation:13695",
+        "title": "Игра престолов",
+        "path": "710bece061d295bb0408.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/6/0/b6b43a029a4113878848b28ba83b7b.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:13695",
+        "title": "Игра престолов",
+        "path": "a3255835a047c890004b.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/b/f/8f999129c44960be38ffe42f53b0d0.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:14885",
+        "title": "Кроссфаер",
+        "path": "1ecaf6a175221cf6f720.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/a/3/874d2ff9734d6aaaa386b6a9091898.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:14885",
+        "title": "Кроссфаер",
+        "path": "f0c00d3ed6799ec76a02.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/e/3/0ee57d8ae542b59272c1f81dd4dbca.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:16177",
+        "title": "Предложение",
+        "path": "66313d9460e5de06f0b8.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/2/1/c65faffb3f4c64998723b1e42628a8.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:16177",
+        "title": "Предложение",
+        "path": "aa88adaaa148b8a77fb5.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/e/a/502eb46f2c4cd09095e00b1e3ff9d9.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:16553",
+        "title": "Киберкраш: Влюбиться в твою улыбку",
+        "path": "628ca4211c17b6126aa2.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/4/c/edcc77ae8445b5aac9f5cb2bfdd0de.jpg",
+        "kind": "BackgroundImage-2880x1620"
+      },
+      {
+        "key": "compilation:17491",
+        "title": "История дворца Куньнин",
+        "path": "e1cca8c2e6b7ccb5c6a2.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/1/14eb3445424739a08f444296c89929.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:17491",
+        "title": "История дворца Куньнин",
+        "path": "ef1276983b189d2011eb.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/a/5909ece1ad4289be15535e0563ca3f.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:17830",
+        "title": "Молодёжка. Новая смена",
+        "path": "e5762a49b7550fb57182.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/a/d13c36528e4f1ebaa2e13bb84861a7.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:17830",
+        "title": "Молодёжка. Новая смена",
+        "path": "30b1b4be96700eda9098.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/8/8/168554006144b69bdad1be8ce4addd.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:18253",
+        "title": "Звёздное дитя",
+        "path": "817c78f1b715f7c316d4.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/7/b/ff6d0e595e4f8ab0df980744f1ec27.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:18253",
+        "title": "Звёздное дитя",
+        "path": "0caaf128a9cb4429c61c.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/3/7d60f06a4d487a8914236dd650533d.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:19338",
+        "title": "Всё в твоих руках",
+        "path": "f1508aa9ce57330f7932.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/e/8/7eff1d741e40e79ef0858ebd0aac21.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:19338",
+        "title": "Всё в твоих руках",
+        "path": "5a5a62d9483e14715bfd.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/8/2/28736797734570b8bf1467b551d2af.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:19567",
+        "title": "Синяя Тюрьма: Блю Лок",
+        "path": "797090b470b8b89bf41d.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/0/b/71d5b29d57496f961b05c8a3bb3807.jpg",
+        "kind": "BackgroundImage-2880x1620"
+      },
+      {
+        "key": "compilation:19568",
+        "title": "О моём перерождении в слизь",
+        "path": "c63590f8cbd723030534.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/3/d/8c1f8a1a9b42b9874f2002455c3d3e.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:19568",
+        "title": "О моём перерождении в слизь",
+        "path": "3924bc209fddbfd80c81.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/e/6/99770ac30d4753a083ce4427b6012d.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:20550",
+        "title": "Напарницы: Астрид и Рафаэлла",
+        "path": "f4a958ac66dee746dfbc.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/3/2/0763fd7fdd47aa99971936b34692a2.jpg",
+        "kind": "BackgroundImage-2880x1620"
+      },
+      {
+        "key": "compilation:7670",
+        "title": "Семнадцать мгновений весны",
+        "path": "ce494d0660f992596319.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/b/b/010ffd88ee44b4b2575deef272291a.jpg",
+        "kind": "BackgroundImage-2880x1620"
+      },
+      {
+        "key": "compilation:9108",
+        "title": "Кухня",
+        "path": "276080fa1eccca7d81cc.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/6/6/7e008fafc4468f8d4a8d1ff8aa0a6e.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:9108",
+        "title": "Кухня",
+        "path": "1d9ab5d6267e53aac420.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/4/3/f93591fb844f3f9a1b1bbf037272ee.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:9197",
+        "title": "Анна Герман. Тайна белого ангела",
+        "path": "046d28ab3ba607a8b507.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/0/f/bb1fcadab549739bf53d6614b8ae82.jpg",
+        "kind": "BackgroundImage-2880x1620"
+      },
+      {
+        "key": "compilation:9807",
+        "title": "Секс в большом городе",
+        "path": "b7a8ac9e828daef7e492.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/0/5703a20a55433cb99198f6b861dda7.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:9807",
+        "title": "Секс в большом городе",
+        "path": "043f2bf5e2a888ac9251.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/2/f/a40fed7c064c99baa20b3f06b5f857.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:9983",
+        "title": "Метод",
+        "path": "7f653497f45b532767a8.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/4/e/af0f97b62744a088540da4284b8bd4.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:9983",
+        "title": "Метод",
+        "path": "38d809fd3683fa787add.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/a/b/7637fd2d8241faa60aee98f68ce414.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100034",
+        "title": "Унесённые ветром",
+        "path": "69506fad91f984c4a81a.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/a/2/3778feb0554113be35410de572f983.jpg",
+        "kind": "Poster-3840x2160-clean"
+      },
+      {
+        "key": "movie:100071",
+        "title": "Ведьмина служба доставки",
+        "path": "920f4bccd472e9b259ab.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/b/3/9ccbbbecce4e479758adc42d482e18.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100071",
+        "title": "Ведьмина служба доставки",
+        "path": "4a1bbbf9c90535893359.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/a/4/7cfd4d57f046a7b1d1cb5377a09f21.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100072",
+        "title": "Ходячий замок",
+        "path": "8e890ee5b7b1118dd22d.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/7/e/44f559f85d430a860d0e92e2b1bc2f.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100072",
+        "title": "Ходячий замок",
+        "path": "78b91a93e389e1b3ccd9.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/a/67e5ff8efc410b95cff52a56af3b4e.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100074",
+        "title": "Навсикая из долины ветров",
+        "path": "fef8490dc8e32895f385.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/e/6a68508e8e49089af32390f9737b9a.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100074",
+        "title": "Навсикая из долины ветров",
+        "path": "e0b2f98a6923678fca63.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/5/b17f961d8547d691d2576d8cbed90f.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100076",
+        "title": "Унесенные призраками",
+        "path": "27335fa39980a8fe764d.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/0/c1c830561041bf8041d8c45339f2e1.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100076",
+        "title": "Унесенные призраками",
+        "path": "2852150c782f82d98930.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/a/9/773fb9b9d24bf6a67af25ffb4e7f60.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100107",
+        "title": "Хористы",
+        "path": "eb0a7646988006f64059.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/2/0/3c62e35e43495d9674271ce6e2be41.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100107",
+        "title": "Хористы",
+        "path": "e91166731d9c6209ca7f.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/6/9/c5eb556bdf4ba68c97cb3c65fd8618.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100108",
+        "title": "Хатико: Самый верный друг",
+        "path": "869920d425cad8fb2e0b.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/c/f614a6d02b4ff886302d503e4b2ded.jpg",
+        "kind": "BackgroundImage-1920x1080"
+      },
+      {
+        "key": "movie:109726",
+        "title": "1+1",
+        "path": "a89837aab6d6a99b377f.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/2/3bcecdfa914d9185e2ad73cb1a31f4.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:109726",
+        "title": "1+1",
+        "path": "e42b8eca8eccd161a0c4.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/a/e/b4762491864ef4be0f08971e286ea7.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:112399",
+        "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+        "path": "f496fa4d07d2350e5e18.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/e/42f98a3b534177bce8289eb02b9425.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:112399",
+        "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+        "path": "1d58d1dc4b75e870a6b0.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/4/fe9440934f4e85b36fdb3efd92f6fe.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:151445",
+        "title": "Воспоминания о Марни",
+        "path": "4529c36ac92b6dedbed2.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/c/2/149c9b0af249ab9686a70f79897b76.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:151445",
+        "title": "Воспоминания о Марни",
+        "path": "3ab20356d4b162cba862.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/4/3181c3c79c4c7e8ff87b67f1660818.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:19761",
+        "title": "Полосатый рейс",
+        "path": "769f2ade7733a6a74ce9.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/5/9/2cb62fe4ad4e94a7d03c4165b7af9e.jpg",
+        "kind": "BackgroundImage-1280x720"
+      },
+      {
+        "key": "movie:33531",
+        "title": "Брат",
+        "path": "cafedc28bcfd79af16f3.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/2/9/1d6b176d9e43edaaa6bf024475ee73.jpg",
+        "kind": "BackgroundImage-1920x1080"
+      },
+      {
+        "key": "movie:439400",
+        "title": "Зеленая книга",
+        "path": "df9e12ce7f1c0b1c9bb2.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/c/f/cae70251cf4ab2aace4f82251604bc.jpg",
+        "kind": "BackgroundImage-2880x1620"
+      },
+      {
+        "key": "movie:496579",
+        "title": "Вызов",
+        "path": "5c574248945f75054463.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/c/1/2a82e1fdff40c48946461c52be3e46.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:496579",
+        "title": "Вызов",
+        "path": "f2fdd4d8ac0ee984e371.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/5/d/6dcb063a9648d7b157eafb77c02b12.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:505880",
+        "title": "Кунг-фу жеребец",
+        "path": "98d7f9ee2245d899f070.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/c/5/2d6368e0a444898764aece72d438ae.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:505880",
+        "title": "Кунг-фу жеребец",
+        "path": "54759429ef1f38608752.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/b/9/e6e351bea84f74a97631cbec3f9105.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:526433",
+        "title": "Чудо в камере № 7",
+        "path": "7f45773ef2cd54732ff8.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/6/8/cc0a4aacef41ac80214e107d480419.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:526433",
+        "title": "Чудо в камере № 7",
+        "path": "234117f13817d38fbdc5.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/b/0/7d60c2e3b5479d9b327d82d79d2c06.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:528488",
+        "title": "Одна жизнь",
+        "path": "bf4762b942c6c123af0d.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/5/2/76d1d7121246039271eff6af02a4f4.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:528488",
+        "title": "Одна жизнь",
+        "path": "9fc8701e9b00bd11e216.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/8/5/9177579b6b4c888cb2dfae53f87e01.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:529139",
+        "title": "Артур, ты король",
+        "path": "6970dfac8ad27070e934.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/0/6/7ebdb9d1694185beefca05225867c4.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:529139",
+        "title": "Артур, ты король",
+        "path": "0aaf5afdb2ed8d1610ac.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/8/c/c7791d3cac4095a62df9d1fa72119d.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:570276",
+        "title": "Диодорова. Против течения",
+        "path": "9799171b5a2d33e9bb89.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/d/9/674f3fd12246fb811eda8ddc1b9c66.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:570276",
+        "title": "Диодорова. Против течения",
+        "path": "80fb382840e3b1176134.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/1/aeaaa68f764937a0f5a57c411c514a.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:603390",
+        "title": "Агент времени: Глава Инду. Фильм",
+        "path": "b7843400b7bd74ff7a4a.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/3/4512cb4c9449c399c2da9f8970b453.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:603390",
+        "title": "Агент времени: Глава Инду. Фильм",
+        "path": "17340e1b18f88a43f3a4.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/9/c35218aba8442faee83c7e631df9ae.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:60552",
+        "title": "Терминатор 2: Судный день",
+        "path": "17c704d7a8518ab9c236.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/8/5/fc5c0fe10e42a8b773217be88612a3.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:60552",
+        "title": "Терминатор 2: Судный день",
+        "path": "300cb45cd2608f58077a.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/2/a/d587e749e94f0581f2129413f5bb04.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:97806",
+        "title": "Легенда №17",
+        "path": "58f3edc25f1d21b3aabf.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/5/b/fd7a0ac56c4ac0851e9697f77011e7.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:97806",
+        "title": "Легенда №17",
+        "path": "2446d4c15c6d1038112d.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/b/5/47027e74644ab3a8713869e6adafdb.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:99936",
+        "title": "Небесный замок Лапута",
+        "path": "f3cbb3dc2427a70cf689.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/1/f/5c8736d8934b9ead8e3ac653635d5b.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:99936",
+        "title": "Небесный замок Лапута",
+        "path": "2fe60be7ad341a8f7808.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/b/6/667ee41128489b98687d1d8db267d1.jpg",
+        "kind": "Shots-1920x1080"
+      }
+    ],
+    "holdout_manifest": [
+      {
+        "key": "compilation:13695",
+        "title": "Игра престолов",
+        "path": "9d7921a5e7860bf4224e.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/d/2/270991272041859d4db70f70f7eef6.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:14885",
+        "title": "Кроссфаер",
+        "path": "8ddde400f50c23b5b579.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/7/7/2a5dd676a440ca840a77cb791ebcbe.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:16177",
+        "title": "Предложение",
+        "path": "17db50f11b0563ad5ac4.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/b/dbdcab7452454db9ba738ef912f81f.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:17491",
+        "title": "История дворца Куньнин",
+        "path": "8c2d8e6904d27bb80e04.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/2/0/fdb2b38e994692a83b6dcd6306d91f.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:17830",
+        "title": "Молодёжка. Новая смена",
+        "path": "6ea5af455a9786f7a919.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/4/2/c5a5e93ae041998d2268568e01bca8.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:18253",
+        "title": "Звёздное дитя",
+        "path": "c3ded4fd72af17804c54.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/3/a/47e35ab0ec429c8169df8b866e97b0.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:19338",
+        "title": "Всё в твоих руках",
+        "path": "13877b401483aafffa71.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/2/3/473c24c53349fb9feab1ca65d2914d.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:19568",
+        "title": "О моём перерождении в слизь",
+        "path": "e7fe97b0d2967daaef78.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/3/0/21e2ed1f1047c187cc52c5e0734442.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:9108",
+        "title": "Кухня",
+        "path": "0bf9315429c0dfdd1719.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/5/a/23591e4b9a4ed2b9f1a06e9484ee87.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:9807",
+        "title": "Секс в большом городе",
+        "path": "38b02e5a169fdab7c704.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/4/c/4fde8eb1ca4dc8afc9d9074b0021dc.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "compilation:9983",
+        "title": "Метод",
+        "path": "76e0cf94ba69826185c6.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/8/b/5d13798dc34b7a84636b87c4378b11.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100071",
+        "title": "Ведьмина служба доставки",
+        "path": "d5426da57b7a28b7ea8b.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/e/b4e15130cb4f9290afcf6783a453cb.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100072",
+        "title": "Ходячий замок",
+        "path": "2a12aa4ded222563b416.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/b/5/ce241992334b7684ed06f2bf3b6edb.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100074",
+        "title": "Навсикая из долины ветров",
+        "path": "1f6bd27748d28f085942.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/4/a/52736b42f14a8ba03655569a14320f.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100076",
+        "title": "Унесенные призраками",
+        "path": "c3d8390fbd3ad6266d4c.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/a/8/6af576d7834abfa25d4e37487890f5.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:100107",
+        "title": "Хористы",
+        "path": "5bbb090da467ff3807dd.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/e/3/d7197988654f02babd5a96c54f48ab.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:109726",
+        "title": "1+1",
+        "path": "1a7488194dc9a07e37ec.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/5/3/81577797ee4ff2a2e486978ae1c410.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:112399",
+        "title": "Страсти Христовы (на английском языке с русскими субтитрами)",
+        "path": "6593aa0c37946ba5f03c.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/f/0/b6f086a4ac433c9570623f1df6e9da.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:151445",
+        "title": "Воспоминания о Марни",
+        "path": "d17a9f5f56be8da93103.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/5/1/c85adcc0c54818991dc0e81b2f155b.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:496579",
+        "title": "Вызов",
+        "path": "643ebd9e5d186ba7aa17.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/9/6/47f79fef9842619a6e57a1d1bb9274.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:505880",
+        "title": "Кунг-фу жеребец",
+        "path": "97dc91b6a68a9a18fb92.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/d/9/f5f64ecd2c44ad8c21426188ef7fe1.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:526433",
+        "title": "Чудо в камере № 7",
+        "path": "780df86bf59db8fc6632.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/2/7/d84ef516a44226ae6f05cd4fde2678.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:528488",
+        "title": "Одна жизнь",
+        "path": "7ee41d4b2b9e7e280bf4.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/8/3/600a246f9e4e27abdf86eeba2cbb9d.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:529139",
+        "title": "Артур, ты король",
+        "path": "76bd56fbe0863af9b731.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/e/4/943b614f4b44a9a3173906ec7667a2.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:570276",
+        "title": "Диодорова. Против течения",
+        "path": "f8549be6a89e3a31e7ae.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/7/4/f4c858eb994f7d88084f5c901f0d9e.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:603390",
+        "title": "Агент времени: Глава Инду. Фильм",
+        "path": "aa5e74c3942a3f2526e8.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/8/a/e33db40ba14f6f9ec33e9b695c0f1a.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:60552",
+        "title": "Терминатор 2: Судный день",
+        "path": "1fe34ba306ec1de5d711.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/d/d/68d91d071b42b0aaa0270fae1e519d.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:97806",
+        "title": "Легенда №17",
+        "path": "e8c69fd6f95f32dc25ae.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/6/2/fae182e1d745a69a1f49e236b5cb6e.jpg",
+        "kind": "Shots-1920x1080"
+      },
+      {
+        "key": "movie:99936",
+        "title": "Небесный замок Лапута",
+        "path": "3abed99822f91f7c1b7b.jpg",
+        "url": "https://thumbs.dfs.ivi.ru/storage0/contents/6/e/7f85f058e141f6940a79ddfe1085e9.jpg",
+        "kind": "Shots-1920x1080"
+      }
+    ]
+  },
+  "vision_exploratory_threshold": {
+    "calibration_keys": [
+      "compilation:13695",
+      "compilation:14885",
+      "compilation:17830",
+      "compilation:18253",
+      "compilation:19338",
+      "compilation:9108",
+      "compilation:9807",
+      "movie:100074",
+      "movie:109726",
+      "movie:112399"
+    ],
+    "test_keys": [
+      "compilation:16177",
+      "compilation:17491",
+      "compilation:19568",
+      "compilation:9983",
+      "movie:100071",
+      "movie:100072",
+      "movie:100076",
+      "movie:100107",
+      "movie:151445",
+      "movie:496579",
+      "movie:505880",
+      "movie:526433",
+      "movie:528488",
+      "movie:529139",
+      "movie:570276",
+      "movie:603390",
+      "movie:60552",
+      "movie:97806",
+      "movie:99936"
+    ],
+    "threshold": 0.7386723279953002,
+    "calibration_correct_count": 4,
+    "stats": {
+      "clean": {
+        "n": 19,
+        "correct_and_accepted": 8,
+        "wrong_and_accepted": 2,
+        "outside_rejected": 4,
+        "outside_n": 4
+      },
+      "vertical": {
+        "n": 19,
+        "correct_and_accepted": 5,
+        "wrong_and_accepted": 6,
+        "outside_rejected": 4,
+        "outside_n": 4
+      },
+      "text": {
+        "n": 19,
+        "correct_and_accepted": 2,
+        "wrong_and_accepted": 0,
+        "outside_rejected": 4,
+        "outside_n": 4
+      },
+      "jpeg": {
+        "n": 19,
+        "correct_and_accepted": 6,
+        "wrong_and_accepted": 3,
+        "outside_rejected": 4,
+        "outside_n": 4
+      }
+    }
+  }
+}
