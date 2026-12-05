@@ -106,8 +106,10 @@ def test_empty_media_asks_for_words():
 
 
 def test_youtube_bot_check_explained():
-    err = _ytdlp_error("ERROR: [youtube] x: Sign in to confirm you’re not a bot.")
-    assert "YouTube" in str(err) and err.status == 502
+    for text in ("ERROR: [youtube] x: Sign in to confirm you’re not a bot.",
+                 "ERROR: [youtube] x: Sign in to confirm you're human. Use --cookies"):
+        err = _ytdlp_error(text)
+        assert "YouTube" in str(err) and err.status == 502
 
 
 def fake_ytdlp(seen):

@@ -104,7 +104,8 @@ def _platform(info: dict) -> str:
 
 def _ytdlp_error(text: str, *, cookies: bool = False) -> MediaError:
     low = text.lower()
-    if "not a bot" in low:
+    # Формулировка меняется: «confirm you're not a bot», с 05.12 — «confirm you're human».
+    if "not a bot" in low or "confirm you" in low:
         # YouTube не пускает адреса дата-центров без входа в аккаунт (замер 05.12 с VPS).
         if cookies:
             logger.warning("yt-dlp: YouTube не принял cookies — их пора выгрузить заново")
