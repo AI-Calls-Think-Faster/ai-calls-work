@@ -52,27 +52,3 @@
   font-size: 13px;
   color: var(--text-muted);
 }
-
-.state-chips {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
-.state-chip-btn {
-  background: var(--bg-surface-secondary);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  border-radius: var(--radius-pill);
-  padding: 7px 14px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.state-chip-btn:hover {
-  background: var(--bg-surface-elevated);
-  border-color: var(--accent-crimson);
-}

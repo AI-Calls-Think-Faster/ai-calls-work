@@ -149,18 +149,22 @@ export function Header({
                 </div>
 
                 <div className="ivi-notif-list">
-                  {notifications.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`ivi-notif-item ${item.read ? '' : 'ivi-notif-item--unread'}`}
-                    >
-                      <div className="ivi-notif-top">
-                        <span className="ivi-notif-title">{item.title}</span>
-                        <span className="ivi-notif-time">{item.time}</span>
+                  {notifications.length === 0 ? (
+                    <div className="ivi-notif-empty">Уведомлений пока нет</div>
+                  ) : (
+                    notifications.map((item) => (
+                      <div
+                        key={item.id}
+                        className={`ivi-notif-item ${item.read ? '' : 'ivi-notif-item--unread'}`}
+                      >
+                        <div className="ivi-notif-top">
+                          <span className="ivi-notif-title">{item.title}</span>
+                          <span className="ivi-notif-time">{item.time}</span>
+                        </div>
+                        <p className="ivi-notif-body">{item.body}</p>
                       </div>
-                      <p className="ivi-notif-body">{item.body}</p>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
             )}

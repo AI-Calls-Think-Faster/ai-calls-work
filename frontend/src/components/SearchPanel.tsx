@@ -10,7 +10,6 @@ import {
 import { MAX_QUERY_LENGTH } from '../api/search';
 import type { Modality, SearchInput } from '../api/types';
 import { env } from '../config/env';
-import { EXAMPLE_QUERIES } from '../config/exampleQueries';
 import {
   MEDIA_MODALITIES,
   MODALITIES,
@@ -21,7 +20,6 @@ import { useVoiceRecorder, voiceSupported, type VoiceRecording } from '../hooks/
 import { formatFileSize } from '../utils/format';
 import {
   AudioIcon,
-  ChevronRightIcon,
   CloseIcon,
   ImageIcon,
   LinkIcon,
@@ -48,7 +46,6 @@ interface SearchPanelProps {
   query: string;
   file: File | null;
   linkUrl: string | null;
-  activeQuery: string | null;
   isLoading: boolean;
   validationError: string | null;
   onQueryChange: (value: string) => void;
@@ -63,7 +60,6 @@ export function SearchPanel({
   query,
   file,
   linkUrl,
-  activeQuery,
   isLoading,
   validationError,
   onQueryChange,
@@ -89,7 +85,6 @@ export function SearchPanel({
     },
     onError: setLocalError,
   });
-  const chipsTrackRef = useRef<HTMLDivElement>(null);
 
   const inlineLinkMatch = !file && !linkUrl ? detectVideoLink(query, false) : null;
 
@@ -213,24 +208,6 @@ export function SearchPanel({
       file,
       linkUrl: null,
     });
-  };
-
-  const handleChipClick = (chipQuery: string) => {
-    setLocalError(null);
-    onQueryChange(chipQuery);
-    onFileChange(null);
-    onLinkChange(null);
-    setShowLinkInput(false);
-    onSubmit({
-      modality: 'text',
-      query: chipQuery,
-      file: null,
-      linkUrl: null,
-    });
-  };
-
-  const scrollChipsRight = () => {
-    chipsTrackRef.current?.scrollBy({ left: 320, behavior: 'smooth' });
   };
 
   const errorText = localError || validationError;
@@ -436,30 +413,6 @@ export function SearchPanel({
             {errorText}
           </p>
         )}
-      </div>
-
-      <div className="search-chips-wrap">
-        <div ref={chipsTrackRef} className="search-chips-track">
-          {EXAMPLE_QUERIES.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              className={`search-chip ${activeQuery === chip.query ? 'search-chip--active' : ''}`}
-              onClick={() => handleChipClick(chip.query)}
-            >
-              <span>{chip.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          className="search-chips-scroll-btn"
-          aria-label="Прокрутить подсказки вправо"
-          onClick={scrollChipsRight}
-        >
-          <ChevronRightIcon />
-        </button>
       </div>
     </section>
   );

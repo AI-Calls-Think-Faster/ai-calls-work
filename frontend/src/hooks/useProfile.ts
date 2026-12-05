@@ -96,22 +96,7 @@ function readInitialAuth(customProfile: DemoProfile | null): { mode: AuthMode; p
   return { mode: 'auth_screen', profileId: DEMO_PROFILES[0].id };
 }
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'notif-links',
-    title: 'Поиск по ссылкам из соцсетей',
-    body: 'Вставьте ссылку на TikTok, YouTube Shorts или VK Видео — агент определит фильм по кадрам и звуку.',
-    time: 'Сейчас',
-    read: false,
-  },
-  {
-    id: 'notif-history',
-    title: 'Умная история просмотров',
-    body: 'Отмеченные фильмы не попадают в подборки, но остаются доступны при прямом поиске по названию.',
-    time: 'Сегодня',
-    read: false,
-  },
-];
+const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
 
 export function useProfile() {
   const [customProfile, setCustomProfile] = useState<DemoProfile | null>(() => readCustomProfile());
@@ -199,19 +184,6 @@ export function useProfile() {
     [],
   );
 
-  const pushNotification = useCallback((title: string, body: string) => {
-    setNotifications((prev) => [
-      {
-        id: `notif-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-        title,
-        body,
-        time: 'Только что',
-        read: false,
-      },
-      ...prev.slice(0, 7),
-    ]);
-  }, []);
-
   const switchProfile = useCallback(
     (profileId: string) => {
       const target = profiles.find((p) => p.id === profileId);
@@ -219,12 +191,8 @@ export function useProfile() {
       setActiveProfileId(target.id);
       setAuthMode('authenticated');
       persistAuth('authenticated', target.id);
-      pushNotification(
-        `Профиль: ${target.name}`,
-        'Подбор фильмов теперь учитывает историю просмотров этого профиля.',
-      );
     },
-    [persistAuth, profiles, pushNotification],
+    [persistAuth, profiles],
   );
 
   const loginAs = useCallback(
@@ -304,12 +272,8 @@ export function useProfile() {
         ...prev,
         [activeProfile.id]: updated.length,
       }));
-      pushNotification(
-        `Добавлено в историю: ${item.title}`,
-        'Тематический поиск больше не будет предлагать этот тайтл.',
-      );
     },
-    [activeProfile, pushNotification],
+    [activeProfile],
   );
 
   const removeWatched = useCallback(
@@ -339,6 +303,10 @@ export function useProfile() {
     setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
   }, []);
 
+  const clearNotifications = useCallback(() => {
+    setNotifications([]);
+  }, []);
+
   return {
     authMode,
     activeProfile,
@@ -358,5 +326,6 @@ export function useProfile() {
     addWatched,
     removeWatched,
     markAllRead,
+    clearNotifications,
   };
 }

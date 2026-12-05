@@ -4,11 +4,9 @@ import { AuthScreen } from './components/AuthScreen';
 import { Clarification } from './components/Clarification';
 import { EmptyState } from './components/EmptyState';
 import { ErrorState } from './components/ErrorState';
-import { ExpertPanel } from './components/ExpertPanel';
 import { Header } from './components/Header';
 import { AlertIcon, ChevronRightIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
-import { Interpretation } from './components/Interpretation';
 import { PosterCard } from './components/PosterCard';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
@@ -31,7 +29,6 @@ export default function App() {
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string>(() => pickNextGreeting());
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isExpertOpen, setIsExpertOpen] = useState(false);
   const [isWatchHistoryOpen, setIsWatchHistoryOpen] = useState(false);
 
   const { theme, toggleTheme } = useTheme();
@@ -108,21 +105,6 @@ export default function App() {
       );
     },
     [dialogs, profile.activeProfile, profile.watchedKeys, search],
-  );
-
-  const handleSelectExample = useCallback(
-    (exampleQuery: string) => {
-      setQuery(exampleQuery);
-      setFile(null);
-      setLinkUrl(null);
-      void executeSearch({
-        modality: 'text',
-        query: exampleQuery,
-        file: null,
-        linkUrl: null,
-      });
-    },
-    [executeSearch],
   );
 
   const handleClarification = useCallback(
@@ -233,7 +215,6 @@ export default function App() {
             query={query}
             file={file}
             linkUrl={linkUrl}
-            activeQuery={search.input?.query ?? null}
             isLoading={isLoading}
             validationError={validationError}
             onQueryChange={setQuery}
@@ -273,8 +254,6 @@ export default function App() {
                 loadingModality={null}
               />
 
-              <Interpretation interpretation={data.interpretation} />
-
               {data.clarification && (
                 <Clarification
                   clarification={data.clarification}
@@ -284,12 +263,7 @@ export default function App() {
                 />
               )}
 
-              {showEmpty && (
-                <EmptyState
-                  emptyReason={data.empty_reason}
-                  onSelectExample={handleSelectExample}
-                />
-              )}
+              {showEmpty && <EmptyState emptyReason={data.empty_reason} />}
 
               {activeItems.length > 0 && (
                 <section className="ivi-container results-section" aria-label="Результаты поиска">
@@ -345,13 +319,6 @@ export default function App() {
           )}
         </main>
       </div>
-
-      <ExpertPanel
-        isOpen={isExpertOpen}
-        data={data}
-        onOpen={() => setIsExpertOpen(true)}
-        onClose={() => setIsExpertOpen(false)}
-      />
 
       <WatchHistoryModal
         isOpen={isWatchHistoryOpen}

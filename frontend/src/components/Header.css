@@ -172,6 +172,13 @@
   overflow-y: auto;
 }
 
+.ivi-notif-empty {
+  padding: 18px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 .ivi-notif-item {
   background: transparent;
   border: none;
