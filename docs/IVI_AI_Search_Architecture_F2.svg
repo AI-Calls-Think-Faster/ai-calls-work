@@ -96,14 +96,14 @@
 <rect x="380" y="1710" width="560" height="140" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
 <rect x="375" y="1705" width="570" height="150" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
 <text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="660.0" y="1752.5">Evidence Checker (LLM, DeepSeek МАИ):</tspan><tspan x="660.0" y="1775.0">карточка «Описание / Факты / Сюжет»,</tspan><tspan x="660.0" y="1797.5">цитата сверяется дословно; спойлеры</tspan><tspan x="660.0" y="1820.0">и английские тексты не цитируются</tspan></text>
-<rect x="1010" y="1725" width="270" height="110" rx="2" fill="#f3f3f1" stroke="#b9b9b2" stroke-width="2" stroke-dasharray="8 6" />
-<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#77776f" text-anchor="middle" font-weight="400"><tspan x="1145.0" y="1763.8">Реранкер:</tspan><tspan x="1145.0" y="1786.3">не подключён,</tspan><tspan x="1145.0" y="1808.8">не проверялся</tspan></text>
+<rect x="960" y="1712" width="340" height="150" rx="2" fill="#f3f3f1" stroke="#b9b9b2" stroke-width="2" stroke-dasharray="8 6" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="16" fill="#77776f" text-anchor="middle" font-weight="400"><tspan x="1130.0" y="1762.6">Реранкер bge-reranker-v2-m3:</tspan><tspan x="1130.0" y="1782.6">замерен 06.12 — не включён:</tspan><tspan x="1130.0" y="1802.6">MRR 0,887 → 0,876, P@5 35 → 32;</tspan><tspan x="1130.0" y="1822.6">17–36 с на запрос на CPU</tspan></text>
 <polyline points="660,1850 660,1920" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
 <rect x="400" y="1920" width="520" height="130" rx="18" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
 <text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="660.0" y="1967.9">Ответ: топ-5 с причинами;</tspan><tspan x="660.0" y="1991.7">цитата + источник (Иви, Википедия,</tspan><tspan x="660.0" y="2015.4">Wikidata…); непроверенные; trace</tspan></text>
 <text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#595959" text-anchor="middle" font-weight="400"><tspan x="660" y="2090.0">у каждого эндпоинта есть …/stream: parse → preview → retrieval → check</tspan></text>
 </g>
-<text font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#595959" text-anchor="start" font-weight="400"><tspan x="64" y="2290.0">Оранжевым — новое в PR #44. Векторы чанков и внешние тексты в сервисе появятся,</tspan><tspan x="64" y="2318.0">когда бэкенд импортирует их (docs/ivi/12-external-features.md, раздел 0).</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#595959" text-anchor="start" font-weight="400"><tspan x="64" y="2290.0">Оранжевым — новое в PR #44. В проде с 06.12 (релиз 51cacb5): режим f2,</tspan><tspan x="64" y="2318.0">66 963 вектора чанков в памяти, один процесс API ≈ 1,5 ГиБ.</tspan></text>
 <rect x="1610" y="0" width="1120" height="1330" fill="white" stroke="#d8d8d8" stroke-width="2" />
 <text font-family="DejaVu Sans, Arial, sans-serif" font-size="33" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="1674" y="65.0">Подготовка каталога</tspan></text>
 <g transform="translate(1674,120)">
@@ -140,7 +140,7 @@
 <polyline points="495,895 495,950" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
 <rect x="155" y="950" width="680" height="100" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
 <rect x="150" y="945" width="690" height="110" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
-<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="495.0" y="994.8">Старт сервиса: BM25 + векторы чанков в памяти</tspan><tspan x="495.0" y="1018.5">(≈ 275 МБ); докодирует только изменённое</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="495.0" y="994.8">Старт сервиса: BM25 + векторы чанков в памяти</tspan><tspan x="495.0" y="1018.5">(≈ 275 МБ); &gt; 500 пропусков → режим B</tspan></text>
 </g>
 <text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#595959" text-anchor="start" font-weight="400"><tspan x="1674" y="1235.0">Рекомендуем только тайтлы каталога Иви: внешние данные расширяют знания</tspan><tspan x="1674" y="1261.6">о них, но новых фильмов не добавляют. IMDb — только для поиска, не показываем.</tspan></text>
 <rect x="1610" y="1410" width="1120" height="970" fill="white" stroke="#d8d8d8" stroke-width="2" />
