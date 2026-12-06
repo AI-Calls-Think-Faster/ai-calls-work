@@ -1801,9 +1801,24 @@ export async function mockSearch(
   return response;
 }
 
-function toCandidate(item: CatalogItem): CandidateCard {
+function toCandidate(item: CatalogItem, matched?: string[]): CandidateCard {
   const { table, id, title, years, poster, content_type, ivi_rating, age_restriction } = item;
-  return { table, id, title, years, poster, content_type, ivi_rating, age_restriction };
+  const { genres, origin_country, synopsis, ivi_url } = item;
+  return {
+    table,
+    id,
+    title,
+    years,
+    poster,
+    content_type,
+    ivi_rating,
+    age_restriction,
+    genres,
+    origin_country,
+    synopsis,
+    ivi_url,
+    ...(matched ? { matched } : {}),
+  };
 }
 
 /**
@@ -1835,7 +1850,7 @@ async function emitMockStages(
     candidates: [...found.slice(0, 3), decoys[0], ...found.slice(3), decoys[1], decoys[2]]
       .filter(Boolean)
       .slice(0, 8)
-      .map(toCandidate),
+      .map((item) => toCandidate(item)),
   });
 
   await delayWithAbort(latency * 0.45, signal);
@@ -1862,7 +1877,16 @@ async function emitMockStages(
     watch_history_status: trace.watch_history_status,
     excluded_watched: trace.excluded_watched,
     top: found.map((item) => item.title).slice(0, 5),
-    candidates: [...found, decoys[3]].filter(Boolean).slice(0, 8).map(toCandidate),
+    // Найденное выполняет условия каталога (как у живого отбора), лишний кандидат — нет.
+    candidates: [...found, decoys[3]]
+      .filter(Boolean)
+      .slice(0, 8)
+      .map((item) =>
+        toCandidate(
+          item,
+          foundKeys.has(itemKey(item)) ? response.interpretation.hard_filters.map((c) => c.id) : [],
+        ),
+      ),
   });
 
   if (trace.route !== 'filters') {

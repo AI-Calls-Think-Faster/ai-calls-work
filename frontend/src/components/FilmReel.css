@@ -401,12 +401,14 @@ button.film-reel-frame {
   outline-offset: 3px;
 }
 
-/* Пока что-то выбрано, остальные кадры чуть приглушены. */
-.film-reel--settled:has(.film-reel-frame--selected) .film-reel-frame--interactive:not(.film-reel-frame--selected) .film-reel-picture {
+/* Пока что-то выбрано, остальные кадры чуть приглушены — и в выдаче, и на паузе во время поиска. */
+.film-reel--settled:has(.film-reel-frame--selected) .film-reel-frame--interactive:not(.film-reel-frame--selected) .film-reel-picture,
+.film-reel--live:has(.film-reel-frame--selected) .film-reel-frame--interactive:not(.film-reel-frame--selected) .film-reel-picture {
   filter: brightness(0.62) saturate(0.8);
 }
 
-.film-reel--settled .film-reel-picture {
+.film-reel--settled .film-reel-picture,
+.film-reel--live .film-reel-frame--interactive .film-reel-picture {
   transition: box-shadow 0.35s ease, filter 0.25s ease;
 }
 

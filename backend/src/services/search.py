@@ -94,7 +94,10 @@ class TextSearch:
         card = self.cards.get((raw["table"], raw["id"]))
         if card is None:
             return raw
-        return card.model_dump(include=CANDIDATE_FIELDS)
+        # `matched` — условия каталога, которые тайтл уже выполняет: считает ML, карточка не знает.
+        return card.model_dump(include=CANDIDATE_FIELDS) | {k: raw[k] for k in ("matched",) if k in raw}
 
 
-CANDIDATE_FIELDS = {"table", "id", "title", "content_type", "years", "poster", "ivi_rating", "age_restriction"}
+# Описание, страна и жанры — для плашки тайтла: его можно выбрать из ленты, не дожидаясь конца поиска.
+CANDIDATE_FIELDS = {"table", "id", "title", "content_type", "years", "poster", "ivi_rating", "age_restriction",
+                    "genres", "origin_country", "synopsis", "ivi_url"}

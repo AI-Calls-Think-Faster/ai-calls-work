@@ -39,6 +39,10 @@ interface FilmReelProps {
   result: SearchResponse | null;
   selectedKey: string | null;
   onSelect: (key: string) => void;
+  /** Клик по кадру во время поиска: узнали тайтл, не дожидаясь конца проверки. */
+  onPeek: (card: CandidateCard) => void;
+  /** Плашка кадра открыта во время поиска: плёнка плавно встаёт, чтобы кадр не уехал. */
+  paused: boolean;
   /** Лента встала и стала выдачей. */
   onSettled: () => void;
 }
@@ -136,6 +140,8 @@ export function FilmReel({
   result,
   selectedKey,
   onSelect,
+  onPeek,
+  paused,
   onSettled,
 }: FilmReelProps) {
   const reduced = useReducedMotion();
@@ -147,6 +153,7 @@ export function FilmReel({
   const supplyRef = useRef<SVGSVGElement>(null);
   const takeupRef = useRef<SVGSVGElement>(null);
   const phaseRef = useRef(phase);
+  const pausedRef = useRef(paused);
   const finaleAtRef = useRef(0);
   /** Где стояли кадры перед раскладкой по рангу — для плавной перестановки (FLIP). */
   const flipRef = useRef<Map<string, number> | null>(null);
@@ -162,6 +169,10 @@ export function FilmReel({
   useEffect(() => {
     resultRef.current = result;
   }, [result]);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   const retrievalCards = progress.retrieval?.candidates;
   const previewCards = progress.preview?.candidates;
@@ -265,7 +276,7 @@ export function FilmReel({
           return;
         }
       } else {
-        const target = phaseRef.current === 'finale' ? FINALE_SPEED : 1;
+        const target = phaseRef.current === 'finale' ? FINALE_SPEED : pausedRef.current ? 0 : 1;
         speed += (target - speed) * Math.min(1, dt / 450);
         const step = dt * SPEED * speed;
         offset = (offset + step) % width;
@@ -363,9 +374,9 @@ export function FilmReel({
         ? 'Заряжаем плёнку: кандидаты появятся, как только модель разберёт запрос.'
         : 'Заряжаем плёнку: сначала разбираем медиа, потом подберём кандидатов.';
   } else if (checking) {
-    note = 'Сверяем описания Иви с условиями запроса: лишнее вырежем, совпавшее останется.';
+    note = 'Сверяем описания Иви с условиями запроса: лишнее вырежем, совпавшее останется. Узнали своё — нажмите на кадр.';
   } else {
-    note = 'Черновой отбор быстрой модели — основная ещё разбирает запрос, состав уточнится.';
+    note = 'Черновой отбор быстрой модели — основная ещё разбирает запрос. Узнали своё — нажмите на кадр.';
   }
 
   const shown =
@@ -405,9 +416,20 @@ export function FilmReel({
                     frame={frame}
                     index={index}
                     rank={ranks.get(frame.key)}
-                    interactive={settled && copy === 0 && frame.card !== null}
-                    selected={settled && frame.key === selectedKey}
-                    onSelect={onSelect}
+                    interactive={
+                      frame.card !== null &&
+                      frame.state !== 'cut' &&
+                      (settled ? copy === 0 : phase === 'live')
+                    }
+                    focusable={copy === 0}
+                    selected={(settled || phase === 'live') && frame.key === selectedKey}
+                    onSelect={
+                      settled
+                        ? onSelect
+                        : () => {
+                            if (frame.card) onPeek(frame.card);
+                          }
+                    }
                   />
                 ))}
               </div>
@@ -427,11 +449,13 @@ interface FrameViewProps {
   index: number;
   rank: number | undefined;
   interactive: boolean;
+  /** Копии ленты (бесшовный круг) скрыты от скринридера — и с клавиатуры в них не попасть. */
+  focusable: boolean;
   selected: boolean;
   onSelect: (key: string) => void;
 }
 
-function FrameView({ frame, index, rank, interactive, selected, onSelect }: FrameViewProps) {
+function FrameView({ frame, index, rank, interactive, focusable, selected, onSelect }: FrameViewProps) {
   const { card, state } = frame;
   const style = { '--drop-rot': `${index % 2 ? -14 : 12}deg` } as CSSProperties;
   const className = [
@@ -496,6 +520,7 @@ function FrameView({ frame, index, rank, interactive, selected, onSelect }: Fram
         className={className}
         style={style}
         data-key={frame.key}
+        tabIndex={focusable ? undefined : -1}
         aria-pressed={selected}
         aria-label={`${card.title} — ${FRAME_TAG[state]}`}
         onClick={() => onSelect(frame.key)}

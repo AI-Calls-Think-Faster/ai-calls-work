@@ -41,6 +41,8 @@
 
 .reel-detail {
   margin-top: -6px;
+  /* «Подробнее» в плашке тайтла прокручивает сюда — не под шапку. */
+  scroll-margin-top: 88px;
   margin-bottom: 40px;
 }
 

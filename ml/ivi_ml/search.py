@@ -618,7 +618,8 @@ class SearchService:
             retrieval = replace(retrieval, hits=narrowed.hits)
         retrieval = replace(retrieval, hits=retrieval.hits[:limit])
         if progress is not None:
-            progress("retrieval", retrieval_progress(retrieval, len(self.retriever.items), self.k_check))
+            progress("retrieval", retrieval_progress(
+                retrieval, len(self.retriever.items), self.k_check, interp=interp, query=parsed.query))
         question = None
         if narrowed is not None and narrowed.question is not None:
             question = narrowing_clarification(narrowed.question, narrowed.state)
@@ -663,10 +664,32 @@ Progress = Callable[[str, dict[str, Any]], None]
 PROGRESS_TOP = 5
 
 
-def candidate_cards(retrieval: Retrieval, limit: int) -> list[dict[str, Any]]:
-    """Кандидаты для экрана ожидания: ключ, название, годы, постер — по порядку отбора."""
-    return [{"table": h.item.table, "id": h.item.id, "title": h.item.title, "years": list(h.item.years),
-             "poster": h.item.poster} for h in retrieval.hits[:limit]]
+def candidate_cards(
+    retrieval: Retrieval, limit: int, interp: Interpretation | None = None, query: SearchQuery | None = None,
+) -> list[dict[str, Any]]:
+    """Кандидаты для экрана ожидания: ключ, название, годы, постер — по порядку отбора.
+
+    С разбором — ещё `matched`: id условий каталога, которые тайтл уже выполняет. Это факты
+    до проверки описания: по ним пользователь может выбрать тайтл, не дожидаясь конца поиска.
+    """
+    cards = []
+    for h in retrieval.hits[:limit]:
+        card: dict[str, Any] = {"table": h.item.table, "id": h.item.id, "title": h.item.title,
+                                "years": list(h.item.years), "poster": h.item.poster}
+        if interp is not None and query is not None:
+            card["matched"] = matched_filters(h.item, interp, query)
+        cards.append(card)
+    return cards
+
+
+def matched_filters(item: CatalogItem, interp: Interpretation, q: SearchQuery) -> list[str]:
+    """id жёстких условий, выполненных карточкой. Названный по имени тайтл мог пройти мимо
+    фильтра — поэтому сверяем каждого кандидата, а не считаем выполненным всё."""
+    return [
+        c.id for c in interp.hard_filters
+        if (any(matches(item, g) for g in q.filter_alternatives) if c.field == "alternatives"
+            else field_matches(item, q.filters, c.field))
+    ]
 
 
 def route_reason(route: str, interp: Interpretation) -> str:
@@ -682,7 +705,10 @@ def parse_progress(parsed: ParseResult, interp: Interpretation, parse_ms: int) -
     }
 
 
-def retrieval_progress(retrieval: Retrieval, catalog_size: int, limit: int = DEFAULT_K_CHECK) -> dict[str, Any]:
+def retrieval_progress(
+    retrieval: Retrieval, catalog_size: int, limit: int = DEFAULT_K_CHECK, *,
+    interp: Interpretation | None = None, query: SearchQuery | None = None,
+) -> dict[str, Any]:
     rt = retrieval.trace
     timings = rt.get("timings_ms", {})
     return {
@@ -692,7 +718,7 @@ def retrieval_progress(retrieval: Retrieval, catalog_size: int, limit: int = DEF
         "watch_history_status": rt.get("watch_history_status", "empty"),
         "excluded_watched": rt.get("excluded_watched", 0),
         "top": [h.item.title for h in retrieval.hits[:PROGRESS_TOP]],
-        "candidates": candidate_cards(retrieval, limit),
+        "candidates": candidate_cards(retrieval, limit, interp, query),
     }
 
 

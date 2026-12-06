@@ -95,6 +95,15 @@ export function useSearch() {
     });
   }, []);
 
+  /**
+   * Остановить поиск на выбранном ответе: пользователь узнал тайтл в ленте раньше, чем
+   * закончилась проверка. Этапы и время старта остаются — лента отыграет финал, а не начнётся заново.
+   */
+  const stopWith = useCallback((data: SearchResponse) => {
+    controllerRef.current?.abort();
+    setState((prev) => (prev.status === 'loading' ? { ...prev, status: 'success', data, error: null } : prev));
+  }, []);
+
   const retry = useCallback(() => {
     if (state.input) {
       void run(state.input);
@@ -117,6 +126,7 @@ export function useSearch() {
     ...state,
     run,
     restore,
+    stopWith,
     retry,
     reset,
   };

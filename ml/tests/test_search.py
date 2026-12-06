@@ -209,6 +209,16 @@ def test_recognized_titles_are_kept_only_for_identify():
     assert q.recognized_titles == [] and "recognized_titles без identify → убрано" in notes
 
 
+def test_retrieval_candidates_carry_conditions_their_card_already_meets():
+    # Выбор тайтла до конца поиска: факты — только то, что карточка уже выполняет.
+    # «Сеул» найден по имени мимо фильтра «фильм»: тип у него не сошёлся, название — да.
+    stages = {}
+    run({"filters": {"title": "Сеул", "content_type": "movie"}}, "фильм Сеул",
+        progress=lambda stage, data: stages.setdefault(stage, data))
+    by_id = {c["id"]: c for c in stages["retrieval"]["candidates"]}
+    assert by_id[4]["matched"] == ["f-title"]
+
+
 def test_progress_skips_check_stage_without_checker():
     stages = []
     run({"filters": {"genres": ["Комедии"]}}, progress=lambda stage, data: stages.append(stage))

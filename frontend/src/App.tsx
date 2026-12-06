@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDemoPreset, isValidDemoPresetKey } from './api/mock/mockSearch';
-import type { Modality, NarrowingAnswer, SearchInput } from './api/types';
+import type { CandidateCard, Modality, NarrowingAnswer, SearchInput } from './api/types';
 import { AuthScreen } from './components/AuthScreen';
 import { Clarification } from './components/Clarification';
 import { EmptyState } from './components/EmptyState';
@@ -13,6 +13,7 @@ import { NarrowingBar } from './components/NarrowingBar';
 import { PipelineToggle } from './components/PipelineToggle';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
+import { TitleSheet } from './components/TitleSheet';
 import { TopCard } from './components/TopCard';
 import { NoConfirmedNotice, UnverifiedCard } from './components/UnverifiedSection';
 import { WatchHistoryModal } from './components/WatchHistoryModal';
@@ -22,6 +23,7 @@ import { useDialogHistory, type SearchDialog } from './hooks/useDialogHistory';
 import { useProfile } from './hooks/useProfile';
 import { useSearch } from './hooks/useSearch';
 import { useTheme } from './hooks/useTheme';
+import { cardItem, chosenResponse, liveCard, liveFacts } from './utils/chosen';
 import { itemKey } from './utils/keys';
 import './App.css';
 
@@ -58,9 +60,44 @@ export default function App() {
         ? `r${search.data.request_id}`
         : 'none';
   const [settledReel, setSettledReel] = useState<string | null>(null);
-  const [picked, setPicked] = useState<{ reel: string; key: string } | null>(null);
+  // sheet — плашка тайтла снизу: открывается кликом по кадру, а не первым тайтлом выдачи.
+  const [picked, setPicked] = useState<{ reel: string; key: string; sheet: boolean } | null>(null);
   const handleReelSettled = useCallback(() => setSettledReel(reelKey), [reelKey]);
-  const handlePick = useCallback((key: string) => setPicked({ reel: reelKey, key }), [reelKey]);
+  const handlePick = useCallback(
+    (key: string) => setPicked({ reel: reelKey, key, sheet: true }),
+    [reelKey],
+  );
+  const closeSheet = useCallback(
+    () => setPicked((prev) => (prev ? { ...prev, sheet: false } : prev)),
+    [],
+  );
+  const detailRef = useRef<HTMLElement>(null);
+  const showDetails = useCallback(() => {
+    closeSheet();
+    detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [closeSheet]);
+
+  // Кадр, открытый во время поиска: лента на паузе, «вот оно» остановит подбор на нём.
+  const [peek, setPeek] = useState<{ reel: string; card: CandidateCard } | null>(null);
+  const handlePeek = useCallback((card: CandidateCard) => setPeek({ reel: reelKey, card }), [reelKey]);
+  const closePeek = useCallback(() => setPeek(null), []);
+  /** Ход, который сейчас ищется: остановленный выбором поиск пишем в историю сами. */
+  const pendingTurnRef = useRef<{
+    rawInput: Omit<SearchInput, 'watchedKeys' | 'hasProfile'>;
+    appendToActive?: boolean;
+  } | null>(null);
+
+  // Поиск закончился сам, пока плашка кадра была открыта: тайтл в выдаче — плашка остаётся
+  // уже с итоговыми фактами; не попал — закрываем.
+  useEffect(() => {
+    if (!peek || search.status === 'loading') return;
+    if (search.status === 'success' && peek.reel === reelKey && search.data) {
+      const key = itemKey(peek.card);
+      const found = [...search.data.items, ...search.data.unverified_items].some((item) => itemKey(item) === key);
+      if (found) setPicked({ reel: peek.reel, key, sheet: true });
+    }
+    setPeek(null);
+  }, [peek, reelKey, search.data, search.status]);
 
   useEffect(() => {
     if (demoAppliedRef.current) return;
@@ -98,6 +135,7 @@ export default function App() {
         hasProfile: Boolean(profile.activeProfile),
         profileId: profile.activeProfile?.id,
       };
+      pendingTurnRef.current = { rawInput, appendToActive: options?.appendToActive };
       const result = await search.run(fullInput);
       if (result) {
         dialogs.recordSearchTurn(
@@ -113,6 +151,33 @@ export default function App() {
     },
     [dialogs, profile.activeProfile, profile.watchedKeys, search],
   );
+
+  /** «Вот оно»: поиск встаёт на выбранном кадре, тайтл становится ответом и ходом диалога. */
+  const handleChoose = useCallback(() => {
+    if (!peek || search.status !== 'loading' || !search.input) return;
+    const elapsed = search.startedAt !== null ? performance.now() - search.startedAt : 0;
+    const response = chosenResponse(
+      peek.card,
+      search.progress,
+      { query: search.input.query, modality: search.input.modality },
+      elapsed,
+    );
+    search.stopWith(response);
+    setPicked({ reel: peek.reel, key: itemKey(peek.card), sheet: true });
+    setPeek(null);
+    const turn = pendingTurnRef.current;
+    if (turn) {
+      dialogs.recordSearchTurn(
+        {
+          query: response.query || turn.rawInput.query,
+          modality: turn.rawInput.modality,
+          linkUrl: turn.rawInput.linkUrl ?? null,
+          response,
+        },
+        { appendToActive: turn.appendToActive },
+      );
+    }
+  }, [dialogs, peek, search]);
 
   const handleSubmit = useCallback(
     (input: SearchInput) => {
@@ -276,6 +341,11 @@ export default function App() {
     : selectedPartial
       ? itemKey(selectedPartial)
       : null;
+  // Плашка остаётся и на финале ленты: тайтл, выбранный во время поиска, не пропадает.
+  const sheetItem =
+    result && picked?.reel === reelKey && picked.sheet ? (selectedVerified ?? selectedPartial) : undefined;
+  const peekActive = isLoading && peek?.reel === reelKey ? peek : null;
+  const peekCard = peekActive ? liveCard(peekActive.card, search.progress) : null;
 
   const validationError =
     search.status === 'error' && search.error?.kind === 'validation'
@@ -342,8 +412,10 @@ export default function App() {
               progress={search.progress}
               startedAt={search.startedAt}
               result={result}
-              selectedKey={selectedKey}
+              selectedKey={peekActive ? itemKey(peekActive.card) : selectedKey}
               onSelect={handlePick}
+              onPeek={handlePeek}
+              paused={peekActive !== null}
               onSettled={handleReelSettled}
             />
           )}
@@ -388,7 +460,7 @@ export default function App() {
               {showEmpty && <EmptyState emptyReason={result.empty_reason} />}
 
               {hasResults && (
-                <section className="ivi-container reel-detail" aria-label="Почему подходит">
+                <section ref={detailRef} className="ivi-container reel-detail" aria-label="Почему подходит">
                   {activeItems.length === 0 && <NoConfirmedNotice />}
                   {selectedVerified && (
                     <TopCard key={itemKey(selectedVerified)} item={selectedVerified} />
@@ -401,6 +473,24 @@ export default function App() {
             </>
           )}
         </main>
+
+        {peekCard ? (
+          <TitleSheet
+            item={cardItem(peekCard)}
+            live={liveFacts(peekCard, search.progress)}
+            onClose={closePeek}
+            onChoose={handleChoose}
+          />
+        ) : (
+          sheetItem && (
+            <TitleSheet
+              item={sheetItem}
+              filters={result?.interpretation.hard_filters}
+              onClose={closeSheet}
+              onDetails={settled ? showDetails : undefined}
+            />
+          )
+        )}
       </div>
 
       <InputPipeline

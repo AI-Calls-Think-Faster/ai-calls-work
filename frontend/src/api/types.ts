@@ -230,12 +230,24 @@ export interface ParseStage {
   interpretation: Interpretation;
 }
 
-/** Кандидат отбора — карточка без описания: для живой ленты на экране ожидания. */
+/**
+ * Кандидат отбора — карточка для живой ленты на экране ожидания. Описание, страна и жанры —
+ * для плашки тайтла: его можно выбрать, не дожидаясь конца поиска.
+ */
 export type CandidateCard = Pick<
   CatalogItem,
   'table' | 'id' | 'title' | 'years' | 'poster'
 > &
-  Partial<Pick<CatalogItem, 'content_type' | 'ivi_rating' | 'age_restriction'>>;
+  Partial<
+    Pick<
+      CatalogItem,
+      'content_type' | 'ivi_rating' | 'age_restriction' | 'genres' | 'origin_country' | 'synopsis' | 'ivi_url'
+    >
+  > & {
+    /** id жёстких условий (`Interpretation.hard_filters`), которые карточка уже выполняет.
+     *  Есть только у кандидатов основного отбора: черновой не знает разбора. */
+    matched?: string[];
+  };
 
 /** Черновой отбор быстрой моделью (gpt-oss, ~1 с), пока основной разбор ещё думает. В выдачу не идёт. */
 export interface PreviewStage {
