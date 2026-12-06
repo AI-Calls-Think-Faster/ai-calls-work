@@ -21,6 +21,7 @@ import { formatFileSize } from '../utils/format';
 import {
   AudioIcon,
   CloseIcon,
+  DropIcon,
   ImageIcon,
   PaperclipIcon,
   SearchIcon,
@@ -131,6 +132,45 @@ export function SearchPanel({
     e.target.value = '';
   };
 
+  // Файл тащат над окном: строка поиска подсвечивается, а бросок мимо неё не открывает файл
+  // во вкладке браузера вместо сайта.
+  const [fileOverWindow, setFileOverWindow] = useState(false);
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = (e: globalThis.DragEvent) => Boolean(e.dataTransfer?.types.includes('Files'));
+    const onEnter = (e: globalThis.DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth += 1;
+      setFileOverWindow(true);
+    };
+    const onLeave = (e: globalThis.DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setFileOverWindow(false);
+    };
+    const onOver = (e: globalThis.DragEvent) => {
+      if (hasFiles(e)) e.preventDefault();
+    };
+    const onEnd = (e: globalThis.DragEvent) => {
+      if (hasFiles(e)) e.preventDefault();
+      depth = 0;
+      setFileOverWindow(false);
+      setIsDragging(false);
+    };
+    window.addEventListener('dragenter', onEnter);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('drop', onEnd);
+    window.addEventListener('dragend', onEnd);
+    return () => {
+      window.removeEventListener('dragenter', onEnter);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('drop', onEnd);
+      window.removeEventListener('dragend', onEnd);
+    };
+  }, []);
+
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
@@ -192,15 +232,32 @@ export function SearchPanel({
       <div className="search-form-wrap">
         <form onSubmit={handleFormSubmit} noValidate>
           <div
-            className={`search-input-shell ${isDragging ? 'search-input-shell--drag' : ''}`}
+            className={[
+              'search-input-shell',
+              fileOverWindow && !recorder.recording ? 'search-input-shell--armed' : '',
+              isDragging ? 'search-input-shell--drag' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             onDragOver={(e) => {
               if (recorder.recording || !e.dataTransfer.types.includes('Files')) return;
               e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
               setIsDragging(true);
             }}
-            onDragLeave={() => setIsDragging(false)}
+            onDragLeave={(e) => {
+              // Переход на дочерний элемент строки — не уход с неё.
+              if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
+              setIsDragging(false);
+            }}
             onDrop={handleDrop}
           >
+            {isDragging && (
+              <div className="search-dropzone" aria-hidden="true">
+                <DropIcon />
+                <span>Отпустите, чтобы прикрепить</span>
+              </div>
+            )}
             {recorder.recording ? (
               <VoiceRecorderBar
                 elapsedMs={recorder.elapsedMs}

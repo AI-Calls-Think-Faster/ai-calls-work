@@ -74,6 +74,17 @@ export function TitleSheet({ item, live, filters, onClose, onChoose, onDetails }
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // Клик мимо плашки закрывает её. Клик по кадру ленты не считаем: кадр сам переключает тайтл.
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0 || !(event.target instanceof Element)) return;
+      if (event.target.closest('.title-sheet-inner, .film-reel-frame--interactive')) return;
+      onClose();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [onClose]);
+
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true });
   }, []);
