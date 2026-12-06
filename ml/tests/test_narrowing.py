@@ -209,3 +209,18 @@ def test_confident_leader_and_media_search_check_top8_as_before():
 def test_recommend_is_never_narrowed():
     out, retriever, _ = search([], data={"required_semantic": ["герой ищет клад"]})
     assert retriever.depths == [8] and out.narrowing is None
+
+
+def test_narrowing_replaces_parser_question_for_vague_retelling():
+    # Прод 06.12: «отец один растит пятерых дочерей» — парсер просит вспомнить деталь, отбор не уверен.
+    vague = {**IDENTIFY, "clarification": "Вспомните ещё какую-нибудь деталь?"}
+    out, retriever, llm = search([], data=vague)
+    assert retriever.depths == [NARROW_POOL] and llm.calls == []
+    assert out.clarification.options[0].narrowing is not None and out.clarification.allow_free_text
+    assert out.items == [] and out.unverified_items == []
+    # После ответов общий вопрос парсера не повторяем.
+    out, _, _ = search([ans("type", "compilation"), ans("country", "ru")], data=vague)
+    assert out.clarification is None and out.narrowing.remaining == 5
+    # Лидер уверен — сужения нет, вопрос парсера остаётся.
+    out, _, _ = search([], lead=(1, 1), data=vague)
+    assert out.narrowing is None and out.clarification.question == "Вспомните ещё какую-нибудь деталь?"
