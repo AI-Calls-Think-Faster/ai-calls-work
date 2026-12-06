@@ -53,7 +53,7 @@ async def text_search(request: Request, search, payload: TextSearchRequest, user
     request_id = request.state.request_id
     try:
         return await search.execute(payload.query, payload.limit, request_id, request.state.search_started,
-                                    user.id if user else None, history, progress)
+                                    user.id if user else None, history, progress, narrowing=payload.narrowing)
     except LLMUnavailable as error:
         logger.warning("Parser unavailable, request_id=%s", request_id)
         raise HTTPException(503, "Модель разбора запроса временно недоступна") from error

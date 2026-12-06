@@ -20,8 +20,8 @@ import logging
 import re
 import time
 from collections import Counter
-from collections.abc import Callable, Collection
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
 from ivi_ml.catalog import CatalogItem, matches
@@ -34,6 +34,8 @@ from ivi_ml.contracts import (
     Evidence,
     InputContext,
     Interpretation,
+    NarrowingAnswer,
+    NarrowingState,
     RankedTitle,
     Reason,
     SearchOutcome,
@@ -44,6 +46,14 @@ from ivi_ml.contracts import (
     SearchTrace,
     TraceFilter,
     UnverifiedTitle,
+)
+from ivi_ml.narrowing import (
+    EMPTY_REASON as NARROWING_EMPTY_REASON,
+    NARROW_POOL,
+    narrow,
+    narrowing_assumption,
+    narrowing_clarification,
+    needs_narrowing,
 )
 from ivi_ml.query_parser import ParseResult
 from ivi_ml.retrieval import CatalogKey, Method, Retrieval, Retriever, search_mode, tokenize
@@ -570,7 +580,10 @@ class SearchService:
         watch_history_unavailable: bool = False,
         k: int | None = None,
         progress: Progress | None = None,
+        narrowing: Sequence[NarrowingAnswer] | None = None,
     ) -> SearchOutcome:
+        """`narrowing` — ответы на вопросы сужения (`ivi_ml/narrowing.py`); None — клиент сужение
+        не поддерживает (поиск по медиа), тогда вопросов нет и проверка идёт по топу отбора."""
         started = time.perf_counter()
         k = k or self.k
         parse_task = asyncio.ensure_future(self.parser.parse(ctx))
@@ -588,16 +601,30 @@ class SearchService:
         if progress is not None:
             progress("parse", parse_progress(parsed, interp, parse_ms))
         conditions = check_conditions(interp) if self.checker is not None else []
+        limit = max(k, self.k_check) if conditions else k
+        # Ищут один тайтл, а парсер не задал своего вопроса: отбор берём глубже, на пул сужения.
+        narrowable = (narrowing is not None and search_mode(parsed.query) == "identify"
+                      and not parsed.query.clarification)
         # Отбор — счёт на CPU (BM25, кодирование запроса): не держим цикл событий.
         retrieval = await asyncio.to_thread(
-            self.retriever.search, parsed.query, max(k, self.k_check) if conditions else k, self._method(),
+            self.retriever.search, parsed.query, max(limit, NARROW_POOL) if narrowable else limit, self._method(),
             excluded_catalog_keys=watched_keys, watch_history_unavailable=watch_history_unavailable,
             apply_lexical_exclusions=False,
         )
+        narrowed = None
+        # Уже отвеченные вопросы применяем всегда: без кэша разбора отбор мог стать «уверенным».
+        if narrowable and (narrowing or needs_narrowing(retrieval, limit)):
+            narrowed = narrow(retrieval.hits, narrowing, limit)
+            retrieval = replace(retrieval, hits=narrowed.hits)
+        retrieval = replace(retrieval, hits=retrieval.hits[:limit])
         if progress is not None:
             progress("retrieval", retrieval_progress(retrieval, len(self.retriever.items), self.k_check))
+        question = None
+        if narrowed is not None and narrowed.question is not None:
+            question = narrowing_clarification(narrowed.question, narrowed.state)
         report = None
-        if conditions and retrieval.hits:
+        # Пока задаём вопрос, проверку не тратим: её сделаем один раз по суженному пулу.
+        if conditions and retrieval.hits and question is None:
             if progress is not None:
                 progress("check", {"candidates": len(retrieval.hits), "conditions": len(conditions)})
             report = await self.checker.check(conditions, [h.item for h in retrieval.hits])
@@ -606,6 +633,7 @@ class SearchService:
             catalog_size=len(self.retriever.items), parse_ms=parse_ms,
             total_ms=round((time.perf_counter() - started) * 1000),
             report=report, k=k,
+            narrowing=narrowed.state if narrowed is not None else None, narrowing_question=question,
         )
 
     async def _preview(self, ctx: InputContext, main: asyncio.Future, progress: Progress, started: float,
@@ -676,8 +704,11 @@ def build_outcome(
     ctx: InputContext, parsed: ParseResult, retrieval: Retrieval, *,
     catalog_size: int, parse_ms: int | None = None, total_ms: int = 0,
     report: CheckReport | None = None, k: int | None = None,
+    narrowing: NarrowingState | None = None, narrowing_question: Clarification | None = None,
 ) -> SearchOutcome:
-    """Разбор + отбор → ответ. Чистая функция: на ней держатся тесты без LLM."""
+    """Разбор + отбор → ответ. Чистая функция: на ней держатся тесты без LLM.
+
+    `narrowing_question` — вопрос сужения: кандидаты ещё не проверены, поэтому выдачи нет, только вопрос."""
     q = parsed.query
     interp = build_interpretation(q)
     rt = retrieval.trace
@@ -685,6 +716,8 @@ def build_outcome(
     clarification = Clarification(question=q.clarification) if q.clarification else None
     # Без единого условия выдача по рейтингу ничего не говорит о запросе — только вопрос.
     show_items = has_conditions(interp) or clarification is None
+    if narrowing_question is not None and clarification is None:
+        clarification, show_items = narrowing_question, False
 
     # Подтверждённые полностью, затем — где описание молчит об исключённом.
     confirmed: list[tuple[CatalogItem, str, list[Reason]]] = []
@@ -743,7 +776,8 @@ def build_outcome(
         if len(picks) >= 2:
             clarification = choice_clarification([it for it, _, _ in picks])
             picks = picks[:IDENTIFY_CHOICE_LIMIT]
-        elif not picks and unverified_items:
+        elif not picks and unverified_items and not (narrowing and narrowing.answers):
+            # После ответов на вопросы сужения наводящий вопрос повторял бы их другими словами.
             clarification = guiding_clarification(query_text(ctx), unverified_items[:DEFAULT_K])
         if picks:
             unverified = unverified[:3]
@@ -765,6 +799,13 @@ def build_outcome(
         interp.assumptions = assumptions
     elif unchecked:
         interp.assumptions.append(CHECK_FAILED_ASSUMPTION)
+    narrowed_note = narrowing_assumption(narrowing) if narrowing is not None else None
+    if narrowed_note:
+        interp.assumptions.append(narrowed_note)
+    if narrowing is not None and narrowing.remaining == 0:
+        empty = NARROWING_EMPTY_REASON.format(pool=narrowing.pool)
+    else:
+        empty = _empty(interp, rt, items, unverified, show_items, report, rejected)
 
     timings = rt.get("timings_ms", {})
     trace = SearchTrace(
@@ -800,7 +841,8 @@ def build_outcome(
         clarification=clarification,
         items=items,
         unverified_items=unverified,
-        empty_reason=_empty(interp, rt, items, unverified, show_items, report, rejected),
+        empty_reason=empty,
+        narrowing=narrowing,
         trace=trace,
         debug={
             "model": parsed.model, "cached": parsed.cached, "usage": parsed.usage,

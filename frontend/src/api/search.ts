@@ -72,7 +72,11 @@ export async function searchCatalog(
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: trimmed }),
+        // `narrowing` (даже пустой) — фронт умеет отвечать на вопросы сужения; подпись ставит сервер.
+        body: JSON.stringify({
+          query: trimmed,
+          narrowing: (input.narrowing ?? []).map(({ feature, value }) => ({ feature, value })),
+        }),
         signal,
       },
       streamOptions,

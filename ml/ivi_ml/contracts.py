@@ -5,9 +5,10 @@
 """
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class ContractModel(BaseModel):
@@ -115,10 +116,56 @@ class Interpretation(ContractModel):
     assumptions: list[str] = Field(default_factory=list)
 
 
+NarrowingFeature = Literal["type", "era", "country", "genre", "stop"]
+# Значение ответа по признаку; «skip» — «не помню» (признак больше не спрашиваем, пул не режем).
+_NARROWING_VALUE = {
+    "type": re.compile(r"movie|compilation|skip"),
+    "era": re.compile(r"(before|since):\d{4}|skip"),
+    "country": re.compile(r"ru|foreign|skip"),
+    "genre": re.compile(r"(yes|no|skip):[^:]{1,40}"),
+    "stop": re.compile(r""),
+}
+
+
+class NarrowingAnswer(ContractModel):
+    """Ответ на вопрос сужения кандидатов при поиске конкретного тайтла (`ivi_ml/narrowing.py`).
+
+    `value`: type — movie | compilation; era — before:<год> | since:<год>; country — ru | foreign;
+    genre — yes:<жанр> | no:<жанр> | skip:<жанр>; у type, era, country «не помню» — skip;
+    stop — хватит уточнять, проверить то, что осталось. `label` — подпись для чипа, её ставит
+    сервер; присланная клиентом подпись не используется.
+    """
+
+    feature: NarrowingFeature
+    value: str = ""
+    label: str | None = None
+
+    @model_validator(mode="after")
+    def _known_value(self) -> NarrowingAnswer:
+        if not _NARROWING_VALUE[self.feature].fullmatch(self.value):
+            raise ValueError(f"недопустимый ответ для признака {self.feature}: {self.value!r}")
+        return self
+
+    @property
+    def cuts(self) -> bool:
+        """Режет ли ответ пул: «не помню» и «хватит» — нет."""
+        return self.feature != "stop" and not self.value.startswith("skip")
+
+
+class NarrowingState(ContractModel):
+    """Где сужение: сколько кандидатов было в пуле, сколько осталось после ответов, сами ответы."""
+
+    pool: int
+    remaining: int
+    answers: list[NarrowingAnswer] = Field(default_factory=list)
+
+
 class ClarificationOption(ContractModel):
     id: str
     label: str
     refined_query: str | None = None
+    # Вариант вопроса сужения: не новый текст запроса, а ответ, который добавляется к прежним.
+    narrowing: NarrowingAnswer | None = None
 
 
 class Clarification(ContractModel):
@@ -223,5 +270,7 @@ class SearchOutcome(ContractModel):
     items: list[RankedTitle] = Field(default_factory=list)
     unverified_items: list[UnverifiedTitle] = Field(default_factory=list)
     empty_reason: str | None = None
+    # Сужение кандидатов вопросами (поиск конкретного тайтла): пул, остаток и принятые ответы.
+    narrowing: NarrowingState | None = None
     trace: SearchTrace
     debug: dict[str, Any] = Field(default_factory=dict)

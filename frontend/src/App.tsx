@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDemoPreset, isValidDemoPresetKey } from './api/mock/mockSearch';
-import type { Modality, SearchInput } from './api/types';
+import type { Modality, NarrowingAnswer, SearchInput } from './api/types';
 import { AuthScreen } from './components/AuthScreen';
 import { Clarification } from './components/Clarification';
 import { EmptyState } from './components/EmptyState';
@@ -9,6 +9,7 @@ import { FilmReel } from './components/FilmReel';
 import { Header } from './components/Header';
 import { AlertIcon } from './components/Icons';
 import { InputPipeline } from './components/InputPipeline';
+import { NarrowingBar } from './components/NarrowingBar';
 import { PipelineToggle } from './components/PipelineToggle';
 import { SearchPanel } from './components/SearchPanel';
 import { Sidebar } from './components/Sidebar';
@@ -160,8 +161,29 @@ export default function App() {
     [dialogs, profile.activeProfile, profile.watchedKeys, search],
   );
 
+  // Ответы сужения не меняют текст: тот же запрос уходит с новым набором ответов.
+  const handleNarrowing = useCallback(
+    (answers: NarrowingAnswer[]) => {
+      void executeSearch(
+        {
+          modality: 'text',
+          query: search.input?.query ?? '',
+          file: null,
+          linkUrl: null,
+          narrowing: answers,
+        },
+        { appendToActive: true },
+      );
+    },
+    [executeSearch, search.input],
+  );
+
   const handleClarification = useCallback(
-    (nextQuery: string) => {
+    (nextQuery: string, _optionId: string, narrowing?: NarrowingAnswer[]) => {
+      if (narrowing) {
+        handleNarrowing(narrowing);
+        return;
+      }
       setQuery(nextQuery);
       void executeSearch(
         {
@@ -173,7 +195,7 @@ export default function App() {
         { appendToActive: true },
       );
     },
-    [executeSearch, search.input],
+    [executeSearch, handleNarrowing, search.input],
   );
 
   // Другой аккаунт — чистый экран: запрос и выдача прежнего входа ему не принадлежат.
@@ -238,7 +260,9 @@ export default function App() {
   const hasResults = activeItems.length + unverifiedItems.length > 0;
   const settled = result !== null && settledReel === reelKey;
   const showReel = isLoading || (result !== null && (!settled || hasResults));
-  const showEmpty = settled && !hasResults;
+  // Вопрос сужения — ещё не выдача: «ничего не нашлось» под ним было бы неправдой.
+  const askingNarrowing = Boolean(result?.clarification?.options.some((option) => option.narrowing));
+  const showEmpty = settled && !hasResults && !askingNarrowing;
 
   const pickedKey = picked?.reel === reelKey ? picked.key : null;
   const selectedVerified =
@@ -343,11 +367,20 @@ export default function App() {
                 </div>
               )}
 
+              {result.narrowing && (
+                <NarrowingBar
+                  state={result.narrowing}
+                  isLoading={isLoading}
+                  onChange={handleNarrowing}
+                />
+              )}
+
               {result.clarification && (
                 <Clarification
                   clarification={result.clarification}
                   originalQuery={result.query}
                   isLoading={isLoading}
+                  narrowing={result.narrowing}
                   onSelectClarification={handleClarification}
                 />
               )}

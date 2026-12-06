@@ -134,7 +134,11 @@ class StagedSearch:
         def model_dump(self, mode):
             return {"query": "подборка"}
 
-    async def execute(self, query, limit, request_id, started, profile_id, history, progress=None):
+    narrowing = None
+
+    async def execute(self, query, limit, request_id, started, profile_id, history, progress=None, *,
+                      narrowing=None):
+        StagedSearch.narrowing = narrowing
         progress("parse", {"parse_ms": 5})
         if query == "сбой":
             raise LLMUnavailable({})
@@ -277,3 +281,30 @@ def test_media_streams_send_media_stages_and_errors():
         bad = client.post("/api/v1/search/video/stream", files={"file": ("v.txt", b"t", "text/plain")})
         assert bad.status_code == 415
     assert set(Path(tempfile.gettempdir()).glob("ivi-video-*")) == before  # временная папка убрана
+
+
+def test_text_stream_passes_narrowing_answers_and_rejects_unknown_ones():
+    import json
+    from pydantic import SecretStr
+    from src.core.config import AuthSettings, Settings, SMTPSettings
+    from src.web.dependencies import get_history_repository, optional_user
+    settings = Settings(_env_file=None, smtp=SMTPSettings(_env_file=None, host="", from_email=None),
+                        auth=AuthSettings(jwt_secret=SecretStr("j" * 48), reset_code_secret=SecretStr("r" * 48)))
+    app = create_app(settings, (search_router,))
+    app.state.search = StagedSearch()
+    app.dependency_overrides[optional_user] = lambda: None
+    app.dependency_overrides[get_history_repository] = lambda: None
+    path = "/api/v1/search/text/stream"
+    with TestClient(app) as client:
+        stream_events(client, "подборка")
+        assert StagedSearch.narrowing is None  # без поля — вопросов сужения нет
+        body = {"query": "сериал про повара", "narrowing": [{"feature": "type", "value": "compilation"},
+                                                            {"feature": "genre", "value": "skip:Комедии"}]}
+        with client.stream("POST", path, json=body) as response:
+            assert response.status_code == 200
+            [json.loads(line[6:]) for line in response.iter_lines() if line.startswith("data: ")]
+        assert [(a.feature, a.value) for a in StagedSearch.narrowing] == [
+            ("type", "compilation"), ("genre", "skip:Комедии")]
+        bad = {"query": "q", "narrowing": [{"feature": "type", "value": "сериал"}]}
+        assert client.post(path, json=bad).status_code == 422
+        assert client.post(path, json={"query": "q", "narrowing": [{"feature": "stop"}] * 13}).status_code == 422
