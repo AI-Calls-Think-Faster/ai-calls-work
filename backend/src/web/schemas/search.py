@@ -54,6 +54,7 @@ class InputAnalysis(BaseSchemaModel):
 
 
 class ResponseTimings(SearchTimings):
+    check_ms: int | None = Field(default=None, exclude_if=lambda value: value is None)
     parse_ms: int | None = Field(default=None, exclude_if=lambda value: value is None)
     retrieval_ms: int | None = Field(default=None, exclude_if=lambda value: value is None)
     semantic_ms: int | None = Field(default=None, exclude_if=lambda value: value is None)

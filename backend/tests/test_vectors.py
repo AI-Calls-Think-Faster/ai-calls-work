@@ -2,24 +2,11 @@ import numpy as np
 import pytest
 from ivi_ml.catalog import load_catalog
 
-from repository_fakes import MemoryEmbeddings
+from repository_fakes import CountingEncoder, MemoryEmbeddings
 from src.ports.catalog import CatalogRow
 from src.services.embeddings import catalog_vectors
 from src.web.repositories.catalog import PostgresCatalogRepository
 from src.web.repositories.embeddings import PostgresEmbeddingRepository
-
-
-class CountingEncoder:
-    model_name = "test-1024"
-
-    def __init__(self):
-        self.texts = []
-
-    def encode(self, texts):
-        self.texts.extend(texts)
-        vectors = np.zeros((len(texts), 1024), dtype=np.float32)
-        vectors[:, 0] = 1
-        return vectors
 
 
 def catalog_rows():
@@ -58,11 +45,9 @@ def test_vector_cache_without_database_separates_models_and_rejects_bad_dimensio
     assert len(cache.rows) == 4
 
     class BadEncoder(CountingEncoder):
-        model_name = "bad-model"
-
         def encode(self, texts):
             return np.zeros((len(texts), 2))
 
     with pytest.raises(ValueError, match="1024"):
-        catalog_vectors(items, BadEncoder(), cache)
+        catalog_vectors(items, BadEncoder("bad-model"), cache)
     assert len(cache.rows) == 4

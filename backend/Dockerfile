@@ -7,8 +7,9 @@ COPY ml/pyproject.toml /ml/pyproject.toml
 COPY ml/ivi_ml /ml/ivi_ml
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
-ARG SEARCH_DENSE=false
+ARG SEARCH_DENSE=true
 RUN if [ "$SEARCH_DENSE" = "true" ]; then uv sync --locked --no-dev --no-editable --extra ml; else uv sync --locked --no-dev --no-editable; fi
+ENV SEARCH_DENSE=${SEARCH_DENSE}
 ENV PATH="/app/.venv/bin:$PATH"
 COPY backend/src ./src
 COPY backend/scripts ./scripts

@@ -50,7 +50,7 @@
         <mxCell id="content_external_ids" value="content_external_ids&#10;FK карточка → catalog_item&#10;PK (карточка, source, external_id)&#10;url, confidence" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
           <mxGeometry x="924" y="285" width="432" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="content_evidence" value="content_evidence&#10;PK id · uuid · FK карточка → catalog_item&#10;feature, fact, quote, url&#10;checked_at, extracted_by" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
+        <mxCell id="content_evidence" value="content_evidence&#10;PK id · uuid · FK карточка → catalog_item&#10;feature, fact, quote, url&#10;qualifier text NULL · исполнитель персонажа&#10;checked_at, extracted_by" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">
           <mxGeometry x="924" y="421" width="432" height="125" as="geometry" />
         </mxCell>
         <mxCell id="content_fragments" value="content_fragments&#10;FK карточка → catalog_item&#10;PK (карточка, kind, part_key)&#10;body, source_url" style="rounded=1;whiteSpace=wrap;html=0;align=left;spacing=12;fontSize=15;strokeColor=#adc3d3;fillColor=#f3f8fb;" vertex="1" parent="1">

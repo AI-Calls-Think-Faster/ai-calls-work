@@ -68,11 +68,21 @@ export IVI_DUMP=/absolute/path/to/ivi_aviahackathon.db
 stand() { docker compose --env-file backend/.env -f deploy/compose.dev.yaml "$@"; }
 stand build
 stand up -d --wait db
-stand run -T --rm --no-deps backend sh -ec 'cat > /tmp/catalog.db && python -m scripts.seed_search /tmp/catalog.db' < "$IVI_DUMP"
-stand up -d --wait backend frontend
+stand run -T --rm --no-deps -e SEARCH_DENSE=false backend sh -ec 'cat > /tmp/catalog.db && python -m scripts.seed_search /tmp/catalog.db' < "$IVI_DUMP"
 ```
 
-Откройте `http://localhost:8080`. Nginx передаёт `/api/` бэкенду. Docker-сборка фронтенда моки не включает. Сид применяет Alembic, импортирует каталог, собирает словарь и прогревает BGE-M3. Для первого прогрева нужны доступ к весам модели и время на CPU. Для режима BM25 выставьте `SEARCH_DENSE=false` перед сборкой и запуском. Без ключа провайдера на новом запросе API возвращает `503`.
+Сид применяет Alembic, импортирует каталог и собирает словарь. Для F2 теперь загрузите источники и векторы. `DUMP` и `BUNDLE` — абсолютные пути на машине с Docker к распакованным данным. В каталоге с векторами должен находиться и `SHA256SUMS`.
+
+На чистом стенде также загрузите базовые описания Иви от версии каталога ML. Подготовка `base-documents.jsonl` из `titles.jsonl` описана в [инструкции PostgreSQL](../docs/ivi/11-postgres.md#готовые-векторы-f2). Для Docker выполните `stand run --rm --no-deps -v "$BASE:/base:ro" backend python -m scripts.import_enrichment --documents /base/base-documents.jsonl`.
+
+```bash
+stand run --rm --no-deps -v "$DUMP:/import:ro" backend python -m scripts.import_enrichment \
+  --manifest /import/manifest.json --chunks /import/rag_chunks.jsonl --facts /import/facts.jsonl
+stand run --rm --no-deps -v "$BUNDLE:/bundle:ro" backend python -m scripts.import_chunk_vectors \
+  /bundle/chunks.jsonl /bundle/chunks.npy
+```
+
+Запустите приложение через `stand up -d --wait backend frontend` и откройте `http://localhost:8080`. Nginx передаёт `/api/` бэкенду. При первом запуске F2 нужны веса BGE-M3. По умолчанию включён F2. Сервис загружает совпавшие векторы из PostgreSQL и докодирует до 500 пропусков. При большем расхождении он запускает BM25 и сообщает причину в `/api/v1/ready`. Для режима BM25 выставьте `SEARCH_DENSE=false` перед сборкой и запуском; шаг импорта векторов можно пропустить. Без ключа провайдера на новом запросе API возвращает `503`.
 
 Повторный сид с тем же SHA-256 сохраняет историю импорта и правки демопрофилей. Обновление дампа сохраняет связанные записи для оставшихся ключей. После нового сида выполните `stand restart backend`, чтобы API загрузил новую версию. Том `pgdata` хранит каталог, историю, факты и векторы. Том `search_data` хранит словарь, веса и кэш LLM.
 

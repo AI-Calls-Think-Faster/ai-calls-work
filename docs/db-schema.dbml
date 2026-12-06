@@ -1,0 +1,177 @@
+// PostgreSQL. Описание связей для dbdiagram.io. Частичный SET NULL указан в комментарии.
+Table users {
+  id uuid [pk, not null]
+  email text [not null]
+  password_hash text [not null]
+  is_active boolean [not null]
+  token_version integer [not null]
+  created_at timestamptz [not null]
+  indexes {
+    (email) [unique]
+  }
+}
+
+Table refresh_sessions {
+  id uuid [pk, not null]
+  user_id uuid [not null]
+  family_id uuid [not null]
+  generation integer [not null]
+  token_hash bytea [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  rotated_at timestamptz
+  revoked_at timestamptz
+  indexes {
+    (user_id, family_id, generation) [unique]
+    (token_hash) [unique]
+  }
+}
+
+Table password_reset_challenges {
+  id uuid [pk, not null]
+  user_id uuid [not null]
+  code_mac bytea [not null]
+  attempts_used smallint [not null]
+  max_attempts smallint [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  verified_at timestamptz
+  invalidated_at timestamptz
+}
+
+Table password_reset_grants {
+  challenge_id uuid [pk, not null]
+  token_hash bytea [not null]
+  created_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  consumed_at timestamptz
+  invalidated_at timestamptz
+  indexes {
+    (token_hash) [unique]
+  }
+}
+
+Table catalog_item {
+  content_type text [not null]
+  id integer [not null]
+  title text [not null]
+  synopsis text [not null]
+  years integer[] [not null]
+  genres text[] [not null]
+  categories text[] [not null]
+  age_restriction integer
+  origin_country text[] [not null]
+  ivi_rating float8
+  poster text
+  indexes {
+    (content_type, id) [pk]
+  }
+}
+
+Table catalog_import {
+  id integer [pk, not null]
+  source_name text [not null]
+  source_sha256 text [not null]
+  movies integer [not null]
+  compilations integer [not null]
+  imported_at timestamptz [not null]
+}
+
+Table watch_history {
+  profile_id uuid [not null]
+  catalog_table text [not null]
+  catalog_id integer [not null]
+  added_at timestamptz [not null]
+  indexes {
+    (profile_id, catalog_table, catalog_id) [pk]
+  }
+}
+
+Table content_raw {
+  catalog_table text [not null]
+  catalog_id integer [not null]
+  source text [not null]
+  payload jsonb [not null]
+  source_url text
+  updated_at timestamptz [not null]
+  indexes {
+    (catalog_table, catalog_id, source) [pk]
+  }
+}
+
+Table content_fragments {
+  catalog_table text [not null]
+  catalog_id integer [not null]
+  kind text [not null]
+  part_key text [not null]
+  body text [not null]
+  source_url text
+  indexes {
+    (catalog_table, catalog_id, kind, part_key) [pk]
+  }
+}
+
+Table content_evidence {
+  id uuid [pk, not null]
+  catalog_table text [not null]
+  catalog_id integer [not null]
+  feature text [not null]
+  fact text [not null]
+  quote text [not null]
+  url text [not null]
+  checked_at date
+  extracted_by text
+  qualifier text
+  indexes {
+    (catalog_table, catalog_id, id) [unique]
+  }
+}
+
+Table content_embeddings {
+  catalog_table text [not null]
+  catalog_id integer [not null]
+  model_key text [not null]
+  kind text [not null]
+  part_key text [not null]
+  text_hash text [not null]
+  evidence_id uuid
+  embedding vector(1024) [not null]
+  indexes {
+    (catalog_table, catalog_id, model_key, kind, part_key) [pk]
+  }
+}
+
+Table content_external_ids {
+  catalog_table text [not null]
+  catalog_id integer [not null]
+  source text [not null]
+  external_id text [not null]
+  url text
+  confidence real
+  indexes {
+    (catalog_table, catalog_id, source, external_id) [pk]
+  }
+}
+
+Table content_persons {
+  catalog_table text [not null]
+  catalog_id integer [not null]
+  name text [not null]
+  role text [not null]
+  indexes {
+    (catalog_table, catalog_id, name, role) [pk]
+  }
+}
+
+Ref: content_embeddings.(catalog_table, catalog_id, evidence_id) > content_evidence.(catalog_table, catalog_id, id) [delete: set null] // SET NULL (evidence_id)
+Ref: content_embeddings.(catalog_table, catalog_id, kind, part_key) > content_fragments.(catalog_table, catalog_id, kind, part_key) [delete: cascade]
+Ref: content_evidence.(catalog_table, catalog_id) > catalog_item.(content_type, id) [delete: cascade]
+Ref: content_external_ids.(catalog_table, catalog_id) > catalog_item.(content_type, id) [delete: cascade]
+Ref: content_fragments.(catalog_table, catalog_id) > catalog_item.(content_type, id) [delete: cascade]
+Ref: content_persons.(catalog_table, catalog_id) > catalog_item.(content_type, id) [delete: cascade]
+Ref: content_raw.(catalog_table, catalog_id) > catalog_item.(content_type, id) [delete: cascade]
+Ref: password_reset_challenges.user_id > users.id [delete: cascade]
+Ref: password_reset_challenges.id - password_reset_grants.challenge_id [delete: cascade]
+Ref: refresh_sessions.user_id > users.id [delete: cascade]
+Ref: watch_history.(catalog_table, catalog_id) > catalog_item.(content_type, id) [delete: cascade]
+Ref: watch_history.profile_id > users.id [delete: cascade]
