@@ -5,6 +5,7 @@ import { useNow } from '../hooks/useNow';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { formatCount } from '../utils/format';
 import { itemKey } from '../utils/keys';
+import { asksNarrowing } from '../utils/narrowing';
 import { currentStageLabel } from './PipelineToggle';
 import { Poster } from './Poster';
 import './FilmReel.css';
@@ -12,8 +13,9 @@ import './FilmReel.css';
 /**
  * Кадр ленты: ракорд → черновик быстрой модели → на проверке → совпал / частично / вырезан.
  * Ракорд — тоже кадры: когда приходят кандидаты (или сразу ответ), его вырезают, как лишнее.
+ * pool — кандидат пула сужения: ждёт ответа на вопрос, лишних вырежет следующий шаг.
  */
-type FrameState = 'leader' | 'draft' | 'checking' | 'verified' | 'partial' | 'cut';
+type FrameState = 'leader' | 'draft' | 'checking' | 'pool' | 'verified' | 'partial' | 'cut';
 
 interface Frame {
   key: string;
@@ -26,10 +28,11 @@ interface Frame {
 }
 
 /**
- * live — идёт поиск; finale — пришёл ответ: лишнее вырезается, плёнка тормозит;
+ * live — идёт поиск; asking — пришёл вопрос сужения: плёнка встаёт с кадрами пула, ответ
+ * продолжит её с того же места; finale — пришёл ответ: лишнее вырезается, плёнка тормозит;
  * settling — плёнка доматывается и встаёт; settled — лента стала выдачей, кадры кликабельны.
  */
-type Phase = 'live' | 'finale' | 'settling' | 'settled';
+type Phase = 'live' | 'asking' | 'finale' | 'settling' | 'settled';
 
 interface FilmReelProps {
   modality: Modality;
@@ -59,6 +62,7 @@ const FRAME_TAG: Record<FrameState, string> = {
   leader: 'ракорд',
   draft: 'черновой отбор',
   checking: 'проверяем описание',
+  pool: 'в пуле',
   verified: 'совпало',
   partial: 'частично',
   cut: 'вырезано',
@@ -176,6 +180,16 @@ export function FilmReel({
 
   const retrievalCards = progress.retrieval?.candidates;
   const previewCards = progress.preview?.candidates;
+  // Вопрос сужения читает кандидатов шага отсюда: эффект обновлён раньше эффекта ответа.
+  const retrievalCardsRef = useRef(retrievalCards);
+  useEffect(() => {
+    retrievalCardsRef.current = retrievalCards;
+  }, [retrievalCards]);
+
+  // Ответили на вопрос сужения — следующий шаг идёт на этой же плёнке, с теми же кадрами.
+  useEffect(() => {
+    if (phase === 'asking' && !result) setPhase('live');
+  }, [phase, result]);
 
   useEffect(() => {
     if (phase !== 'live') return;
@@ -183,9 +197,19 @@ export function FilmReel({
     else if (previewCards) setFrames((prev) => mergeFrames(prev, previewCards, 'draft'));
   }, [previewCards, retrievalCards, phase]);
 
-  // Пришёл ответ: финал. Без анимаций — сразу выдача.
+  // Пришёл ответ: финал. Без анимаций — сразу выдача. Вопрос сужения — не финал: плёнка
+  // встаёт с кадрами пула (кандидаты отбора этого шага), остальное вырезается.
   useEffect(() => {
-    if (!result || phaseRef.current !== 'live') return;
+    if (!result || (phaseRef.current !== 'live' && phaseRef.current !== 'asking')) return;
+    if (asksNarrowing(result)) {
+      setFrames((prev) =>
+        retrievalCardsRef.current
+          ? mergeFrames(prev, retrievalCardsRef.current, 'pool')
+          : prev.map((frame): Frame => ({ ...frame, state: frame.card ? 'pool' : 'cut', fresh: false })),
+      );
+      setPhase('asking');
+      return;
+    }
     if (reduced) {
       setFrames(resultFrames(result));
       setPhase('settled');
@@ -276,7 +300,12 @@ export function FilmReel({
           return;
         }
       } else {
-        const target = phaseRef.current === 'finale' ? FINALE_SPEED : pausedRef.current ? 0 : 1;
+        const target =
+          phaseRef.current === 'finale'
+            ? FINALE_SPEED
+            : pausedRef.current || phaseRef.current === 'asking'
+              ? 0
+              : 1;
         speed += (target - speed) * Math.min(1, dt / 450);
         const step = dt * SPEED * speed;
         offset = (offset + step) % width;
@@ -354,13 +383,21 @@ export function FilmReel({
   const checking = live.some((frame) => frame.state === 'checking');
   const hasCards = live.some((frame) => frame.card);
   const settled = phase === 'settled';
+  const asking = phase === 'asking';
+  const poolCount = frames.filter((frame) => frame.state === 'pool').length;
   const ranks = useMemo(
     () => new Map((result?.items ?? []).map((item) => [itemKey(item), item.rank])),
     [result],
   );
 
   let note: string;
-  if (result) {
+  if (asking) {
+    const remaining = result?.narrowing?.remaining ?? poolCount;
+    note =
+      remaining > poolCount
+        ? `Кандидатов: ${formatCount(remaining)}, на плёнке первые ${formatCount(poolCount)}. Ответ на вопрос ниже вырежет лишние. Узнали своё — нажмите на кадр.`
+        : `Кандидатов: ${formatCount(remaining)}. Ответ на вопрос ниже вырежет лишние. Узнали своё — нажмите на кадр.`;
+  } else if (result) {
     const tail = settled ? ' Нажмите на кадр — покажем, почему он подходит.' : ' Остальное вырезано.';
     note =
       verifiedCount > 0
@@ -385,16 +422,18 @@ export function FilmReel({
 
   const status = settled
     ? 'готово'
-    : result
+    : asking
+      ? 'ждём ответа на вопрос'
+      : result
       ? 'останавливаем плёнку'
       : `${currentStageLabel(progress, modality)} · ${seconds} с`;
 
   return (
     <section
       style={{ '--frame-n': frames.length } as CSSProperties}
-      className={`ivi-container film-reel film-reel--${phase} ${result ? 'film-reel--finale' : ''} ${reduced ? 'film-reel--static' : ''}`}
+      className={`ivi-container film-reel film-reel--${phase} ${result && !asking ? 'film-reel--finale' : ''} ${reduced ? 'film-reel--static' : ''}`}
       aria-label={settled ? 'Результаты поиска' : 'Кандидаты по запросу'}
-      aria-busy={!settled}
+      aria-busy={!settled && !asking}
     >
       <div className="film-reel-head">
         <h2 className="film-reel-title">{settled ? 'Что нашлось' : 'Кандидаты по запросу'}</h2>
@@ -419,10 +458,10 @@ export function FilmReel({
                     interactive={
                       frame.card !== null &&
                       frame.state !== 'cut' &&
-                      (settled ? copy === 0 : phase === 'live')
+                      (settled ? copy === 0 : phase === 'live' || asking)
                     }
                     focusable={copy === 0}
-                    selected={(settled || phase === 'live') && frame.key === selectedKey}
+                    selected={(settled || phase === 'live' || asking) && frame.key === selectedKey}
                     onSelect={
                       settled
                         ? onSelect

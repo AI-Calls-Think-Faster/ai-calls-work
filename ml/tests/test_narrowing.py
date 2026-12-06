@@ -190,6 +190,30 @@ def test_no_guiding_question_after_narrowing_answers():
     assert out.items == [] and out.unverified_items and out.clarification is None
 
 
+def test_answers_reuse_the_pool_instead_of_searching_the_catalog_again():
+    retriever = FakeRetriever(POOL, (5, 5))
+    plain = retriever.search
+    retriever.search = lambda *a, **kw: replace(
+        r := plain(*a, **kw), trace={**r.trace, "semantic_calls": 1, "embedding_model": "bge-m3"})
+    service = SearchService(FakeParser(IDENTIFY), retriever, checker=EvidenceChecker(FakeLLM(None)),
+                            preview_parser=FakeParser(IDENTIFY))
+    previews = []  # черновой разбор: на шаге сужения кандидаты — пул, превью их только перепутало бы
+    service._preview = lambda *a: previews.append(1) or asyncio.sleep(0)
+    ctx = InputContext(input_type="text", user_query="герой ищет клад")
+    steps = ([], [ans("type", "compilation")], [ans("type", "compilation"), ans("country", "ru")])
+    outs = [asyncio.run(service.search(ctx, narrowing=list(a), progress=lambda *_: None)) for a in steps]
+    assert retriever.depths == [NARROW_POOL]  # каталог прошли один раз — на первом шаге
+    assert previews == [1]
+    assert [o.narrowing.remaining for o in outs] == [20, 10, 5]
+    assert outs[0].trace.models.embedding == "bge-m3"  # запрос кодировали только на первом шаге
+    assert outs[1].trace.models.embedding is None and outs[1].trace.retrieval_method == "bm25+dense"
+    # Новый поиск с нуля и другой разбор — снова отбор по каталогу.
+    asyncio.run(service.search(ctx, narrowing=[]))
+    service.parser = FakeParser({**IDENTIFY, "required_semantic": ["другое"]})
+    asyncio.run(service.search(ctx, narrowing=[ans("type", "compilation")]))
+    assert retriever.depths == [NARROW_POOL] * 3
+
+
 def test_answers_that_cut_everything_explain_it():
     out, _, llm = search([ans("type", "movie"), ans("genre", "yes:Комедии")])
     assert llm.calls == [] and out.items == [] and out.narrowing.remaining == 0

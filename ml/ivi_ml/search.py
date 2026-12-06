@@ -19,9 +19,9 @@ import asyncio
 import logging
 import re
 import time
-from collections import Counter
+from collections import Counter, OrderedDict
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
 from ivi_ml.catalog import CatalogItem, matches
@@ -67,6 +67,8 @@ DEFAULT_K = 5
 DEFAULT_K_CHECK = 8
 # Превью дольше этого уже не помогает: основной разбор идёт ~20 с, а gpt-oss отвечает за ~1 с.
 PREVIEW_TIMEOUT_S = 8.0
+# Сколько пулов сужения держать в памяти: на шаг — 40 ссылок на тайтлы каталога, копий нет.
+POOL_CACHE_SIZE = 256
 
 TABLE_LABELS = {"movie": "Фильм", "compilation": "Сериал"}
 
@@ -568,6 +570,9 @@ class SearchService:
     # В выдачу не идёт; ошибка, 429 или таймаут просто оставляют экран без превью.
     preview_parser: Parser | None = None
     preview_timeout_s: float = PREVIEW_TIMEOUT_S
+    # Пул сужения по ключу разбора: ответы на вопросы режут уже найденные 40 кандидатов,
+    # отбор по каталогу (BM25 + кодирование запроса) на каждом шаге не повторяем.
+    _pools: OrderedDict[tuple, Retrieval] = field(default_factory=OrderedDict, init=False, repr=False)
 
     def _method(self) -> Method:
         if self.method is not None:
@@ -588,7 +593,8 @@ class SearchService:
         k = k or self.k
         parse_task = asyncio.ensure_future(self.parser.parse(ctx))
         preview_task = None
-        if progress is not None and self.preview_parser is not None:
+        # На шаге сужения кандидаты — пул прошлого шага: черновой разбор их только перепутал бы.
+        if progress is not None and self.preview_parser is not None and not narrowing:
             preview_task = asyncio.ensure_future(self._preview(
                 ctx, parse_task, progress, started, watched_keys, watch_history_unavailable))
         try:
@@ -605,12 +611,21 @@ class SearchService:
         # Ищут один тайтл: отбор берём глубже, на пул сужения. Вопрос парсера («вспомните деталь»)
         # не мешает: размытый пересказ — как раз тот случай, где сужение нужнее всего.
         narrowable = narrowing is not None and search_mode(parsed.query) == "identify"
-        # Отбор — счёт на CPU (BM25, кодирование запроса): не держим цикл событий.
-        retrieval = await asyncio.to_thread(
-            self.retriever.search, parsed.query, max(limit, NARROW_POOL) if narrowable else limit, self._method(),
-            excluded_catalog_keys=watched_keys, watch_history_unavailable=watch_history_unavailable,
-            apply_lexical_exclusions=False,
-        )
+        size = max(limit, NARROW_POOL) if narrowable else limit
+        pool_key = None
+        if narrowable:
+            pool_key = (parsed.query.model_dump_json(), self._method(), size,
+                        frozenset(watched_keys or ()), watch_history_unavailable)
+        retrieval = self._cached_pool(pool_key) if narrowing else None
+        if retrieval is None:
+            # Отбор — счёт на CPU (BM25, кодирование запроса): не держим цикл событий.
+            retrieval = await asyncio.to_thread(
+                self.retriever.search, parsed.query, size, self._method(),
+                excluded_catalog_keys=watched_keys, watch_history_unavailable=watch_history_unavailable,
+                apply_lexical_exclusions=False,
+            )
+            if pool_key is not None:
+                self._remember_pool(pool_key, retrieval)
         narrowed = None
         # Уже отвеченные вопросы применяем всегда: без кэша разбора отбор мог стать «уверенным».
         if narrowable and (narrowing or needs_narrowing(retrieval, limit)):
@@ -636,6 +651,25 @@ class SearchService:
             report=report, k=k,
             narrowing=narrowed.state if narrowed is not None else None, narrowing_question=question,
         )
+
+    def _cached_pool(self, key: tuple | None) -> Retrieval | None:
+        """Пул прошлого шага того же разбора. В трассе — честно: векторизации не было, время ≈ 0."""
+        if key is None or key not in self._pools:
+            return None
+        started = time.perf_counter()
+        self._pools.move_to_end(key)
+        cached = self._pools[key]
+        trace = {k: v for k, v in cached.trace.items() if k not in ("embedding_model", "timings_ms")}
+        trace["semantic_calls"] = 0
+        trace["pool_cached"] = True
+        trace["timings_ms"] = {"total_ms": round((time.perf_counter() - started) * 1000)}
+        return replace(cached, trace=trace)
+
+    def _remember_pool(self, key: tuple, retrieval: Retrieval) -> None:
+        self._pools[key] = retrieval
+        self._pools.move_to_end(key)
+        while len(self._pools) > POOL_CACHE_SIZE:
+            self._pools.popitem(last=False)
 
     async def _preview(self, ctx: InputContext, main: asyncio.Future, progress: Progress, started: float,
                        watched_keys: Collection[CatalogKey] | None, watch_history_unavailable: bool) -> None:

@@ -964,6 +964,20 @@ const MOCK_NARROWING_QUESTIONS: {
   },
 ];
 const MOCK_NARROWING_REMAINING = [40, 18, 10, 6];
+const MOCK_NARROWING_TRUTH = [CATALOG_POOL.dexter2006, CATALOG_POOL.dexterNewBlood2021, CATALOG_POOL.mantis2017];
+
+/**
+ * Пул сужения для ленты: тот же порядок на каждом шаге, каждый ответ вырезает часть
+ * остальных — как у живого кэша пула, где шаг режет кандидатов прошлого, а не ищет заново.
+ */
+function mockNarrowingPool(input: SearchInput): CatalogItem[] {
+  const truth = new Set(MOCK_NARROWING_TRUTH.map(itemKey));
+  const others = CATALOG_LIST.filter((item) => !truth.has(itemKey(item)));
+  const pool = [...others];
+  [1, 4, 7].forEach((at, i) => pool.splice(at, 0, MOCK_NARROWING_TRUTH[i]));
+  const cuts = (input.narrowing ?? []).filter((a) => a.feature !== 'stop' && a.value !== 'skip').length;
+  return pool.filter((item) => truth.has(itemKey(item)) || others.indexOf(item) % 4 >= cuts);
+}
 
 function scenarioNarrowing(input: SearchInput): SearchResponse {
   const base = scenarioDexterBloodExpert(input);
@@ -1787,7 +1801,11 @@ export async function mockSearch(
   if (/из кэша/.test(q)) {
     await delayWithAbort(150, signal);
   } else if (onStage && response) {
-    await emitMockStages(response, latency, signal, onStage);
+    const pool = input.modality === 'text' && /брызг|криминалист/.test(q) ? mockNarrowingPool(input) : null;
+    const step = Boolean(pool && input.narrowing?.length);
+    // Шаг сужения с вопросом — без LLM: разбор из кэша, пул из памяти, доли секунды.
+    const stepLatency = step && response.clarification ? 400 : latency;
+    await emitMockStages(response, stepLatency, signal, onStage, pool, step);
   } else {
     await delayWithAbort(latency, signal);
   }
@@ -1831,6 +1849,8 @@ async function emitMockStages(
   latency: number,
   signal: AbortSignal | undefined,
   onStage: (stage: SearchStage) => void,
+  pool: CatalogItem[] | null = null,
+  narrowingStep = false,
 ): Promise<void> {
   const started = performance.now();
   const at = () => Math.round(performance.now() - started);
@@ -1842,7 +1862,8 @@ async function emitMockStages(
   const trace = response.trace;
 
   await delayWithAbort(latency * 0.08, signal);
-  onStage({
+  // Шаг сужения: разбор из кэша, пул — прошлого шага; чернового превью нет, как на сервере.
+  if (!narrowingStep) onStage({
     stage: 'preview',
     at_ms: at(),
     parser: 'openai/gpt-oss-120b',
@@ -1878,7 +1899,7 @@ async function emitMockStages(
     excluded_watched: trace.excluded_watched,
     top: found.map((item) => item.title).slice(0, 5),
     // Найденное выполняет условия каталога (как у живого отбора), лишний кандидат — нет.
-    candidates: [...found, decoys[3]]
+    candidates: (pool ?? [...found, decoys[3]])
       .filter(Boolean)
       .slice(0, 8)
       .map((item) =>

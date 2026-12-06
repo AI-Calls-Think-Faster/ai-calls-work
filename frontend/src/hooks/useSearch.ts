@@ -14,6 +14,17 @@ export interface UseSearchState {
   progress: SearchProgress;
   /** Момент отправки запроса (performance.now) — для живого таймера этапов. */
   startedAt: number | null;
+  /**
+   * Лента, на которой идёт поиск. Ответ на вопрос сужения продолжает ту же ленту: кадры
+   * пула стоят на месте, отсечённые выпадают. null — ответ из истории, ленты поиска нет.
+   */
+  reelId: number | null;
+  /** Шаг продолжает ленту прошлого шага (ответ сужения), а не начинает поиск заново. */
+  continued: boolean;
+}
+
+export interface RunOptions {
+  continueReel?: boolean;
 }
 
 export function useSearch() {
@@ -24,23 +35,31 @@ export function useSearch() {
     error: null,
     progress: {},
     startedAt: null,
+    reelId: null,
+    continued: false,
   });
 
   const controllerRef = useRef<AbortController | null>(null);
 
-  const run = useCallback(async (input: SearchInput): Promise<SearchResponse | null> => {
+  const run = useCallback(async (input: SearchInput, options?: RunOptions): Promise<SearchResponse | null> => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
 
-    setState((prev) => ({
-      status: 'loading',
-      input,
-      data: prev.data,
-      error: null,
-      progress: {},
-      startedAt: performance.now(),
-    }));
+    setState((prev) => {
+      const startedAt = performance.now();
+      const continued = Boolean(options?.continueReel) && prev.reelId !== null;
+      return {
+        status: 'loading',
+        input,
+        data: prev.data,
+        error: null,
+        progress: {},
+        startedAt,
+        reelId: continued ? prev.reelId : startedAt,
+        continued,
+      };
+    });
 
     try {
       const data = await searchCatalog(input, controller.signal, (stage) => {
@@ -48,14 +67,7 @@ export function useSearch() {
         setState((prev) => ({ ...prev, progress: { ...prev.progress, [stage.stage]: stage } }));
       });
       if (controller.signal.aborted) return null;
-      setState((prev) => ({
-        status: 'success',
-        input,
-        data,
-        error: null,
-        progress: prev.progress,
-        startedAt: prev.startedAt,
-      }));
+      setState((prev) => ({ ...prev, status: 'success', input, data, error: null }));
       return data;
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -71,14 +83,7 @@ export function useSearch() {
               err instanceof Error ? err.message : 'Неизвестная ошибка поиска',
             );
 
-      setState((prev) => ({
-        status: 'error',
-        input,
-        data: null,
-        error: apiError,
-        progress: prev.progress,
-        startedAt: prev.startedAt,
-      }));
+      setState((prev) => ({ ...prev, status: 'error', input, data: null, error: apiError }));
       return null;
     }
   }, []);
@@ -92,16 +97,21 @@ export function useSearch() {
       error: null,
       progress: {},
       startedAt: null,
+      reelId: null,
+      continued: false,
     });
   }, []);
 
   /**
    * Остановить поиск на выбранном ответе: пользователь узнал тайтл в ленте раньше, чем
-   * закончилась проверка. Этапы и время старта остаются — лента отыграет финал, а не начнётся заново.
+   * закончилась проверка, или выбрал кадр пула, пока висит вопрос сужения. Этапы и лента
+   * остаются — она отыграет финал, а не начнётся заново.
    */
   const stopWith = useCallback((data: SearchResponse) => {
     controllerRef.current?.abort();
-    setState((prev) => (prev.status === 'loading' ? { ...prev, status: 'success', data, error: null } : prev));
+    setState((prev) =>
+      prev.status === 'loading' || prev.status === 'success' ? { ...prev, status: 'success', data, error: null } : prev,
+    );
   }, []);
 
   const retry = useCallback(() => {
@@ -119,6 +129,8 @@ export function useSearch() {
       error: null,
       progress: {},
       startedAt: null,
+      reelId: null,
+      continued: false,
     });
   }, []);
 
