@@ -25,6 +25,7 @@ import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from functools import lru_cache
+from hashlib import sha256
 from math import log
 from pathlib import Path
 from typing import Any, Collection, Literal
@@ -33,6 +34,7 @@ import numpy as np
 
 from ivi_ml.catalog import CatalogItem, catalog_fingerprint, has_filters, matches, normalize_catalog_text
 from ivi_ml.contracts import SearchQuery
+from ivi_ml.enrichment import SEARCH_EXTRA_CHARS, SEARCH_EXTRA_WEIGHT, search_extra
 
 logger = logging.getLogger(__name__)
 
@@ -130,6 +132,80 @@ class Embedder:
         return np.concatenate(chunks) if chunks else np.zeros((0, 0), dtype=np.float32)
 
 
+CHUNK_CHARS = 700  # ~1 абзац: одна сцена сюжета не тонет в среднем по всей статье
+CHUNK_KINDS = ("plot", "description", "season", "episode", "trivia")
+# Схема F2 (docs/ivi/12-external-features.md, раздел 7): при индексе чанков BM25 ищет только по
+# описанию Иви — второе поле добавляло +0,013 MRR, ниже порога 0,02, и −2 попадания в P@5.
+CHUNKS_EXTRA_WEIGHT = 0.0
+_SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
+
+
+def pack_sentences(text: str, limit: int = CHUNK_CHARS) -> list[str]:
+    """Режет текст по предложениям на куски не длиннее `limit` (длинное предложение — целиком)."""
+    out, cur = [], ""
+    for sentence in _SENTENCE_END.split(text):
+        if cur and len(cur) + len(sentence) > limit:
+            out.append(cur)
+            cur = ""
+        cur = f"{cur} {sentence}".strip()
+    return out + ([cur] if cur else [])
+
+
+def item_chunks(item: CatalogItem) -> list[str]:
+    """Тексты для векторов по чанкам: название с описанием Иви и внешние тексты (сюжет, описание,
+    сезоны, серии, факты) кусками по `CHUNK_CHARS`. Повторы убраны — на максимум они не влияют."""
+    bodies = [f"{item.title}. {item.evidence_text}"]
+    bodies += [fr.body for fr in item.fragments if fr.kind in CHUNK_KINDS]
+    return list(dict.fromkeys(p for body in bodies for p in pack_sentences(body)))
+
+
+@dataclass
+class ChunkIndex:
+    """Векторы чанков и номер позиции каталога, которой принадлежит каждый чанк."""
+
+    vectors: np.ndarray  # (m, d)
+    owner: np.ndarray  # (m,) индекс в items
+
+    def __post_init__(self):
+        # Умножение в float16 у numpy медленное: держим float32 один раз, а не на каждый запрос.
+        self.vectors = np.asarray(self.vectors, dtype=np.float32)
+        self.owner = np.asarray(self.owner, dtype=np.int64)
+        if len(self.vectors) != len(self.owner):
+            raise ValueError("число векторов чанков не совпадает с числом владельцев")
+
+    def item_scores(self, qvec: np.ndarray, n_items: int) -> np.ndarray:
+        """Близость тайтла — максимум близости по его чанкам; у тайтла без чанков -inf."""
+        out = np.full(n_items, -np.inf, dtype=np.float32)
+        np.maximum.at(out, self.owner, self.vectors @ qvec)
+        return out
+
+
+def catalog_chunks(items: list[CatalogItem]) -> tuple[list[str], np.ndarray]:
+    """Все чанки каталога подряд и владелец каждого — в порядке `items`."""
+    texts: list[str] = []
+    owner: list[int] = []
+    for i, item in enumerate(items):
+        chunks = item_chunks(item)
+        texts += chunks
+        owner += [i] * len(chunks)
+    return texts, np.array(owner, dtype=np.int64)
+
+
+def load_or_build_chunks(items: list[CatalogItem], embedder: Embedder, index_dir: Path) -> ChunkIndex:
+    texts, owner = catalog_chunks(items)
+    digest = sha256("\n\0".join(f"{items[o].key}\t{t}" for o, t in zip(owner, texts)).encode()).hexdigest()[:16]
+    path = index_dir / f"{embedder.model_name.replace('/', '__')}-chunks-{digest}.npy"
+    if path.exists():
+        return ChunkIndex(np.load(path), owner)
+    started = time.perf_counter()
+    vectors = embedder.encode(texts).astype(np.float16)
+    index_dir.mkdir(parents=True, exist_ok=True)
+    np.save(path, vectors)
+    logger.info("эмбеддинги чанков: %d чанков %d позиций за %.0f с → %s",
+                len(texts), len(items), time.perf_counter() - started, path)
+    return ChunkIndex(vectors, owner)
+
+
 def load_or_build_vectors(items: list[CatalogItem], embedder: Embedder, index_dir: Path) -> np.ndarray:
     slug = embedder.model_name.replace("/", "__")
     path = index_dir / f"{slug}-{catalog_fingerprint(items)}.npy"
@@ -191,20 +267,59 @@ def _ranking(scores: np.ndarray, depth: int) -> list[int]:
 
 class Retriever:
     def __init__(self, items: list[CatalogItem], embedder: Embedder | None = None, index_dir: Path | None = None,
-                 *, vectors: np.ndarray | None = None):
+                 *, vectors: np.ndarray | None = None, chunks: ChunkIndex | None = None,
+                 chunked: bool = True, extra_chars: int = SEARCH_EXTRA_CHARS,
+                 extra_weight: float | None = None):
+        """Плотная часть — один из двух индексов: `chunks` (векторы чанков, максимум по тайтлу)
+        или `vectors` (один вектор на карточку по `doc_text`, прежняя схема). С `embedder`
+        и `index_dir` индекс строится сам: чанки при `chunked=True`, иначе карточки.
+
+        `extra_weight` — вес второго поля BM25 (внешние тексты и факты). По умолчанию
+        `CHUNKS_EXTRA_WEIGHT` при индексе чанков (внешние тексты уже ищут векторы) и
+        `SEARCH_EXTRA_WEIGHT` без него."""
         self.items = items
         self.index_of = {it.key: i for i, it in enumerate(items)}
         self.items_by_title: dict[str, list[CatalogItem]] = defaultdict(list)
         for item in items:
             self.items_by_title[normalize_catalog_text(item.title)].append(item)
-        # BM25 видит и полное описание Иви; векторы — прежний текст, чтобы не пересчитывать индекс.
+        # BM25 видит и полное описание Иви.
         self.bm25 = Bm25Index([it.search_text() for it in items])
         self.embedder = embedder
         self.vectors = vectors
-        if embedder is not None and vectors is None:
+        self.chunks = chunks
+        if vectors is not None and chunks is not None:
+            raise ValueError("нужен один плотный индекс: vectors или chunks")
+        if embedder is not None and vectors is None and chunks is None:
             if index_dir is None:
                 raise ValueError("для плотных векторов нужен index_dir — папка кэша векторов каталога")
-            self.vectors = load_or_build_vectors(items, embedder, index_dir)
+            if chunked:
+                self.chunks = load_or_build_chunks(items, embedder, index_dir)
+            else:
+                self.vectors = load_or_build_vectors(items, embedder, index_dir)
+        if extra_weight is None:
+            extra_weight = CHUNKS_EXTRA_WEIGHT if self.chunks is not None else SEARCH_EXTRA_WEIGHT
+        self.extra_weight = extra_weight
+        # Внешние тексты и факты — вторым полем со своей нормировкой длины (enrichment.py).
+        extras = [search_extra(it, extra_chars) for it in items] if extra_weight else []
+        self.bm25_extra = Bm25Index(extras) if any(extras) else None
+
+    @property
+    def dense_index(self) -> str:
+        """`chunks`, `cards` или `off` — для трассы и выбора метода по умолчанию."""
+        return "chunks" if self.chunks is not None else "cards" if self.vectors is not None else "off"
+
+    def dense_scores(self, qvec: np.ndarray) -> np.ndarray:
+        if self.chunks is not None:
+            return self.chunks.item_scores(qvec, len(self.items))
+        return self.vectors.astype(np.float32) @ qvec
+
+    def bm25_scores(self, text: str, pool: np.ndarray) -> np.ndarray:
+        """Основное поле плюс взвешенное поле внешних текстов. Исключения (`_excluded`) смотрят
+        только основное: в длинном пересказе «насилие» найдётся почти у любого триллера."""
+        scores = self.bm25.scores(text, pool)
+        if self.bm25_extra is not None and self.extra_weight:
+            scores = scores + self.extra_weight * self.bm25_extra.scores(text, pool)
+        return scores
 
     def _pool(self, q: SearchQuery) -> tuple[np.ndarray, bool]:
         """Пул по фильтрам и признак, что фильтры ослаблены ради названного тайтла."""
@@ -304,8 +419,10 @@ class Retriever:
         trace: dict[str, Any] = {
             "intent": q.intent, "route": q.route,
             "candidates_after_filter": int(pool.sum()), "semantic_calls": 0,
-            "dense": "on" if self.vectors is not None else "off",
+            "dense": "off" if self.dense_index == "off" else "on",
         }
+        if self.dense_index != "off":
+            trace["dense_index"] = self.dense_index
         if relaxed:
             trace["filters_relaxed_for_title"] = True
         # До сортировки и усечения: просмотренное не занимает места в списках BM25, векторов и RRF.
@@ -328,14 +445,14 @@ class Retriever:
         rankings: dict[str, list[int]] = {}
         t0 = time.perf_counter()
         if method in ("bm25", "rrf"):
-            scores = self.bm25.scores(text, pool)
+            scores = self.bm25_scores(text, pool)
             scores[scores <= 0] = -np.inf  # без общих основ с запросом — не совпадение, а шум для RRF
             rankings["bm25"] = _ranking(scores, RRF_DEPTH)
         timings["bm25_ms"] = round((time.perf_counter() - t0) * 1000)
-        if method in ("dense", "rrf") and self.vectors is not None:
+        if method in ("dense", "rrf") and self.dense_index != "off":
             t0 = time.perf_counter()
             qvec = self.embedder.encode([text])[0]
-            sims = self.vectors.astype(np.float32) @ qvec
+            sims = self.dense_scores(qvec)
             sims[~pool] = -np.inf
             rankings["dense"] = _ranking(sims, RRF_DEPTH)
             trace["semantic_calls"] = 1

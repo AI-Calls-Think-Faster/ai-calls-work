@@ -1,4 +1,7 @@
 """Фильтры каталога, BM25, исключения и маршруты отбора — на игрушечном каталоге, без модели."""
+from dataclasses import replace
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -7,7 +10,10 @@ pytest.importorskip("snowballstemmer")
 from ivi_ml.catalog import CatalogItem, matches  # noqa: E402
 from ivi_ml.contracts import SceneDescription, SearchFilters, SearchQuery  # noqa: E402
 from ivi_ml.query_parser import normalize  # noqa: E402
-from ivi_ml.retrieval import Retriever, semantic_text, tokenize  # noqa: E402
+from ivi_ml.enrichment import Fragment  # noqa: E402
+from ivi_ml.retrieval import (  # noqa: E402
+    CHUNK_CHARS, ChunkIndex, Retriever, catalog_chunks, item_chunks, pack_sentences, semantic_text, tokenize,
+)
 from ivi_ml.vocab import load_vocab  # noqa: E402
 
 
@@ -108,6 +114,36 @@ def test_rrf_merges_both_lists_and_counts_one_semantic_call(tmp_path):
     assert r.trace["semantic_calls"] == 1 and r.trace["method"] == "bm25+dense"
     assert r.trace["embedding_model"] == "fake/bow"
     assert list(tmp_path.glob("fake__bow-*.npy"))  # векторы каталога закэшированы
+    assert r.trace["dense_index"] == "chunks"
+
+
+def test_chunks_pack_by_sentences_and_include_external_plot():
+    long = " ".join(f"Предложение номер {i} про долгую дорогу." for i in range(40))
+    assert all(len(p) <= CHUNK_CHARS for p in pack_sentences(long)) and len(pack_sentences(long)) > 1
+    plot = Fragment("plot", "imdb:plot:1", "A bear cub befriends a hare.", lang="en")
+    trivia = Fragment("slogan", "x", "Слоган не идёт в чанки.")
+    chunks = item_chunks(replace(CATALOG[0], fragments=(plot, trivia, plot)))
+    assert chunks == ["Небо. Лётчики-истребители ведут воздушные бои над морем.", "A bear cub befriends a hare."]
+
+
+def test_chunk_index_scores_title_by_its_best_chunk():
+    # Описание Иви про лётчиков, а сцена с медвежонком — только во внешнем сюжете.
+    sky = replace(CATALOG[0], fragments=(Fragment("plot", "p", "Пилоты спасают медвежонка, дружба на всю жизнь."),))
+    catalog = [sky, *CATALOG[1:]]
+    r = Retriever(catalog, embedder=FakeEmbedder(), index_dir=Path("unused"),
+                  chunks=ChunkIndex(*_encode_chunks(catalog))).search(
+        query("semantic", required_semantic=["дружба медвежонка"]), method="dense")
+    assert {h.item.id for h in r.hits[:2]} == {1, 4}  # у «Неба» дружба только во внешнем тексте
+    cards = Retriever(CATALOG, embedder=FakeEmbedder(), index_dir=Path("unused"),
+                      vectors=FakeEmbedder().encode([it.doc_text() for it in CATALOG]))
+    assert cards.dense_index == "cards"
+    with pytest.raises(ValueError):
+        Retriever(CATALOG, vectors=np.zeros((6, 6)), chunks=ChunkIndex(np.zeros((0, 6)), np.zeros(0)))
+
+
+def _encode_chunks(catalog):
+    texts, owner = catalog_chunks(catalog)
+    return FakeEmbedder().encode(texts), owner
 
 
 # --- история просмотров (docs/ivi/06-watch-history.md) ------------------------------------

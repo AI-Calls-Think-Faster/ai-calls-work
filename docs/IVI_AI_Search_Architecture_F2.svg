@@ -1,0 +1,191 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 2794 2440" width="2794" height="2440" role="img">
+<title>IVI AI Search Architecture — F2</title>
+<desc>Конвейер поиска после PR #44: медиа, парсер, маршрут, отбор F2 (BM25 + векторы чанков, RRF), проверка условий по внешним текстам; подготовка каталога со сведением внешних источников; контракты и замер.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0 L 10 4 L 0 8 z" fill="#313131" /></marker></defs>
+<rect x="-32" y="-32" width="2794" height="2440" fill="#f7f7f7" />
+<rect x="0" y="0" width="1450" height="2380" fill="white" stroke="#d8d8d8" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="33" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="64" y="65.0">IVI · Мультимодальный поиск</tspan></text>
+<g transform="translate(64,120)">
+<rect x="490" y="0" width="340" height="86" rx="18" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="660.0" y="37.5">Frontend: текст, файл</tspan><tspan x="660.0" y="62.5">или ссылка</tspan></text>
+<rect x="950" y="0" width="330" height="86" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="1115.0" y="37.5">GET /health, /ready:</tspan><tspan x="1115.0" y="62.5">отдельно</tspan></text>
+<polyline points="660,86 660,118 116,118 116,150" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="0" y="150" width="232" height="70" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="116.0" y="191.7">POST /search/text</tspan></text>
+<polyline points="660,86 660,118 378,118 378,150" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="262" y="150" width="232" height="70" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="378.0" y="191.7">POST /search/audio</tspan></text>
+<polyline points="660,86 660,118 640,118 640,150" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="524" y="150" width="232" height="70" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="640.0" y="191.7">POST /search/video</tspan></text>
+<polyline points="660,86 660,118 902,118 902,150" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="786" y="150" width="232" height="70" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="902.0" y="191.7">POST /search/image</tspan></text>
+<polyline points="660,86 660,118 1164,118 1164,150" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="1048" y="150" width="232" height="70" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="1164.0" y="191.7">POST /search/link</tspan></text>
+<rect x="0" y="290" width="232" height="90" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="116.0" y="329.8">Исходный текст</tspan><tspan x="116.0" y="353.5">сохраняется</tspan></text>
+<rect x="262" y="290" width="232" height="90" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#231266" text-anchor="middle" font-weight="400"><tspan x="378.0" y="329.8">Whisper:</tspan><tspan x="378.0" y="353.5">речь → текст</tspan></text>
+<rect x="524" y="290" width="494" height="90" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#231266" text-anchor="middle" font-weight="400"><tspan x="771.0" y="329.8">Кадры 1/с → CLIP: разные кадры</tspan><tspan x="771.0" y="353.5">→ сетка 2×2 → VLM Qwen3.8-27B</tspan></text>
+<rect x="1048" y="290" width="232" height="90" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="1164.0" y="329.8">yt-dlp: ролик</tspan><tspan x="1164.0" y="353.5">≤ 3 мин</tspan></text>
+<polyline points="116,220 116,290" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="378,220 378,290" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="640,220 640,290" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="902,220 902,290" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="1164,220 1164,290" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="1048,335 1018,335" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="524,335 494,335" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="484.8" y="269" width="48.4" height="22" rx="3" fill="white" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400"><tspan x="509" y="285.0">звук</tspan></text>
+<polyline points="116,380 116,415 660,415 660,450" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="378,380 378,415 660,415 660,450" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="771,380 771,415 660,415 660,450" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="470" y="450" width="380" height="100" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="660.0" y="482.9">InputContext: input_type,</tspan><tspan x="660.0" y="506.6">запрос, извлечённый текст,</tspan><tspan x="660.0" y="530.4">медиаконтекст</tspan></text>
+<polyline points="660,550 660,600" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="490" y="600" width="340" height="110" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#231266" text-anchor="middle" font-weight="400"><tspan x="660.0" y="637.9">Парсер: один JSON</tspan><tspan x="660.0" y="661.6">→ SearchQuery</tspan><tspan x="660.0" y="685.4">gpt-oss → DeepSeek МАИ</tspan></text>
+<polyline points="850,500 1115,500 1115,600" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="950" y="600" width="330" height="110" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" stroke-dasharray="8 6" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#231266" text-anchor="middle" font-weight="400"><tspan x="1115.0" y="637.9">Превью: gpt-oss ~1 с,</tspan><tspan x="1115.0" y="661.6">живые кандидаты;</tspan><tspan x="1115.0" y="685.4">в выдачу не идёт</tspan></text>
+<polyline points="660,710 660,780" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polygon points="660,780 830,850 660,920 490,850" fill="#9ce6ff" stroke="#4fb1d3" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#1c4657" text-anchor="middle" font-weight="400"><tspan x="660" y="845.0">Маршрут: решает</tspan><tspan x="660" y="867.5">код по полям</tspan></text>
+<polyline points="490,850 300,850" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="340.7" y="822" width="108.6" height="22" rx="3" fill="white" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400"><tspan x="395" y="838.0">нет условий</tspan></text>
+<rect x="0" y="800" width="300" height="100" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="150.0" y="833.8">Условий нет: уточнение</tspan><tspan x="150.0" y="856.3">или подборка</tspan><tspan x="150.0" y="878.8">по рейтингу</tspan></text>
+<polyline points="660,920 660,990" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="584.2" y="946" width="151.6" height="22" rx="3" fill="white" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400"><tspan x="660" y="962.0">filters · hybrid</tspan></text>
+<polyline points="830,850 1190,850 1190,1180" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="958.4" y="822" width="203.2" height="22" rx="3" fill="white" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400"><tspan x="1060" y="838.0">semantic: весь каталог</tspan></text>
+<rect x="470" y="990" width="380" height="130" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="660.0" y="1027.5">Пул: фильтры каталога —</tspan><tspan x="660.0" y="1050.0">страна, год, жанр, категория,</tspan><tspan x="660.0" y="1072.5">возраст, рейтинг;</tspan><tspan x="660.0" y="1095.0">минус просмотренное</tspan></text>
+<polyline points="470,1055 150,1055 150,1210" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="262.9" y="1027" width="74.2" height="22" rx="3" fill="white" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400"><tspan x="300" y="1043.0">filters</tspan></text>
+<rect x="0" y="1210" width="300" height="100" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="150.0" y="1254.8">filters: сортировка</tspan><tspan x="150.0" y="1278.5">по рейтингу Иви</tspan></text>
+<polyline points="660,1120 660,1180" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="627.2" y="1140" width="65.6" height="22" rx="3" fill="white" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400"><tspan x="660" y="1156.0">hybrid</tspan></text>
+<rect x="360" y="1180" width="920" height="320" rx="8" fill="#fff7f0" stroke="#e8590c" stroke-width="3" stroke-dasharray="10 6" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#e8590c" text-anchor="start" font-weight="700"><tspan x="380" y="1214.0">Отбор F2 · PR #44 · выбран замером 06.12</tspan></text>
+<rect x="390" y="1240" width="400" height="110" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="590.0" y="1278.8">BM25: карточка Иви</tspan><tspan x="590.0" y="1301.3">(название, описание);</tspan><tspan x="590.0" y="1323.8">внешние тексты не берёт</tspan></text>
+<rect x="850" y="1240" width="400" height="110" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#231266" text-anchor="middle" font-weight="400"><tspan x="1050.0" y="1278.8">bge-m3: чанки ≤ 700 знаков —</tspan><tspan x="1050.0" y="1301.3">описание + сюжеты извне;</tspan><tspan x="1050.0" y="1323.8">тайтл = лучший чанк</tspan></text>
+<polyline points="590,1350 590,1380 720,1380 720,1405" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="1050,1350 1050,1380 920,1380 920,1405" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="620" y="1405" width="400" height="75" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="820.0" y="1437.5">RRF-слияние</tspan><tspan x="820.0" y="1460.0">k = 60, глубина 200</tspan></text>
+<polyline points="820,1480 820,1530 660,1530 660,1570" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="150,1310 150,1610 490,1610" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="490" y="1570" width="340" height="80" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="660.0" y="1604.8">Кандидаты: топ-8</tspan><tspan x="660.0" y="1628.5">на проверку условий</tspan></text>
+<polyline points="660,1650 660,1710" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="380" y="1710" width="560" height="140" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<rect x="375" y="1705" width="570" height="150" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="660.0" y="1752.5">Evidence Checker (LLM, DeepSeek МАИ):</tspan><tspan x="660.0" y="1775.0">карточка «Описание / Факты / Сюжет»,</tspan><tspan x="660.0" y="1797.5">цитата сверяется дословно; спойлеры</tspan><tspan x="660.0" y="1820.0">и английские тексты не цитируются</tspan></text>
+<rect x="1010" y="1725" width="270" height="110" rx="2" fill="#f3f3f1" stroke="#b9b9b2" stroke-width="2" stroke-dasharray="8 6" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#77776f" text-anchor="middle" font-weight="400"><tspan x="1145.0" y="1763.8">Реранкер:</tspan><tspan x="1145.0" y="1786.3">не подключён,</tspan><tspan x="1145.0" y="1808.8">не проверялся</tspan></text>
+<polyline points="660,1850 660,1920" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="400" y="1920" width="520" height="130" rx="18" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="660.0" y="1967.9">Ответ: топ-5 с причинами;</tspan><tspan x="660.0" y="1991.7">цитата + источник (Иви, Википедия,</tspan><tspan x="660.0" y="2015.4">Wikidata…); непроверенные; trace</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#595959" text-anchor="middle" font-weight="400"><tspan x="660" y="2090.0">у каждого эндпоинта есть …/stream: parse → preview → retrieval → check</tspan></text>
+</g>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#595959" text-anchor="start" font-weight="400"><tspan x="64" y="2290.0">Оранжевым — новое в PR #44. Векторы чанков и внешние тексты в сервисе появятся,</tspan><tspan x="64" y="2318.0">когда бэкенд импортирует их (docs/ivi/12-external-features.md, раздел 0).</tspan></text>
+<rect x="1610" y="0" width="1120" height="1330" fill="white" stroke="#d8d8d8" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="33" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="1674" y="65.0">Подготовка каталога</tspan></text>
+<g transform="translate(1674,120)">
+<rect x="0" y="0" width="300" height="100" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="150.0" y="32.9">Дамп Иви: 5000</tspan><tspan x="150.0" y="56.6">тайтлов, movie +</tspan><tspan x="150.0" y="80.4">compilation</tspan></text>
+<rect x="360" y="0" width="630" height="100" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<rect x="355" y="-5" width="640" height="110" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="675.0" y="44.8">Внешние: Википедия ru/en, Wikidata,</tspan><tspan x="675.0" y="68.5">Кинопоиск, TVmaze, IMDb, кадры Иви</tspan></text>
+<polyline points="150,100 150,130 495,130 495,160" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="675,100 675,130 495,130 495,160" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="195" y="160" width="600" height="90" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="495.0" y="199.8">Привязка: kp_id → Wikidata → Википедия;</tspan><tspan x="495.0" y="223.5">IMDb — по TSV IMDb, сверка с Wikidata</tspan></text>
+<polyline points="495,250 495,300" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="195" y="300" width="600" height="90" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<rect x="190" y="295" width="610" height="100" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="495.0" y="339.8">merge_features.py: дедуп текстов</tspan><tspan x="495.0" y="363.5">(общие 4-граммы ≥ 0,6), порядок источников</tspan></text>
+<polyline points="495,390 495,420 250,420 250,450" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="495,390 495,420 740,420 740,450" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="40" y="450" width="420" height="90" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<rect x="35" y="445" width="430" height="100" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="250.0" y="489.8">rag_chunks.jsonl:</tspan><tspan x="250.0" y="513.5">41 473 текста</tspan></text>
+<rect x="530" y="450" width="420" height="90" rx="2" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<rect x="525" y="445" width="430" height="100" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="740.0" y="489.8">facts.jsonl:</tspan><tspan x="740.0" y="513.5">177 932 факта</tspan></text>
+<polyline points="250,540 250,600" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="40" y="600" width="420" height="110" rx="2" fill="#b8acfb" stroke="#7d6dd4" stroke-width="2" />
+<rect x="35" y="595" width="430" height="120" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#231266" text-anchor="middle" font-weight="400"><tspan x="250.0" y="637.9">Чанки ≤ 700 знаков: 67 222</tspan><tspan x="250.0" y="661.6">→ bge-m3 на GPU, fp16</tspan><tspan x="250.0" y="685.4">(описание Иви + внешние)</tspan></text>
+<polyline points="250,710 250,780" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<polyline points="740,540 740,780" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<path d="M80,795 C80,775 910,775 910,795 V875 C910,895 80,895 80,875 Z" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<ellipse cx="495" cy="795" rx="415" ry="15" fill="#b3e65f" stroke="#84ac43" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#2f440b" text-anchor="middle" font-weight="400"><tspan x="495" y="838.0">PostgreSQL + pgvector: content_fragments, content_evidence,</tspan><tspan x="495" y="860.5">content_external_ids, content_embeddings</tspan></text>
+<polyline points="495,895 495,950" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="155" y="950" width="680" height="100" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<rect x="150" y="945" width="690" height="110" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="495.0" y="994.8">Старт сервиса: BM25 + векторы чанков в памяти</tspan><tspan x="495.0" y="1018.5">(≈ 275 МБ); докодирует только изменённое</tspan></text>
+</g>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#595959" text-anchor="start" font-weight="400"><tspan x="1674" y="1235.0">Рекомендуем только тайтлы каталога Иви: внешние данные расширяют знания</tspan><tspan x="1674" y="1261.6">о них, но новых фильмов не добавляют. IMDb — только для поиска, не показываем.</tspan></text>
+<rect x="1610" y="1410" width="1120" height="970" fill="white" stroke="#d8d8d8" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="33" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="1674" y="1475.0">Контракты и замер</tspan></text>
+<g transform="translate(1674,1530)">
+<rect x="0" y="0" width="470" height="110" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="235.0" y="38.8">InputContext: input_type (text, audio,</tspan><tspan x="235.0" y="61.3">video, image, link), user_query,</tspan><tspan x="235.0" y="83.8">extracted_text, media_context</tspan></text>
+<polyline points="235,110 235,160" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="129.1" y="124" width="211.8" height="22" rx="3" fill="white" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400"><tspan x="235" y="140.0">LLM → JSON → validation</tspan></text>
+<rect x="0" y="160" width="470" height="150" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="235.0" y="207.6">SearchQuery: intent (recommend /</tspan><tspan x="235.0" y="230.1">identify), route, filters,</tspan><tspan x="235.0" y="252.6">required / excluded_semantic,</tspan><tspan x="235.0" y="275.1">persons, scene, references</tspan></text>
+<polyline points="470,235 520,235" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="520" y="160" width="470" height="150" rx="2" fill="#ddddd8" stroke="#a8a8a0" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#434339" text-anchor="middle" font-weight="400"><tspan x="755.0" y="207.6">SearchFilters: title, content_type,</tspan><tspan x="755.0" y="230.1">genres, excluded_genres, categories,</tspan><tspan x="755.0" y="252.6">origin_country, year_from/to,</tspan><tspan x="755.0" y="275.1">age_max, rating_min</tspan></text>
+<polyline points="235,310 235,360" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="159.2" y="324" width="151.6" height="22" rx="3" fill="white" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="400"><tspan x="235" y="340.0">поиск и проверка</tspan></text>
+<rect x="0" y="360" width="470" height="130" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="235.0" y="408.8">SearchOutcome: items с reasons,</tspan><tspan x="235.0" y="431.3">unverified_items, clarification,</tspan><tspan x="235.0" y="453.8">empty_reason, trace</tspan></text>
+<polyline points="470,425 520,425" fill="none" stroke="#313131" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+<rect x="520" y="360" width="470" height="130" rx="2" fill="#a0c4fb" stroke="#6a8bbf" stroke-width="2" />
+<rect x="515" y="355" width="480" height="140" rx="6" fill="none" stroke="#e8590c" stroke-width="3" />
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#14315e" text-anchor="middle" font-weight="400"><tspan x="755.0" y="420.1">Evidence: source (catalog /</tspan><tspan x="755.0" y="442.6">enrichment), title, url, quote</tspan></text>
+</g>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="1674" y="2085.0">Замер отбора, 06.12.2026 (сведение с IMDb, 73 запроса)</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="1674" y="2125.0"></tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="2010" y="2125.0">Пересказы MRR</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="2230" y="2125.0">Все 73 MRR</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="700"><tspan x="2420" y="2125.0">P@5 из 60</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="1674" y="2159.0">A — BM25 (стенд)</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2010" y="2159.0">0,896</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2230" y="2159.0">0,765</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2420" y="2159.0">34</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="1674" y="2193.0">B — BM25 в два поля</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2010" y="2193.0">0,915</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2230" y="2193.0">0,840</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2420" y="2193.0">34</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#e8590c" text-anchor="start" font-weight="700"><tspan x="1674" y="2227.0">F2 — выбран</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#e8590c" text-anchor="start" font-weight="700"><tspan x="2010" y="2227.0">0,979</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#e8590c" text-anchor="start" font-weight="700"><tspan x="2230" y="2227.0">0,892</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#e8590c" text-anchor="start" font-weight="700"><tspan x="2420" y="2227.0">35</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="1674" y="2261.0">F3 — F2 + второе поле</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2010" y="2261.0">0,989</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2230" y="2261.0">0,904</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="19" fill="#1a1a1a" text-anchor="start" font-weight="400"><tspan x="2420" y="2261.0">34</tspan></text>
+<text font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#595959" text-anchor="start" font-weight="400"><tspan x="1674" y="2320.0">F3 и F2 равны по критерию (MRR +0,02 и P@5 не хуже −1) — взят более дешёвый F2.</tspan></text>
+</svg>

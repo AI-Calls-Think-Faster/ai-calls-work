@@ -3,12 +3,15 @@
 ML не читает `Settings` сам: ключи, адреса и пути передаются отсюда явно.
 """
 import json
-from dataclasses import replace
-from functools import lru_cache
+import logging
+from dataclasses import dataclass, replace
+from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from ivi_ml.catalog import CatalogItem, load_catalog
+from ivi_ml.enrichment import attach_enrichment
 from ivi_ml.evidence import EvidenceChecker
 from ivi_ml.llm import LLMClient, Provider
 from ivi_ml.media import ClipEmbedder, MediaAnalyzer, WhisperClient
@@ -18,10 +21,13 @@ from ivi_ml.search import SearchService
 from ivi_ml.vocab import load_vocab
 from src.core.config import Settings, get_settings
 from src.db import connect
-from src.services.embeddings import catalog_vectors
+from src.services.embeddings import ChunkCacheMismatch, chunk_vectors
 from src.web.repositories.catalog import PostgresCatalogRepository
 from src.web.repositories.documents import PostgresDocumentRepository
 from src.web.repositories.embeddings import PostgresEmbeddingRepository
+from src.web.repositories.facts import PostgresFactRepository
+
+logger = logging.getLogger(__name__)
 
 # Цепочка проверки условий. Замер 05.12 (ml/README.md): DeepSeek МАИ точнее (полнота 0,93
 # против 0,45 у gpt-oss-120b при точности 0,96 / 0,87), но ~20 с на пачку; gpt-oss — запасной,
@@ -78,24 +84,38 @@ def get_query_parser() -> QueryParser:
 
 
 def with_descriptions(items: list[CatalogItem], descriptions: dict[str, str]) -> list[CatalogItem]:
-    """Полное описание Иви (обогащение) — для проверки условий и BM25. Векторы считаются
-    по `doc_text()` без него, поэтому загрузка обогащения их не инвалидирует."""
+    """Полное описание Иви используется для BM25, первого чанка тайтла и проверки условий."""
     return [replace(it, description=descriptions[it.key]) if it.key in descriptions else it for it in items]
 
 
+@dataclass
+class StartupEncoder:
+    """Load model weights only once the chunk cache passes the consistency check."""
+
+    model_name: str
+
+    @cached_property
+    def model(self) -> Embedder:
+        return Embedder(self.model_name)
+
+    def encode(self, texts: list[str]) -> np.ndarray:
+        return self.model.encode(texts)
+
+
 def build_search_service(
-    s: Settings | None = None, *, dense: bool = False, check: bool = True,
+    s: Settings | None = None, *, dense: bool | None = None, check: bool = True,
     check_models: tuple[str, ...] | None = CHECK_MODELS,
 ) -> SearchService:
     """Сервис поиска по каталогу из PostgreSQL. Вызывать один раз при старте (lifespan).
 
     `dense=True` — гибрид BM25 + векторы bge-m3 (нужен extra `ml`; первый запуск считает
-    векторы изменённых карточек и сохраняет их в PostgreSQL). Без него — только BM25.
+    векторы новых или изменённых чанков и сохраняет их в PostgreSQL). Без него — только BM25.
     `check=True` — смысловые условия проверяются LLM по карточкам кандидатов (`ivi_ml/evidence.py`);
     `check_models` — цепочка для проверки (по умолчанию `CHECK_MODELS`, DeepSeek МАИ первым);
     `None` — та же цепочка, что у парсера.
     """
     s = s or get_settings()
+    dense = s.search_dense if dense is None else dense
     vocab = parser_vocab(s)
     with connect(s.postgres) as conn:
         embeddings = PostgresEmbeddingRepository(conn)
@@ -104,10 +124,20 @@ def build_search_service(
         items = load_catalog(PostgresCatalogRepository(conn).fetch_all(), vocab)
         if not items:
             raise CatalogEmpty("Каталог ещё не загружен")
-        items = with_descriptions(items, PostgresDocumentRepository(conn).descriptions())
-        embedder = Embedder(s.embedding_model) if dense else None
-        vectors = catalog_vectors(items, embedder, embeddings) if embedder is not None else None
-    retriever = Retriever(items, embedder=embedder, vectors=vectors)
+        documents = PostgresDocumentRepository(conn)
+        items = with_descriptions(items, documents.descriptions())
+        items = attach_enrichment(items, documents.fragments(), PostgresFactRepository(conn).features())
+        chunks = None
+        embedder = None
+        if dense:
+            encoder = StartupEncoder(s.embedding_model)
+            try:
+                chunks = chunk_vectors(items, encoder, embeddings)
+            except ChunkCacheMismatch as error:
+                logger.error("F2 отключён, поиск работает в режиме B. %s", error)
+            else:
+                embedder = encoder.model
+    retriever = Retriever(items, embedder=embedder, chunks=chunks)
     llm = build_llm(s, cache_dir=s.llm_cache_dir)
     check_llm = build_llm(s, models=check_models, cache_dir=s.llm_cache_dir) if check_models else llm
     checker = EvidenceChecker(check_llm) if check else None

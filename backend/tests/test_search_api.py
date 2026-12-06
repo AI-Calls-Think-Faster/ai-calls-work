@@ -8,6 +8,7 @@ from ivi_ml.query_parser import ParseResult, QueryParser
 
 from src.services.demo_profiles import seed_demo_profiles
 from src.web.app import create_app
+from src.web.dependencies import get_history_repository, optional_user
 from src.web.lifespans import lifespan_app
 from src.ports.catalog import CatalogRow
 from src.web.repositories.catalog import PostgresCatalogRepository
@@ -111,6 +112,8 @@ def test_catalog_search_and_history(settings, database, monkeypatch):
 def test_media_contract_and_upload_limit(settings):
     settings.max_upload_bytes = 16
     app = create_app(settings, (search_router,))
+    app.dependency_overrides[optional_user] = lambda: None
+    app.dependency_overrides[get_history_repository] = lambda: None
     with TestClient(app) as client:
         for modality, mime in (("image", "image/png"), ("audio", "audio/webm"),
                                ("audio", "audio/mp4"), ("video", "video/mp4")):

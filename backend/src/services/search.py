@@ -54,6 +54,9 @@ class TextSearch:
         unverified = [UnverifiedItem(**(self.cards[(hit.table, hit.id)].model_dump() | hit.model_dump()))
                       for hit in outcome.unverified_items]
         trace_data = outcome.trace.model_dump()
+        evidence = outcome.debug.get("evidence")
+        if evidence is not None:
+            trace_data["timings_ms"]["check_ms"] = evidence.get("latency_ms")
         analysis = None
         if media is not None:
             trace_data["models"] = trace_data["models"] | media.models

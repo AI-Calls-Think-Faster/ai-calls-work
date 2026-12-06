@@ -2,7 +2,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from src.ports.enrichment import (
-    Document, DocumentRepository, Fact, FactRepository, RawRecord, RawRecordRepository,
+    Document, DocumentRepository, Fact, FactRepository, FragmentRecord, RawRecord, RawRecordRepository,
 )
 
 
@@ -14,7 +14,8 @@ class EnrichmentImporter:
 
     def execute(
         self, *, snapshots: Iterable[RawRecord] = (),
-        documents: Iterable[Document] = (), facts: Iterable[Fact] = (),
+        documents: Iterable[Document] = (), fragments: Iterable[FragmentRecord] = (),
+        facts: Iterable[Fact] = (),
     ) -> None:
         for record in snapshots:
             self.raw_records.save(record, "ivi")
@@ -23,5 +24,7 @@ class EnrichmentImporter:
                                  payload=document.model_dump(mode="json"))
             self.raw_records.save(snapshot, "elisey")
             self.documents.save(document)
+        for fragment in fragments:
+            self.documents.save_fragment(fragment)
         for fact in facts:
             self.facts.save(fact)
