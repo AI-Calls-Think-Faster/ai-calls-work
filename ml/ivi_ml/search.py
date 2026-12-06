@@ -602,9 +602,9 @@ class SearchService:
             progress("parse", parse_progress(parsed, interp, parse_ms))
         conditions = check_conditions(interp) if self.checker is not None else []
         limit = max(k, self.k_check) if conditions else k
-        # Ищут один тайтл, а парсер не задал своего вопроса: отбор берём глубже, на пул сужения.
-        narrowable = (narrowing is not None and search_mode(parsed.query) == "identify"
-                      and not parsed.query.clarification)
+        # Ищут один тайтл: отбор берём глубже, на пул сужения. Вопрос парсера («вспомните деталь»)
+        # не мешает: размытый пересказ — как раз тот случай, где сужение нужнее всего.
+        narrowable = narrowing is not None and search_mode(parsed.query) == "identify"
         # Отбор — счёт на CPU (BM25, кодирование запроса): не держим цикл событий.
         retrieval = await asyncio.to_thread(
             self.retriever.search, parsed.query, max(limit, NARROW_POOL) if narrowable else limit, self._method(),
@@ -714,10 +714,12 @@ def build_outcome(
     rt = retrieval.trace
 
     clarification = Clarification(question=q.clarification) if q.clarification else None
+    # Вопрос сужения заменяет вопрос парсера: свободный ответ у него тоже есть. После ответов
+    # общий вопрос парсера не повторяем — человек уже уточнял.
+    if narrowing_question is not None or (narrowing is not None and narrowing.answers):
+        clarification = narrowing_question
     # Без единого условия выдача по рейтингу ничего не говорит о запросе — только вопрос.
-    show_items = has_conditions(interp) or clarification is None
-    if narrowing_question is not None and clarification is None:
-        clarification, show_items = narrowing_question, False
+    show_items = (has_conditions(interp) or clarification is None) and narrowing_question is None
 
     # Подтверждённые полностью, затем — где описание молчит об исключённом.
     confirmed: list[tuple[CatalogItem, str, list[Reason]]] = []
