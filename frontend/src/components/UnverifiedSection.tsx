@@ -8,7 +8,7 @@ import { AlertIcon, ExternalLinkIcon } from './Icons';
 import { WhyFits } from './WhyFits';
 import './UnverifiedSection.css';
 
-/** Карточка частичного совпадения: что подтверждено и чего не хватает. */
+/** Карточка частичного совпадения: найденные и ненайденные условия одним списком. */
 export function UnverifiedCard({ item }: { item: UnverifiedItem }) {
   const { item: enrichedItem } = useIviMedia(item, 'banner');
 
@@ -70,17 +70,11 @@ export function UnverifiedCard({ item }: { item: UnverifiedItem }) {
       </div>
 
       <div className="unverified-body">
-        <WhyFits reasons={enrichedItem.reasons} heading="Что подтверждено" />
-
-        {enrichedItem.missing.length > 0 && (
-          <div className="unverified-missing-list">
-            {enrichedItem.missing.map((gap, idx) => (
-              <p key={`${idx}-${gap.slice(0, 12)}`} className="unverified-missing-text">
-                {gap}
-              </p>
-            ))}
-          </div>
-        )}
+        <WhyFits
+          reasons={enrichedItem.reasons}
+          missing={enrichedItem.missing}
+          heading="Условия запроса"
+        />
       </div>
     </article>
   );

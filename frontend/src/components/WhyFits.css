@@ -79,6 +79,10 @@
   color: var(--status-amber);
 }
 
+.why-fits-status--missing {
+  color: var(--accent-crimson);
+}
+
 .why-fits-status svg {
   width: 13px;
   height: 13px;

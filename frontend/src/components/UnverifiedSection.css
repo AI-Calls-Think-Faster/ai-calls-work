@@ -200,16 +200,3 @@
   gap: 12px;
 }
 
-.unverified-missing-list {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.unverified-missing-text {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.42;
-}
-
