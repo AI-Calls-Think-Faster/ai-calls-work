@@ -78,7 +78,7 @@ class ChunkBm25(Retriever):
     """D: основа + вес × лучший внешний чанк (чанки ~700 симв. по предложениям)."""
 
     def __init__(self, items, weight):
-        super().__init__(items, extra_chars=0)
+        super().__init__(items, extra_chars=0, extra_weight=0)
         self.w = weight
         self.cidx = Bm25Index([c["text"] for c in chunks])
 
@@ -93,7 +93,7 @@ class Bm25F(Retriever):
     """E: основа + w_t × внешние тексты + w_f × значения фактов — раздельные поля."""
 
     def __init__(self, items, wt, wf, chars=3000):
-        super().__init__(items, extra_chars=0)
+        super().__init__(items, extra_chars=0, extra_weight=0)
         self.wt, self.wf = wt, wf
         texts, facts = [], []
         for it in items:
@@ -168,22 +168,24 @@ ru_chunks = ChunkVectors(np.array([c["lang"] != "en" for c in chunks]))
 ivi_chunks = ChunkVectors(~ext)
 docs_only, all_chunks, ext_chunks = docs_vec, ChunkVectors(np.ones(len(chunks), bool)), ChunkVectors(ext)
 variants = {
-    "A  BM25 описание Иви (стенд)": (lambda: Retriever(items, extra_chars=0), "bm25"),
+    "A  BM25 описание Иви (стенд)": (lambda: Retriever(items, extra_chars=0, extra_weight=0), "bm25"),
+    "AF A + поле значений фактов ×0.5": (lambda: Retriever(items, extra_chars=0), "bm25"),
     "B  BM25 2 поля 3000:0.5 (PR)": (lambda: Retriever(items), "bm25"),
     "B6 BM25 2 поля 6000:0.5": (lambda: Retriever(items, extra_chars=6000), "bm25"),
     "D  BM25 + лучший чанк ×0.5": (lambda: ChunkBm25(items, 0.5), "bm25"),
     "D3 BM25 + лучший чанк ×0.3": (lambda: ChunkBm25(items, 0.3), "bm25"),
     "E  BM25F тексты .4 факты .6": (lambda: Bm25F(items, 0.4, 0.6), "bm25"),
     "E2 BM25F тексты .5 факты .3": (lambda: Bm25F(items, 0.5, 0.3), "bm25"),
-    "V1 вектор doc_text": (lambda: with_dense(Retriever(items, extra_chars=0), docs_only), "dense"),
-    "V2 вектор max по чанкам": (lambda: with_dense(Retriever(items, extra_chars=0), all_chunks), "dense"),
-    "F0 эксперт на стенде: A+V1 RRF": (lambda: with_dense(Retriever(items, extra_chars=0), docs_only), "rrf"),
+    "V1 вектор doc_text": (lambda: with_dense(Retriever(items, extra_chars=0, extra_weight=0), docs_only), "dense"),
+    "V2 вектор max по чанкам": (lambda: with_dense(Retriever(items, extra_chars=0, extra_weight=0), all_chunks), "dense"),
+    "F0 эксперт на стенде: A+V1 RRF": (lambda: with_dense(Retriever(items, extra_chars=0, extra_weight=0), docs_only), "rrf"),
     "F1 B + V1 RRF": (lambda: with_dense(Retriever(items), docs_only), "rrf"),
-    "F2 эксперт полный: A+V2 RRF": (lambda: with_dense(Retriever(items, extra_chars=0), all_chunks), "rrf"),
-    "V3 вектор max по целым фрагментам": (lambda: with_dense(Retriever(items, extra_chars=0), whole), "dense"),
-    "F5 A + V3 RRF": (lambda: with_dense(Retriever(items, extra_chars=0), whole), "rrf"),
-    "F6 A + V2 без английских чанков RRF": (lambda: with_dense(Retriever(items, extra_chars=0), ru_chunks), "rrf"),
-    "F7 A + V2 только чанки Иви RRF": (lambda: with_dense(Retriever(items, extra_chars=0), ivi_chunks), "rrf"),
+    "F2 эксперт полный: A+V2 RRF": (lambda: with_dense(Retriever(items, extra_chars=0, extra_weight=0), all_chunks), "rrf"),
+    "V3 вектор max по целым фрагментам": (lambda: with_dense(Retriever(items, extra_chars=0, extra_weight=0), whole), "dense"),
+    "F5 A + V3 RRF": (lambda: with_dense(Retriever(items, extra_chars=0, extra_weight=0), whole), "rrf"),
+    "F6 A + V2 без английских чанков RRF": (lambda: with_dense(Retriever(items, extra_chars=0, extra_weight=0), ru_chunks), "rrf"),
+    "F7 A + V2 только чанки Иви RRF": (lambda: with_dense(Retriever(items, extra_chars=0, extra_weight=0), ivi_chunks), "rrf"),
+    "F8 AF + V2 RRF": (lambda: with_dense(Retriever(items, extra_chars=0), all_chunks), "rrf"),
     "F3 B + V2 RRF": (lambda: with_dense(Retriever(items), all_chunks), "rrf"),
     "F4 B + вектор внешних чанков RRF": (lambda: with_dense(Retriever(items), ext_chunks), "rrf"),
 }

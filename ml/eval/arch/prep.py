@@ -13,7 +13,7 @@ from ivi_ml.enrichment import load_enrichment_dir  # noqa: E402
 from ivi_ml.retrieval import semantic_text  # noqa: E402
 
 SENT = re.compile(r"(?<=[.!?…])\s+")
-KINDS = ("plot", "description", "season", "trivia")
+KINDS = ("plot", "description", "season", "episode", "trivia")
 
 
 def pack(text: str, limit: int = 700) -> list[str]:
