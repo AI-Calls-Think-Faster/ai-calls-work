@@ -58,7 +58,9 @@ def test_progress_candidates_become_catalog_cards():
                                lambda stage, data: stages.setdefault(stage, data)))
     [card] = stages["retrieval"]["candidates"]
     assert card == {"table": "movie", "id": 42, "title": "Фильм", "content_type": "film", "years": [2011],
-                    "poster": None, "ivi_rating": 7.0, "age_restriction": None}
+                    "poster": None, "ivi_rating": 7.0, "age_restriction": None, "genres": [],
+                    "origin_country": [], "synopsis": "Описание", "ivi_url": "https://www.ivi.ru/watch/42",
+                    "matched": []}
     # У `check` candidates — число кандидатов на проверке: проходит как есть.
     search._with_cards(lambda stage, data: stages.__setitem__(stage, data))("check", {"candidates": 3})
     assert stages["check"] == {"candidates": 3}

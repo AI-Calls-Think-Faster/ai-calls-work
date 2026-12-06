@@ -1,0 +1,425 @@
+/* Липнет к низу экрана внутри колонки контента: не наезжает на боковую панель. */
+.title-sheet {
+  position: sticky;
+  bottom: 0;
+  z-index: 28;
+  padding: 0 0 max(12px, env(safe-area-inset-bottom));
+  pointer-events: none;
+  animation: title-sheet-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes title-sheet-in {
+  from {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-sheet {
+    animation: none;
+  }
+}
+
+/*
+ * Как герой-баннер Иви: кадр справа на всю высоту, слева он растворяется в фоне плашки —
+ * на этой части лежит описание. Факты и кнопка — на стеклянной панели поверх кадра.
+ */
+.title-sheet-inner {
+  --sheet-bg: var(--bg-surface-elevated);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.55fr) 300px;
+  gap: 24px;
+  align-items: center;
+  min-height: 232px;
+  padding: 22px 56px 22px 26px;
+  background: var(--sheet-bg);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+}
+
+.title-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.title-sheet-backdrop .banner-frame {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 68%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.title-sheet-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--sheet-bg) 0%,
+    var(--sheet-bg) 38%,
+    color-mix(in srgb, var(--sheet-bg) 72%, transparent) 50%,
+    color-mix(in srgb, var(--sheet-bg) 12%, transparent) 68%,
+    transparent 100%
+  );
+}
+
+.title-sheet-text {
+  grid-column: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title-sheet-title {
+  margin: 0;
+  padding-right: 8px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+
+.title-sheet-meta {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+/* Описание целиком: длинное — прокручивается внутри, а не обрезается многоточием. */
+.title-sheet-synopsis {
+  margin: 0;
+  max-height: calc(1.5em * 6);
+  overflow-y: auto;
+  padding-right: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  opacity: 0.88;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+.title-sheet-synopsis:focus-visible {
+  outline: 2px solid var(--text-muted);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.title-sheet-side {
+  grid-column: 3;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-bright);
+  background: color-mix(in srgb, var(--sheet-bg) 80%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.title-sheet-facts {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.title-sheet-facts-heading {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.title-sheet-fact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 64px;
+  overflow-y: auto;
+}
+
+.title-sheet-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.title-sheet-fact span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-sheet-fact svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.title-sheet-fact--confirmed {
+  background: var(--badge-green-soft);
+  color: var(--badge-green);
+}
+
+.title-sheet-fact--interpreted {
+  background: var(--accent-purple-soft);
+  color: var(--accent-purple-text);
+}
+
+.title-sheet-fact--missed {
+  background: color-mix(in srgb, var(--status-amber) 16%, transparent);
+  color: var(--status-amber);
+}
+
+.title-sheet-summary,
+.title-sheet-missing,
+.title-sheet-pending {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.title-sheet-missing {
+  color: var(--status-amber);
+}
+
+.title-sheet-pending {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.title-sheet-pending-label {
+  color: var(--text-muted);
+}
+
+.title-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.title-sheet-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--grad-brand);
+  color: var(--text-on-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-fab);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.title-sheet-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.title-sheet-cta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.title-sheet-cta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title-sheet-cta svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.title-sheet-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.title-sheet-details {
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-bright);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.title-sheet-details:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.title-sheet-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--sheet-bg) 70%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.title-sheet-close:hover {
+  background: var(--search-btn-hover);
+  color: var(--text-primary);
+}
+
+.title-sheet-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Средняя ширина: пустой колонки под кадр нет — кадр уходит под описание, растворяется сильнее. */
+@media (max-width: 1100px) {
+  .title-sheet-inner {
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 18px;
+    padding-right: 52px;
+  }
+
+  .title-sheet-side {
+    grid-column: 2;
+  }
+
+  .title-sheet-backdrop::after {
+    background: linear-gradient(
+      90deg,
+      var(--sheet-bg) 0%,
+      var(--sheet-bg) 42%,
+      color-mix(in srgb, var(--sheet-bg) 82%, transparent) 62%,
+      color-mix(in srgb, var(--sheet-bg) 45%, transparent) 100%
+    );
+  }
+}
+
+/* Телефон: кадр — полосой сверху, название лежит на нём; ниже описание, факты, кнопка. */
+@media (max-width: 720px) {
+  .title-sheet-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-height: 0;
+    padding: 96px 14px 14px;
+    max-height: 78vh;
+    overflow-y: auto;
+  }
+
+  .title-sheet-backdrop {
+    bottom: auto;
+    height: 168px;
+  }
+
+  .title-sheet-backdrop .banner-frame {
+    width: 100%;
+  }
+
+  .title-sheet-backdrop::after {
+    background: linear-gradient(
+      0deg,
+      var(--sheet-bg) 0%,
+      color-mix(in srgb, var(--sheet-bg) 70%, transparent) 38%,
+      transparent 78%
+    );
+  }
+
+  .title-sheet-text,
+  .title-sheet-side {
+    grid-column: 1;
+  }
+
+  .title-sheet-title {
+    font-size: 20px;
+    padding-right: 36px;
+    text-shadow: 0 1px 12px var(--sheet-bg);
+  }
+
+  .title-sheet-synopsis {
+    max-height: calc(1.5em * 5);
+    font-size: 13.5px;
+  }
+
+  .title-sheet-side {
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .title-sheet-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .title-sheet-cta {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 11px 14px;
+    font-size: 14px;
+  }
+
+  .title-sheet-details {
+    flex: none;
+    padding: 8px 12px;
+  }
+
+  .title-sheet-hint {
+    flex-basis: 100%;
+  }
+}
