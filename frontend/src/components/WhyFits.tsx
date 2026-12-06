@@ -1,12 +1,21 @@
 import type { Reason } from '../api/types';
 import { EVIDENCE_SOURCE_LABELS } from '../config/labels';
-import { AlertIcon, CheckIcon, ExternalLinkIcon, InfoIcon } from './Icons';
+import { AlertIcon, CheckIcon, CloseIcon, ExternalLinkIcon, InfoIcon } from './Icons';
 import './WhyFits.css';
 
 interface WhyFitsProps {
   summaryReason?: string;
   reasons: Reason[];
+  /** Условия, которые не сошлись: строки ML вида «условие — пояснение». */
+  missing?: string[];
   heading?: string;
+}
+
+/** «Условие» — пояснение → условие в заголовок пункта, пояснение под ним, как у причин. */
+function splitMissing(gap: string): { label: string; text: string } {
+  const cut = gap.indexOf(' — ');
+  if (cut < 0) return { label: gap, text: '' };
+  return { label: gap.slice(0, cut).replace(/^«(.*)»$/, '$1'), text: gap.slice(cut + 3) };
 }
 
 function isRedundantTypeReason(reason: Reason): boolean {
@@ -46,11 +55,12 @@ function ReasonStatus({ reason }: { reason: Reason }) {
 export function WhyFits({
   summaryReason,
   reasons,
+  missing = [],
   heading = 'Почему подходит',
 }: WhyFitsProps) {
   const visibleReasons = reasons.filter((reason) => !isRedundantTypeReason(reason));
 
-  if (!summaryReason && visibleReasons.length === 0) {
+  if (!summaryReason && visibleReasons.length === 0 && missing.length === 0) {
     return null;
   }
 
@@ -62,7 +72,7 @@ export function WhyFits({
         <p className="why-fits-summary">{summaryReason}</p>
       )}
 
-      {visibleReasons.length > 0 && (
+      {visibleReasons.length + missing.length > 0 && (
         <ul className="why-fits-list">
           {visibleReasons.map((reason, idx) => {
             const catalogQuotes = reason.evidence.filter(
@@ -145,6 +155,22 @@ export function WhyFits({
                     })}
                   </div>
                 )}
+              </li>
+            );
+          })}
+
+          {missing.map((gap, idx) => {
+            const { label, text } = splitMissing(gap);
+            return (
+              <li key={`missing-${idx}-${gap.slice(0, 12)}`} className="why-fits-item">
+                <div className="why-fits-row-top">
+                  <span className="why-fits-condition">{label}</span>
+                  <span className="why-fits-status why-fits-status--missing">
+                    <CloseIcon />
+                    <span>не найдено</span>
+                  </span>
+                </div>
+                {text && <p className="why-fits-text">{text}</p>}
               </li>
             );
           })}
