@@ -562,7 +562,7 @@ class SearchService:
     def _method(self) -> Method:
         if self.method is not None:
             return self.method
-        return "rrf" if self.retriever.vectors is not None else "bm25"
+        return "rrf" if self.retriever.dense_index != "off" else "bm25"
 
     async def search(
         self, ctx: InputContext, *,

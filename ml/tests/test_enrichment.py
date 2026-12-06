@@ -87,6 +87,17 @@ def test_bm25_finds_title_by_detail_only_in_enrichment():
     assert off.max() == 0
 
 
+def test_with_chunk_index_bm25_reads_ivi_description_only_by_default():
+    import numpy as np
+    from ivi_ml.retrieval import ChunkIndex
+    catalog = [*CATALOG, dexter()]
+    chunks = ChunkIndex(np.eye(len(catalog), dtype=np.float32), np.arange(len(catalog)))
+    f2 = Retriever(catalog, chunks=chunks)  # схема F2: внешние тексты ищут векторы чанков
+    assert f2.extra_weight == 0 and f2.bm25_extra is None
+    assert Retriever(catalog).extra_weight == 0.5  # без векторов второе поле нужно BM25
+    assert Retriever(catalog, chunks=chunks, extra_weight=0.5).bm25_extra is not None  # F3 — настройкой
+
+
 def test_card_has_facts_and_nearest_plot_but_no_spoiler_and_poster_color():
     it = dexter()
     card = card_text(it, "за героем следит сержант")

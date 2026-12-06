@@ -1,4 +1,4 @@
-"""Внешние тексты и факты карточки: Википедия, Кинопоиск, Wikidata, TVmaze, цвет кадров.
+"""Внешние тексты и факты карточки: Википедия, Кинопоиск, Wikidata, TVmaze, IMDb, цвет кадров.
 
 Контракт полей — docs/ivi/12-external-features.md. ML не знает о базе: `attach_enrichment`
 принимает строки в формате ML-дампа (`rag_chunks.jsonl` → фрагменты, `facts.jsonl` → факты)
@@ -13,7 +13,8 @@
   к проверяемым условиям, не длиннее `EVIDENCE_EXTRA_CHARS`: цитату можно взять и оттуда;
 - источник цитаты для причины (`locate_quote`) — заголовок и ссылка на страницу источника.
 
-Английские тексты (enwiki, TVmaze) в BM25 не идут: стемминг русский, а запросы на русском.
+Английские тексты (enwiki, TVmaze, IMDb) в BM25 не идут: стемминг русский, а запросы на русском.
+Их ищут векторы чанков (`retrieval.ChunkIndex`, схема F2).
 Спойлерные факты Кинопоиска (`trivia_spoiler`) ищутся, но в карточку и цитаты не попадают.
 """
 from __future__ import annotations
@@ -65,7 +66,8 @@ COLOR_WORDS = {"dark": "тёмная", "bright": "светлая", "warm": "тё
 
 _SOURCES = (  # подстрока адреса → название источника для человека
     ("ru.wikipedia.org", "Википедия"), ("en.wikipedia.org", "Википедия (англ.)"),
-    ("wikidata.org", "Wikidata"), ("kinopoisk", "Кинопоиск"), ("tvmaze.com", "TVmaze"), ("ivi.ru", "Иви"),
+    ("wikidata.org", "Wikidata"), ("kinopoisk", "Кинопоиск"), ("tvmaze.com", "TVmaze"), ("imdb.com", "IMDb"),
+    ("ivi.ru", "Иви"),
 )
 _KIND_LABELS = {"plot": "сюжет", "description": "описание", "season": "сезон", "trivia": "факты о съёмках",
                 "slogan": "слоган", "episode": "серия"}
