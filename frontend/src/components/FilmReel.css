@@ -185,6 +185,11 @@
   animation: film-reel-blink 1.1s ease-in-out infinite;
 }
 
+/* Пул сужения: кадр ждёт ответа на вопрос — без сканера, метка спокойная. */
+.film-reel-frame--pool .film-reel-tag {
+  color: #c9c9d3;
+}
+
 /* Финал: совпавшие и частичные подсвечены. */
 .film-reel-frame--verified .film-reel-picture {
   box-shadow: 0 0 0 2px var(--badge-green), 0 0 22px rgba(0, 191, 76, 0.35);
@@ -403,7 +408,8 @@ button.film-reel-frame {
 
 /* Пока что-то выбрано, остальные кадры чуть приглушены — и в выдаче, и на паузе во время поиска. */
 .film-reel--settled:has(.film-reel-frame--selected) .film-reel-frame--interactive:not(.film-reel-frame--selected) .film-reel-picture,
-.film-reel--live:has(.film-reel-frame--selected) .film-reel-frame--interactive:not(.film-reel-frame--selected) .film-reel-picture {
+.film-reel--live:has(.film-reel-frame--selected) .film-reel-frame--interactive:not(.film-reel-frame--selected) .film-reel-picture,
+.film-reel--asking:has(.film-reel-frame--selected) .film-reel-frame--interactive:not(.film-reel-frame--selected) .film-reel-picture {
   filter: brightness(0.62) saturate(0.8);
 }
 

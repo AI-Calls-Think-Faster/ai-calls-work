@@ -25,6 +25,7 @@ import { useSearch } from './hooks/useSearch';
 import { useTheme } from './hooks/useTheme';
 import { cardItem, chosenResponse, liveCard, liveFacts } from './utils/chosen';
 import { itemKey } from './utils/keys';
+import { asksNarrowing } from './utils/narrowing';
 import './App.css';
 
 function getActiveDemoKey(): string | null {
@@ -52,10 +53,10 @@ export default function App() {
   const demoAppliedRef = useRef(false);
 
   // Лента — и экран ожидания, и выдача. Живой поиск — своя лента (отыграет финал и встанет);
-  // ответ из истории — лента, которая уже стоит.
+  // шаги сужения идут на той же ленте; ответ из истории — лента, которая уже стоит.
   const reelKey =
-    search.startedAt !== null
-      ? `s${search.startedAt}`
+    search.reelId !== null
+      ? `s${search.reelId}`
       : search.data
         ? `r${search.data.request_id}`
         : 'none';
@@ -88,9 +89,10 @@ export default function App() {
   } | null>(null);
 
   // Поиск закончился сам, пока плашка кадра была открыта: тайтл в выдаче — плашка остаётся
-  // уже с итоговыми фактами; не попал — закрываем.
+  // уже с итоговыми фактами; не попал — закрываем. Пришёл вопрос сужения — кадр ещё в пуле.
   useEffect(() => {
     if (!peek || search.status === 'loading') return;
+    if (search.status === 'success' && peek.reel === reelKey && asksNarrowing(search.data)) return;
     if (search.status === 'success' && peek.reel === reelKey && search.data) {
       const key = itemKey(peek.card);
       const found = [...search.data.items, ...search.data.unverified_items].some((item) => itemKey(item) === key);
@@ -126,7 +128,7 @@ export default function App() {
   const executeSearch = useCallback(
     async (
       rawInput: Omit<SearchInput, 'watchedKeys' | 'hasProfile'>,
-      options?: { appendToActive?: boolean; watchedOverride?: string[] },
+      options?: { appendToActive?: boolean; watchedOverride?: string[]; continueReel?: boolean },
     ) => {
       const effectiveWatched = options?.watchedOverride ?? profile.watchedKeys;
       const fullInput: SearchInput = {
@@ -136,7 +138,7 @@ export default function App() {
         profileId: profile.activeProfile?.id,
       };
       pendingTurnRef.current = { rawInput, appendToActive: options?.appendToActive };
-      const result = await search.run(fullInput);
+      const result = await search.run(fullInput, { continueReel: options?.continueReel });
       if (result) {
         dialogs.recordSearchTurn(
           {
@@ -152,9 +154,13 @@ export default function App() {
     [dialogs, profile.activeProfile, profile.watchedKeys, search],
   );
 
-  /** «Вот оно»: поиск встаёт на выбранном кадре, тайтл становится ответом и ходом диалога. */
+  /**
+   * «Вот оно»: поиск встаёт на выбранном кадре, тайтл становится ответом и ходом диалога.
+   * Так же — кадр пула, пока висит вопрос сужения: дальше не сужаем.
+   */
   const handleChoose = useCallback(() => {
-    if (!peek || search.status !== 'loading' || !search.input) return;
+    const inPool = search.status === 'success' && asksNarrowing(search.data);
+    if (!peek || !(search.status === 'loading' || inPool) || !search.input) return;
     const elapsed = search.startedAt !== null ? performance.now() - search.startedAt : 0;
     const response = chosenResponse(
       peek.card,
@@ -174,7 +180,8 @@ export default function App() {
           linkUrl: turn.rawInput.linkUrl ?? null,
           response,
         },
-        { appendToActive: turn.appendToActive },
+        // Вопрос сужения уже записан ходом диалога — выбор из пула идёт следом за ним.
+        { appendToActive: turn.appendToActive || inPool },
       );
     }
   }, [dialogs, peek, search]);
@@ -226,7 +233,8 @@ export default function App() {
     [dialogs, profile.activeProfile, profile.watchedKeys, search],
   );
 
-  // Ответы сужения не меняют текст: тот же запрос уходит с новым набором ответов.
+  // Ответы сужения не меняют текст: тот же запрос уходит с новым набором ответов. Ответ на
+  // висящий вопрос продолжает ту же ленту; правка ответов у готовой выдачи — новая лента.
   const handleNarrowing = useCallback(
     (answers: NarrowingAnswer[]) => {
       void executeSearch(
@@ -237,10 +245,10 @@ export default function App() {
           linkUrl: null,
           narrowing: answers,
         },
-        { appendToActive: true },
+        { appendToActive: true, continueReel: search.status === 'success' && asksNarrowing(search.data) },
       );
     },
-    [executeSearch, search.input],
+    [executeSearch, search.data, search.input, search.status],
   );
 
   const handleClarification = useCallback(
@@ -326,8 +334,15 @@ export default function App() {
   const settled = result !== null && settledReel === reelKey;
   const showReel = isLoading || (result !== null && (!settled || hasResults));
   // Вопрос сужения — ещё не выдача: «ничего не нашлось» под ним было бы неправдой.
-  const askingNarrowing = Boolean(result?.clarification?.options.some((option) => option.narrowing));
+  const askingNarrowing = asksNarrowing(result);
   const showEmpty = settled && !hasResults && !askingNarrowing;
+  // Вопрос виден сразу, не дожидаясь ленты, и стоит, пока идёт следующий шаг сужения.
+  const narrowingView =
+    settled && result
+      ? result
+      : askingNarrowing || (isLoading && search.continued && asksNarrowing(data))
+        ? data
+        : null;
 
   const pickedKey = picked?.reel === reelKey ? picked.key : null;
   const selectedVerified =
@@ -344,7 +359,7 @@ export default function App() {
   // Плашка остаётся и на финале ленты: тайтл, выбранный во время поиска, не пропадает.
   const sheetItem =
     result && picked?.reel === reelKey && picked.sheet ? (selectedVerified ?? selectedPartial) : undefined;
-  const peekActive = isLoading && peek?.reel === reelKey ? peek : null;
+  const peekActive = (isLoading || askingNarrowing) && peek?.reel === reelKey ? peek : null;
   const peekCard = peekActive ? liveCard(peekActive.card, search.progress) : null;
 
   const validationError =
@@ -439,24 +454,33 @@ export default function App() {
                 </div>
               )}
 
-              {result.narrowing && (
+            </>
+          )}
+
+          {narrowingView && (
+            <>
+              {narrowingView.narrowing && (
                 <NarrowingBar
-                  state={result.narrowing}
+                  state={narrowingView.narrowing}
                   isLoading={isLoading}
                   onChange={handleNarrowing}
                 />
               )}
 
-              {result.clarification && (
+              {narrowingView.clarification && (
                 <Clarification
-                  clarification={result.clarification}
-                  originalQuery={result.query}
+                  clarification={narrowingView.clarification}
+                  originalQuery={narrowingView.query}
                   isLoading={isLoading}
-                  narrowing={result.narrowing}
+                  narrowing={narrowingView.narrowing}
                   onSelectClarification={handleClarification}
                 />
               )}
+            </>
+          )}
 
+          {settled && result && (
+            <>
               {showEmpty && <EmptyState emptyReason={result.empty_reason} />}
 
               {hasResults && (
