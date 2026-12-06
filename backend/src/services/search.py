@@ -1,11 +1,11 @@
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from time import perf_counter
 from typing import Protocol
 from uuid import UUID
 
-from ivi_ml.contracts import InputContext, SearchOutcome
+from ivi_ml.contracts import InputContext, NarrowingAnswer, SearchOutcome
 from ivi_ml.media import MediaAnalysis
 from ivi_ml.search import Progress
 from src.ports.errors import StorageUnavailable
@@ -16,7 +16,8 @@ from src.web.schemas.search import InputAnalysis, ResponseTrace, ResultItem, Sea
 
 class SearchEngine(Protocol):
     async def search(self, ctx: InputContext, *, k: int, watched_keys: set[tuple[str, int]] | None,
-                     watch_history_unavailable: bool, progress: Progress | None = None) -> SearchOutcome: ...
+                     watch_history_unavailable: bool, progress: Progress | None = None,
+                     narrowing: Sequence[NarrowingAnswer] | None = None) -> SearchOutcome: ...
 
 
 @dataclass(frozen=True)
@@ -26,18 +27,21 @@ class TextSearch:
 
     async def execute(self, query: str, limit: int, request_id: str, started: float,
                       profile_id: UUID | None, history: HistoryRepository,
-                      progress: Progress | None = None) -> SearchResponse:
+                      progress: Progress | None = None, *,
+                      narrowing: Sequence[NarrowingAnswer] | None = None) -> SearchResponse:
         return await self.execute_context(
             InputContext(input_type="text", user_query=query), limit, request_id, started,
-            profile_id, history, progress)
+            profile_id, history, progress, narrowing=narrowing)
 
     async def execute_context(self, ctx: InputContext, limit: int, request_id: str, started: float,
                               profile_id: UUID | None, history: HistoryRepository,
                               progress: Progress | None = None, *,
                               media: MediaAnalysis | None = None, shown_query: str | None = None,
+                              narrowing: Sequence[NarrowingAnswer] | None = None,
                               ) -> SearchResponse:
         """Поиск по готовому контексту. `media` — разбор ролика/кадра/голоса: его шаги,
-        модели и время попадают в трассу и `input_analysis`."""
+        модели и время попадают в трассу и `input_analysis`. `narrowing` — ответы на вопросы
+        сужения; None — вопросов сужения не задавать."""
         watched = None
         history_unavailable = False
         if profile_id is not None:
@@ -47,7 +51,7 @@ class TextSearch:
                 history_unavailable = True
         outcome = await self.service.search(
             ctx, k=limit, watched_keys=watched, watch_history_unavailable=history_unavailable,
-            progress=self._with_cards(progress),
+            progress=self._with_cards(progress), narrowing=narrowing,
         )
         items = [ResultItem(**(self.cards[(hit.table, hit.id)].model_dump() | hit.model_dump()))
                  for hit in outcome.items]
@@ -70,7 +74,7 @@ class TextSearch:
             request_id=request_id, query=shown_query if shown_query is not None else outcome.query,
             interpretation=outcome.interpretation,
             items=items, unverified_items=unverified, clarification=outcome.clarification,
-            empty_reason=outcome.empty_reason, trace=trace, input_analysis=analysis,
+            empty_reason=outcome.empty_reason, narrowing=outcome.narrowing, trace=trace, input_analysis=analysis,
         )
 
     def _with_cards(self, progress: Progress | None) -> Progress | None:

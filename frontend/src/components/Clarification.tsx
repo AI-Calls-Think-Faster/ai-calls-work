@@ -1,18 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Clarification as ClarificationData, ClarificationOption } from '../api/types';
+import type {
+  Clarification as ClarificationData,
+  ClarificationOption,
+  NarrowingAnswer,
+  NarrowingState,
+} from '../api/types';
 import './Clarification.css';
 
 interface ClarificationProps {
   clarification: ClarificationData;
   originalQuery: string;
   isLoading: boolean;
-  onSelectClarification: (nextQuery: string, optionId: string) => void;
+  /** Принятые ответы сужения: вариант с `narrowing` добавляется к ним, текст запроса прежний. */
+  narrowing?: NarrowingState | null;
+  onSelectClarification: (nextQuery: string, optionId: string, narrowing?: NarrowingAnswer[]) => void;
 }
 
 export function Clarification({
   clarification,
   originalQuery,
   isLoading,
+  narrowing,
   onSelectClarification,
 }: ClarificationProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -25,6 +33,10 @@ export function Clarification({
 
   const handleOption = (option: ClarificationOption) => {
     setSelectedId(option.id);
+    if (option.narrowing) {
+      onSelectClarification(originalQuery, option.id, [...(narrowing?.answers ?? []), option.narrowing]);
+      return;
+    }
     const nextQuery =
       option.refined_query ?? `${originalQuery}. ${option.label}`;
     onSelectClarification(nextQuery, option.id);

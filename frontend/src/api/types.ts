@@ -22,10 +22,30 @@ export interface Interpretation {
   assumptions: string[];
 }
 
+/**
+ * Ответ на вопрос сужения при поиске конкретного тайтла (`ml/ivi_ml/narrowing.py`).
+ * `value`: type — movie | compilation; era — before:<год> | since:<год>; country — ru | foreign;
+ * genre — yes:<жанр> | no:<жанр>; «не помню» — skip (у жанра skip:<жанр>); stop — «хватит».
+ * `label` ставит сервер: подпись чипа, у «не помню» и «хватит» её нет.
+ */
+export interface NarrowingAnswer {
+  feature: 'type' | 'era' | 'country' | 'genre' | 'stop';
+  value: string;
+  label?: string | null;
+}
+
+export interface NarrowingState {
+  pool: number;
+  remaining: number;
+  answers: NarrowingAnswer[];
+}
+
 export interface ClarificationOption {
   id: string;
   label: string;
   refined_query: string | null;
+  /** Вариант вопроса сужения: не новый текст, а ответ, который добавляется к прежним. */
+  narrowing?: NarrowingAnswer | null;
 }
 
 export interface Clarification {
@@ -175,6 +195,7 @@ export interface SearchResponse {
   items: ResultItem[];
   unverified_items: UnverifiedItem[];
   empty_reason: string | null;
+  narrowing?: NarrowingState | null;
   trace: SearchTrace;
   input_analysis: InputAnalysis | null;
 }
@@ -188,6 +209,8 @@ export interface SearchInput {
   hasProfile?: boolean;
   profileId?: string | null;
   dialogContext?: string | null;
+  /** Ответы на вопросы сужения; только текстовый поиск. */
+  narrowing?: NarrowingAnswer[];
 }
 
 /**

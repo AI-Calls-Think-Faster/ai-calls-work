@@ -80,3 +80,24 @@ def test_preview_parser_only_when_faster_chain_has_keys():
     same = settings(groq_api_key=SecretStr("g"), llm_parser_models="openai/gpt-oss-120b")
     assert build_preview_parser(same, {}) is None  # основной парсер и так быстрый
     assert build_preview_parser(settings(groq_api_key=SecretStr("g"), llm_preview_models=""), {}) is None
+
+
+def test_narrowing_answers_reach_ml_and_state_comes_back():
+    from ivi_ml.contracts import NarrowingAnswer
+
+    rows = [CatalogRow("movie", 42, "Фильм", "Описание", [2011], [], [], None, [], 7.0, None),
+            CatalogRow("compilation", 7, "Сериал", "Описание", [2015], [], [], None, [], 7.0, None)]
+    items = load_catalog(rows, {"genres": {}})
+    parser = create_autospec(QueryParser, instance=True)
+    parser.parse.return_value = ParseResult(query=SearchQuery(intent="identify", filters=SearchFilters()),
+                                            model="test", cached=True)
+    search = TextSearch(SearchService(parser, Retriever(items)),
+                        {(it.table, it.id): search_card(it) for it in items})
+    history = create_autospec(HistoryRepository, instance=True, spec_set=True)
+    answer = NarrowingAnswer(feature="type", value="movie")
+    narrowed = asyncio.run(search.execute("фильм про", 5, "r", perf_counter(), None, history, narrowing=[answer]))
+    assert [(item.table, item.id) for item in narrowed.items] == [("movie", 42)]
+    assert narrowed.narrowing.pool == 2 and narrowed.narrowing.remaining == 1
+    assert [a.label for a in narrowed.narrowing.answers] == ["Фильм"]
+    plain = asyncio.run(search.execute("фильм про", 5, "r", perf_counter(), None, history))
+    assert plain.narrowing is None and len(plain.items) == 2

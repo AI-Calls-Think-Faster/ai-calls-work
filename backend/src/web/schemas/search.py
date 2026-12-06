@@ -3,8 +3,8 @@ from typing import Annotated, Literal
 from pydantic import Field, HttpUrl, StringConstraints
 
 from ivi_ml.contracts import (
-    Clarification, Interpretation, RankedTitle, SceneDescription, SearchFilters, SearchQuery,
-    SearchReference, SearchTimings, SearchTrace, UnverifiedTitle,
+    Clarification, Interpretation, NarrowingAnswer, NarrowingState, RankedTitle, SceneDescription,
+    SearchFilters, SearchQuery, SearchReference, SearchTimings, SearchTrace, UnverifiedTitle,
 )
 from src.core.config import get_settings
 from src.web.schemas.base import BaseSchemaModel
@@ -21,6 +21,9 @@ SearchLimit = Annotated[int, Field(ge=1, le=20)]
 class TextSearchRequest(BaseSchemaModel):
     query: QueryText
     limit: SearchLimit = 5
+    # Ответы на вопросы сужения при поиске конкретного тайтла (ivi_ml/narrowing.py). Пустой
+    # список — клиент умеет отвечать, и вопросы можно задавать; без поля вопросов сужения нет.
+    narrowing: Annotated[list[NarrowingAnswer], Field(max_length=12)] | None = None
 
 
 class LinkSearchRequest(BaseSchemaModel):
@@ -72,5 +75,6 @@ class SearchResponse(BaseSchemaModel):
     items: list[ResultItem]
     unverified_items: list[UnverifiedItem]
     empty_reason: str | None
+    narrowing: NarrowingState | None = None
     trace: ResponseTrace
     input_analysis: InputAnalysis | None

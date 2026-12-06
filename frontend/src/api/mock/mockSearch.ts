@@ -9,6 +9,7 @@ import type {
   CatalogItem,
   InputAnalysis,
   Modality,
+  NarrowingAnswer,
   ResultItem,
   Route,
   SearchInput,
@@ -943,6 +944,95 @@ function scenarioAmbiguousFrance(input: SearchInput): SearchResponse {
   };
 }
 
+// Сужение вопросами (ml/ivi_ml/narrowing.py): ответы режут пул из 40 ближайших по описанию,
+// проверка — когда осталось не больше 8. Числа остатка — как у «Декстера» на замере 06.12.
+const MOCK_NARROWING_QUESTIONS: {
+  feature: NarrowingAnswer['feature'];
+  text: string;
+  options: [string, string][];
+}[] = [
+  { feature: 'type', text: 'Это фильм или сериал?', options: [['movie', 'Фильм'], ['compilation', 'Сериал']] },
+  {
+    feature: 'country',
+    text: 'Он российский (или советский) или зарубежный?',
+    options: [['ru', 'Российский или советский'], ['foreign', 'Зарубежный']],
+  },
+  {
+    feature: 'era',
+    text: 'Он вышел до 2015 года или позже?',
+    options: [['before:2015', 'До 2015 года'], ['since:2015', '2015 год или позже']],
+  },
+];
+const MOCK_NARROWING_REMAINING = [40, 18, 10, 6];
+
+function scenarioNarrowing(input: SearchInput): SearchResponse {
+  const base = scenarioDexterBloodExpert(input);
+  const labels = new Map(
+    MOCK_NARROWING_QUESTIONS.flatMap((q) =>
+      q.options.map(([value, label]) => [`${q.feature}:${value}`, label] as const),
+    ),
+  );
+  const answers = (input.narrowing ?? []).map((a) => ({
+    ...a,
+    label: labels.get(`${a.feature}:${a.value}`) ?? null,
+  }));
+  const cuts = answers.filter((a) => a.label).length;
+  const remaining = MOCK_NARROWING_REMAINING[Math.min(cuts, MOCK_NARROWING_REMAINING.length - 1)];
+  const narrowing = { pool: 40, remaining, answers };
+  const asked = new Set(answers.map((a) => a.feature));
+  const next = MOCK_NARROWING_QUESTIONS.find((q) => !asked.has(q.feature));
+  const trace = { ...base.trace, intent: 'identify' as const };
+
+  if (next && !asked.has('stop') && remaining > 8) {
+    return {
+      ...base,
+      items: [],
+      unverified_items: [],
+      empty_reason: null,
+      narrowing,
+      trace: { ...trace, semantic_calls: 1 },
+      clarification: {
+        question: `${next.text} Кандидатов: ${remaining}.`,
+        allow_free_text: true,
+        options: [
+          ...next.options.map(([value, label]) => ({
+            id: `narrow:${next.feature}:${value}`,
+            label,
+            refined_query: null,
+            narrowing: { feature: next.feature, value },
+          })),
+          {
+            id: `narrow:${next.feature}:skip`,
+            label: 'Не помню',
+            refined_query: null,
+            narrowing: { feature: next.feature, value: 'skip' },
+          },
+          {
+            id: 'narrow:stop:',
+            label: 'Хватит, покажите, что есть',
+            refined_query: null,
+            narrowing: { feature: 'stop', value: '' },
+          },
+        ],
+      },
+    };
+  }
+
+  const chosen = answers.filter((a) => a.label).map((a) => a.label!.toLowerCase());
+  const note = chosen.length
+    ? [`Кандидаты сужены по вашим ответам (${chosen.join(', ')}): из 40 ближайших по описанию осталось ${remaining}.`]
+    : [];
+  return {
+    ...base,
+    narrowing,
+    trace,
+    interpretation: {
+      ...base.interpretation,
+      assumptions: [...base.interpretation.assumptions, ...note],
+    },
+  };
+}
+
 function scenarioFighterJets(
   input: SearchInput,
   intent: 'recommend' | 'identify' = 'recommend',
@@ -1658,6 +1748,9 @@ function resolveMockScenario(input: SearchInput, q: string): SearchResponse {
   }
   if (/во франции/.test(q) && !/(действие|производ|оба варианта)/.test(q)) {
     return scenarioAmbiguousFrance(input);
+  }
+  if (input.modality === 'text' && /брызг|криминалист/.test(q)) {
+    return scenarioNarrowing(input);
   }
   if (/декстер|эксперт.*кров|судмедэксперт|герой.*убийц/.test(q)) {
     return scenarioDexterBloodExpert(input);
